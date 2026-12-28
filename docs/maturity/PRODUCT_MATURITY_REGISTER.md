@@ -22,28 +22,30 @@
 - UNVERIFIED (ikke implementeret): **2** moduler
 - **Total:** 21 moduler
 
+Spornavne følger ejerens originale fase 2-mission ([`docs/organization/PHASE_2_MISSION_ORIGINAL.md`](../organization/PHASE_2_MISSION_ORIGINAL.md)). Registret vedligeholdes af Director; Spor 6 (Eduars Independent QA & Control Agent) leverer uafhængige QA-kendelser.
+
 ## Moduloversigt
 
 | Modul | Spor | Niveau | QA-status | Mangler for næste niveau | Næste konkrete handling |
 |---|---|---|---|---|---|
-| Konto og login (`konto`) | Spor 1 | 2 | UNVERIFIED_ON_DEVELOP | Uafhængig QA på aktuel develop/RC-build for niveau 3–6; lokaliseret fejltekst for ubekræftet login (F8). | Afvent uafhængig QA på RC1 og luk F8 (lokaliseret auth-fejltekst). |
-| Tom konto og onboarding (`onboarding`) | Spor 1 + Spor 2 | 2 | DEVELOPER_TESTED | Uafhængig QA for niveau 3–6; visuelt løft på mobil/tablet/tavle. | Visuelt løft i etape 2 og uafhængig QA. |
-| Gæst-til-konto-migrering (`gaestemigrering`) | Spor 1 | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build (inkl. netværksafbrydelse og profilskift) for niveau 3–6. | Medtag i næste uafhængige QA-runde. |
-| Klasser og elever (`klasser`) | Spor 1 + Spor 2 | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6 (mobil klasseoprettelse rettet i P1.3). | Afvent uafhængig RC1-QA. |
-| Workspace-konflikthåndtering (P0.1) (`konflikthaandtering`) | Spor 1 | 2 | DEVELOPER_TESTED | Omdøb 'Synkroniseringsfejl'-label til klar dansk konflikttekst; uafhængig QA for niveau 3–6. | Ret synlig konfliktlabel i state.tsx og kør uafhængig QA. |
-| Lærer-dashboard (Teacher Studio) (`dashboard`) | Spor 2 | 1 | DEVELOPER_TESTED | Klemt desktop-topbar i indlogget tilstand; visuelt løft mod Klassekassen-referencer; uafhængig QA. | Etape 2: ret desktop-topbar og løft dashboard mod referencebilleder. |
-| Værktøjsbibliotek (Tool Hub) (`bibliotek`) | Spor 2 | 1 | UNVERIFIED_ON_DEVELOP | Synligt designløft mod referencebilleder; uafhængig QA på 6 skærmstørrelser. | Etape 2: designløft og responsiv gennemgang. |
-| Eduars Board (Tavle) (`tavle`) | Spor 3 | 1 | DEVELOPER_TESTED | Professionel drag & drop/resize/touch; uafhængig QA på 1080p og 4K tavler. | Etape 2: professionel Eduars Board med drag & drop. |
-| Klasseplan / Siddepladser (`pladsplan`) | Spor 3 | 1 | UNVERIFIED_ON_DEVELOP | Professionel drag & drop af elever og borde; uafhængig QA. | Etape 2: professionel klasseplan med drag & drop. |
-| Grupper og grupperegler (`grupper`) | Spor 3 | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build; adaptivt layout fra archive/design. | Integrer adaptivt layout og kør uafhængig QA. |
-| Stationsplan (P0.4) (`stationsplan`) | Spor 3 | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Afvent uafhængig RC1-QA. |
-| Tidstager (`tidstager`) | Spor 3 | 1 | UNVERIFIED_ON_DEVELOP | Adaptivt layout og Classroom Mode-læsbarhed på 1080p/4K; uafhængig QA. | Etape 2: integrer adaptivt layout og tavle-QA. |
-| Normalsider (2400 / 1300) (`normalsider`) | Spor 3 | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Medtag i uafhængig QA. |
-| Tjeklister, videoforløb & Brain Break-favoritter (P1.5) (`vaerktoejspersistens`) | Spor 1 + Spor 3 | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Afvent uafhængig RC1-QA. |
-| Live-rum (skriveræs, quiz, væg, lektion) (P0.5) (`live_rum`) | Spor 4 | 2 | DEVELOPER_TESTED | Belastningstest med 290 samtidige klienter på evo; optimering af 900 ms polling; uafhængig QA. | Etape 3: reel belastningstest på evo. |
-| Systemmails / Brevo (P0.3) (`systemmails`) | Spor 5 | 1 | BLOCKED | Separat Eduars Brevo API-nøgle, SPF/DKIM på eduars.com og godkendt testmodtager. | Afventer ejerens Brevo-nøgle, DNS og testmodtager. |
-| Internationalisering (da / en / de / sv / nb) (`i18n`) | Spor 5 | 1 | DEVELOPER_TESTED | Redaktionel QA af de/sv/nb; egne URL-ruter for /sv-se/ og /nb-no/; uafhængig QA. | Etape 4: redaktionel oversættelses-QA og sv/nb-ruter. |
-| Classroom Mode & Student Mode (`classroom_student_mode`) | Spor 2 + Spor 4 | 1 | UNVERIFIED_ON_DEVELOP | 1080p/4K tavletest, privatlivsbeskyttelse af lærerdata i præsentationstilstand, uafhængig QA. | Etape 2: tavle-QA og privatlivstjek. |
-| Teacher Remote (`teacher_remote`) | Spor 4 | UNVERIFIED | undefined | Ikke implementeret endnu. | Arkitekturafklaring efter realtime-belastningstest. |
-| Institutionsadmin, Entitlements & SkoleABC-integration (`institutioner_skoleabc`) | Spor 1 | 1 | UNVERIFIED_ON_DEVELOP | Entitlement-udløbsrejse, admin-UX, isoleret SkoleABC-claim E2E og uafhængig QA. | Tilføj automatiserede rejsetests under Spor 1. |
-| Dyb Numio-integration (`numio_integration`) | Spor 6 | UNVERIFIED | undefined | Integrationsplan og fælles session/opgavedeling ikke implementeret. | Etape 3: udarbejd konkret integrationsplan. |
+| Konto og login (`konto`) | Spor 1 — Eduars Platform Engineer | 2 | UNVERIFIED_ON_DEVELOP | Uafhængig QA på aktuel develop/RC-build for niveau 3–6; lokaliseret fejltekst for ubekræftet login (F8). | Afvent uafhængig QA på RC1 og luk F8 (lokaliseret auth-fejltekst). |
+| Tom konto og onboarding (`onboarding`) | Spor 1 — Eduars Platform Engineer + Spor 2 — Eduars Design & UX Agent | 2 | DEVELOPER_TESTED | Uafhængig QA for niveau 3–6; visuelt løft på mobil/tablet/tavle. | Visuelt løft i etape 2 og uafhængig QA. |
+| Gæst-til-konto-migrering (`gaestemigrering`) | Spor 1 — Eduars Platform Engineer | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build (inkl. netværksafbrydelse og profilskift) for niveau 3–6. | Medtag i næste uafhængige QA-runde. |
+| Klasser og elever (`klasser`) | Spor 1 — Eduars Platform Engineer + Spor 2 — Eduars Design & UX Agent | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6 (mobil klasseoprettelse rettet i P1.3). | Afvent uafhængig RC1-QA. |
+| Workspace-konflikthåndtering (P0.1) (`konflikthaandtering`) | Spor 1 — Eduars Platform Engineer | 2 | DEVELOPER_TESTED | Omdøb 'Synkroniseringsfejl'-label til klar dansk konflikttekst; uafhængig QA for niveau 3–6. | Ret synlig konfliktlabel i state.tsx og kør uafhængig QA. |
+| Lærer-dashboard (Teacher Studio) (`dashboard`) | Spor 2 — Eduars Design & UX Agent | 1 | DEVELOPER_TESTED | Klemt desktop-topbar i indlogget tilstand; visuelt løft mod Klassekassen-referencer; uafhængig QA. | Etape 2: ret desktop-topbar og løft dashboard mod referencebilleder. |
+| Værktøjsbibliotek (Tool Hub) (`bibliotek`) | Spor 2 — Eduars Design & UX Agent | 1 | UNVERIFIED_ON_DEVELOP | Synligt designløft mod referencebilleder; uafhængig QA på 6 skærmstørrelser. | Etape 2: designløft og responsiv gennemgang. |
+| Eduars Board (Tavle) (`tavle`) | Spor 3 — Eduars Teaching Tools Agent | 1 | DEVELOPER_TESTED | Professionel drag & drop/resize/touch; uafhængig QA på 1080p og 4K tavler. | Etape 2: professionel Eduars Board med drag & drop. |
+| Klasseplan / Siddepladser (`pladsplan`) | Spor 3 — Eduars Teaching Tools Agent | 1 | UNVERIFIED_ON_DEVELOP | Professionel drag & drop af elever og borde; uafhængig QA. | Etape 2: professionel klasseplan med drag & drop. |
+| Grupper og grupperegler (`grupper`) | Spor 3 — Eduars Teaching Tools Agent | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build; adaptivt layout fra archive/design. | Integrer adaptivt layout og kør uafhængig QA. |
+| Stationsplan (P0.4) (`stationsplan`) | Spor 3 — Eduars Teaching Tools Agent | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Afvent uafhængig RC1-QA. |
+| Tidstager (`tidstager`) | Spor 3 — Eduars Teaching Tools Agent | 1 | UNVERIFIED_ON_DEVELOP | Adaptivt layout og Classroom Mode-læsbarhed på 1080p/4K; uafhængig QA. | Etape 2: integrer adaptivt layout og tavle-QA. |
+| Normalsider (2400 / 1300) (`normalsider`) | Spor 3 — Eduars Teaching Tools Agent | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Medtag i uafhængig QA. |
+| Tjeklister, videoforløb & Brain Break-favoritter (P1.5) (`vaerktoejspersistens`) | Spor 1 — Eduars Platform Engineer + Spor 3 — Eduars Teaching Tools Agent | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Afvent uafhængig RC1-QA. |
+| Live-rum (skriveræs, quiz, væg, lektion) (P0.5) (`live_rum`) | Spor 4 — Eduars Realtime & Numio Agent | 2 | DEVELOPER_TESTED | Belastningstest med 290 samtidige klienter på evo; optimering af 900 ms polling; uafhængig QA. | Etape 3: reel belastningstest på evo. |
+| Systemmails / Brevo (P0.3) (`systemmails`) | Spor 1 — Eduars Platform Engineer | 1 | BLOCKED | Separat Eduars Brevo API-nøgle, SPF/DKIM på eduars.com og godkendt testmodtager. | Afventer ejerens Brevo-nøgle, DNS og testmodtager. |
+| Internationalisering (da / en / de / sv / nb) (`i18n`) | Spor 5 — Eduars Internationalization Agent | 1 | DEVELOPER_TESTED | Redaktionel QA af de/sv/nb; egne URL-ruter for /sv-se/ og /nb-no/; uafhængig QA. | Etape 4: redaktionel oversættelses-QA og sv/nb-ruter. |
+| Classroom Mode & Student Mode (`classroom_student_mode`) | Spor 2 — Eduars Design & UX Agent + Spor 4 — Eduars Realtime & Numio Agent | 1 | UNVERIFIED_ON_DEVELOP | 1080p/4K tavletest, privatlivsbeskyttelse af lærerdata i præsentationstilstand, uafhængig QA. | Etape 2: tavle-QA og privatlivstjek. |
+| Teacher Remote (`teacher_remote`) | Spor 4 — Eduars Realtime & Numio Agent | UNVERIFIED | undefined | Ikke implementeret endnu. | Arkitekturafklaring efter realtime-belastningstest. |
+| Institutionsadmin, Entitlements & SkoleABC-integration (`institutioner_skoleabc`) | Spor 1 — Eduars Platform Engineer | 1 | UNVERIFIED_ON_DEVELOP | Entitlement-udløbsrejse, admin-UX, isoleret SkoleABC-claim E2E og uafhængig QA. | Tilføj automatiserede rejsetests under Spor 1 — Eduars Platform Engineer. |
+| Dyb Numio-integration (`numio_integration`) | Spor 4 — Eduars Realtime & Numio Agent | UNVERIFIED | undefined | Integrationsplan og fælles session/opgavedeling ikke implementeret. | Etape 3: udarbejd konkret integrationsplan. |
