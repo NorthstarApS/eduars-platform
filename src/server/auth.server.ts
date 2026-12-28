@@ -118,7 +118,7 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       // Direct auth.api calls carry unfiltered headers, so only requests from handleAuthRequest have a trusted IP.
-      enforceAuthLimits(ctx.path, ctx.body, ctx.request?.headers.get(CLIENT_IP_HEADER) ?? null);
+      enforceAuthLimits(ctx.path, ctx.body, ctx.request?.headers.get(CLIENT_IP_HEADER) ?? null, ctx.query);
       if (isPasswordCheckPath(ctx.path)) {
         const session = await getSessionFromCtx(ctx);
         if (session) enforcePasswordCheckLimit(session.user.id);

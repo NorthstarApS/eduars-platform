@@ -106,43 +106,43 @@ test("P0.1 (PostgreSQL): stale revision triggers conflict and rebase saves merge
   const storage = makeMemoryStorage();
   try {
 
-  // Initial save -> rev 1
+  // Initial save moves past the unsaved workspace's revision 1 -> rev 2
   const s1: ClassroomState = { ...emptyState("da"), classes: [upsertClass("5.A Base", ["Hanna"])] };
   const r1 = await saveWorkspace(userId, wsId, 0, s1);
   assert.equal(r1.ok, true);
-  assert.equal(r1.revision, 1);
+  assert.equal(r1.revision, 2);
 
-  // Tab A saves -> rev 2
+  // Tab A saves -> rev 3
   const s2: ClassroomState = { ...s1, classes: [...s1.classes, upsertClass("5.B Tab A", ["Ida"])] };
-  const r2 = await saveWorkspace(userId, wsId, 1, s2);
+  const r2 = await saveWorkspace(userId, wsId, r1.revision, s2);
   assert.equal(r2.ok, true);
-  assert.equal(r2.revision, 2);
+  assert.equal(r2.revision, 3);
 
-  // Tab B attempts to save from stale rev 1
+  // Tab B attempts to save from stale rev 2
   const sLocal: ClassroomState = { ...s1, classes: [...s1.classes, upsertClass("5.C Tab B", ["Jonas"])] };
-  const rConflict = await saveWorkspace(userId, wsId, 1, sLocal);
+  const rConflict = await saveWorkspace(userId, wsId, r1.revision, sLocal);
   assert.equal(rConflict.ok, false);
   if (rConflict.ok) throw new Error("expected conflict");
   assert.equal(rConflict.conflict, true);
-  assert.equal(rConflict.revision, 2);
+  assert.equal(rConflict.revision, 3);
 
   const outcome = applyWorkspaceSaveOutcome({
     ownerKey: userId,
     localState: sLocal,
-    localRevision: 1,
+    localRevision: r1.revision,
     response: { ok: false, conflict: true, revision: rConflict.revision, stateJson: JSON.stringify(rConflict.state) },
     storage,
   });
   assert.equal(outcome.kind, "conflict");
 
-  // Teacher chooses Merge and rebases onto rev 2 -> rev 3
+  // Teacher chooses Merge and rebases onto rev 3 -> rev 4
   const merged = mergeWorkspaceStates(outcome.conflict.localState, outcome.conflict.serverState);
   const r3 = await saveWorkspace(userId, wsId, outcome.conflict.serverRevision, merged);
   assert.equal(r3.ok, true);
-  assert.equal(r3.revision, 3);
+  assert.equal(r3.revision, 4);
 
   const loaded = await loadWorkspace(userId, wsId);
-  assert.equal(loaded.revision, 3);
+  assert.equal(loaded.revision, 4);
   const loadedNames = loaded.state.classes.map((c) => c.name).sort();
   assert.deepEqual(loadedNames, ["5.A Base", "5.B Tab A", "5.C Tab B"]);
   } finally {

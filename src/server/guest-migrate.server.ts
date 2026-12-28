@@ -10,7 +10,7 @@ import { emptyState, normalizeClassroomState, type ClassroomState } from "../lib
 import { uid } from "../lib/classroom/id";
 import { assertWorkspaceOwner } from "./authz.server";
 import { query, withTx } from "./db.server";
-import { writeWorkspaceSnapshot } from "./workspace.server";
+import { lockWorkspace, writeWorkspaceSnapshot } from "./workspace.server";
 import { assertClassroomIntegrity, guestPayloadPointsElsewhere } from "./workspace-ids.server";
 
 export type GuestMigrateInput = {
@@ -34,6 +34,8 @@ export async function migrateGuestWorkspace(userId: string, workspaceId: string,
   if (guestErrors.length) return { ok: false, error: "invalid-references", details: guestErrors };
 
   return withTx(async (q) => {
+    // Same lock order as saveWorkspace; also serializes repeated migrations with the same key.
+    await lockWorkspace(q, workspaceId);
     const existing = await q<{ result_revision: number }>(
       "select result_revision from guest_migrations where user_id = $1 and idempotency_key = $2",
       [userId, key],

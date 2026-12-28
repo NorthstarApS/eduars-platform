@@ -50,10 +50,12 @@ const IP_RULES: Record<string, Rule> = {
   "/sign-up/email": { max: 60, windowMs: MIN },
   "/sign-in/magic-link": { max: 60, windowMs: MIN },
   "/request-password-reset": { max: 60, windowMs: MIN },
+  "/reset-password": { max: 60, windowMs: MIN },
   "/send-verification-email": { max: 60, windowMs: MIN },
 };
 /** All POST calls to auth from one IP. */
 export const IP_TOTAL_RULE: Rule = { max: 300, windowMs: MIN };
+const RESET_TOKEN_RULE: Rule = { max: 10, windowMs: 15 * MIN };
 const PASSWORD_CHECK_RULE: Rule = { max: 10, windowMs: 15 * MIN };
 const PASSWORD_CHECK_PATHS = new Set(["/change-password", "/delete-user", "/verify-password"]);
 
@@ -83,8 +85,19 @@ function enforce(bucket: string, subject: string, rule: Rule) {
  * Same answer whether or not the account exists. Runs on Better Auth's parsed path and body, so
  * neither the encoding nor the spelling of the URL can bypass it.
  */
-export function enforceAuthLimits(path: string, body: unknown, ip: string | null) {
+export function enforceAuthLimits(path: string, body: unknown, ip: string | null, query?: unknown) {
   const client = ip ? ipKey(ip) : null;
+  if (path === "/reset-password") {
+    // Better Auth accepts the token in the body or, as a fallback, in the query string.
+    const bodyToken = (body as { token?: unknown } | null | undefined)?.token;
+    const queryToken = (query as { token?: unknown } | null | undefined)?.token;
+    const token =
+      typeof bodyToken === "string" && bodyToken ? bodyToken : typeof queryToken === "string" && queryToken ? queryToken : "";
+    // Per token, so teachers behind one school IP do not block each other. enforce() stores only a hash.
+    enforce("reset-token:/reset-password", token, RESET_TOKEN_RULE);
+    if (client) enforce(`ip:${path}`, client, IP_RULES[path]);
+    return;
+  }
   if (client && IP_RULES[path]) enforce(`ip:${path}`, client, IP_RULES[path]);
   const rules = ACCOUNT_RULES[path];
   const email = (body as { email?: unknown } | null | undefined)?.email;
