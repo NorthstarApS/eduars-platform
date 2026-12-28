@@ -29,6 +29,17 @@ import { messages, type Messages } from "../../lib/classroom/i18n";
 import type { ModeId, ThemeId, UiLang } from "../../lib/classroom/themes";
 import { getPlatformSession, loadTeacherWorkspace, saveTeacherWorkspace } from "../../lib/platform-api";
 import { CLASSROOM_SYNC, isPresentationPath, publishClassroomSync } from "../../lib/classroom/present-sync";
+import {
+  applyWorkspaceSaveOutcome,
+  clearConflictBackup,
+  clearDiscardedLocalBackup,
+  mergeWorkspaceStates,
+  readConflictBackup,
+  readDiscardedLocalBackup,
+  saveDiscardedLocalBackup,
+  type DiscardedLocalBackup,
+  type WorkspaceConflict,
+} from "../../lib/classroom/workspace-conflict";
 
 export type SaveStatus = "local" | "saving" | "saved" | "offline" | "error" | "conflict" | "pending";
 
@@ -56,6 +67,15 @@ type Ctx = {
   cancelGuest: () => void;
   retryGuest: () => void;
   resumeGuest: () => void;
+  workspaceConflict: WorkspaceConflict | null;
+  conflictBusy: boolean;
+  conflictError: string | null;
+  discardedLocalBackup: DiscardedLocalBackup | null;
+  resolveConflictKeepLocal: () => Promise<void>;
+  resolveConflictMerge: () => Promise<void>;
+  resolveConflictUseServer: () => void;
+  restoreDiscardedLocal: () => Promise<void>;
+  dismissDiscardedBackup: () => void;
 };
 
 const ClassroomCtx = createContext<Ctx | null>(null);
@@ -72,8 +92,14 @@ export function ClassroomProvider({
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("local");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [guestPrompt, setGuestPrompt] = useState<GuestPrompt | null>(null);
+  const [workspaceConflict, setWorkspaceConflict] = useState<WorkspaceConflict | null>(null);
+  const [conflictBusy, setConflictBusy] = useState(false);
+  const [conflictError, setConflictError] = useState<string | null>(null);
+  const [discardedLocalBackup, setDiscardedLocalBackup] = useState<DiscardedLocalBackup | null>(null);
   const revision = useRef(0);
   const loggedIn = useRef(false);
+  const ownerKeyRef = useRef("guest");
+  const conflictHold = useRef(false);
   const saveTimer = useRef<number | null>(null);
   const saveChain = useRef(Promise.resolve());
   const latest = useRef(state);
@@ -101,22 +127,37 @@ export function ClassroomProvider({
       setSaveStatus("pending");
       return;
     }
+    if (conflictHold.current) {
+      setSaveStatus("conflict");
+      return;
+    }
     if (!navigator.onLine) {
       setSaveStatus("offline");
       return;
     }
     setSaveStatus("saving");
     const run = saveChain.current.then(async () => {
-      const result = await saveTeacherWorkspace({ data: { revision: revision.current, stateJson: JSON.stringify(next) } });
-      if (!result.ok) {
-        revision.current = result.revision;
-        const restored = JSON.parse(result.stateJson) as ClassroomState;
-        setRaw(restored);
-        saveState(restored);
+      if (conflictHold.current) {
         setSaveStatus("conflict");
         return;
       }
-      revision.current = result.revision;
+      const attemptRevision = revision.current;
+      const result = await saveTeacherWorkspace({ data: { revision: attemptRevision, stateJson: JSON.stringify(next) } });
+      const outcome = applyWorkspaceSaveOutcome({
+        ownerKey: ownerKeyRef.current,
+        localState: next,
+        localRevision: attemptRevision,
+        response: result,
+      });
+      if (outcome.kind === "conflict") {
+        // NEVER silently overwrite local teacher changes.
+        conflictHold.current = true;
+        setWorkspaceConflict(outcome.conflict);
+        setConflictError(null);
+        setSaveStatus("conflict");
+        return;
+      }
+      revision.current = outcome.revision;
       setSaveStatus("saved");
     });
     saveChain.current = run.catch(() => {
@@ -134,7 +175,10 @@ export function ClassroomProvider({
         const session = await getPlatformSession();
         if (session.user) {
           loggedIn.current = true;
+          ownerKeyRef.current = session.user.id;
           setUserEmail(session.user.email);
+          const existingDiscarded = readDiscardedLocalBackup(session.user.id);
+          if (existingDiscarded && !cancelled) setDiscardedLocalBackup(existingDiscarded);
           const remote = await loadTeacherWorkspace();
           if (!cancelled) {
             revision.current = remote.revision;
@@ -167,6 +211,22 @@ export function ClassroomProvider({
               });
               setRaw(guest);
               setSaveStatus("pending");
+              setReady(true);
+              return;
+            }
+            const existingConflict = readConflictBackup(session.user.id);
+            if (existingConflict && !cancelled) {
+              const refreshedConflict: WorkspaceConflict = {
+                ...existingConflict,
+                serverState: parsed,
+                serverRevision: remote.revision,
+              };
+              conflictHold.current = true;
+              setWorkspaceConflict(refreshedConflict);
+              setRaw(existingConflict.localState);
+              saveState(existingConflict.localState);
+              setClassroomOwner(session.user.id);
+              setSaveStatus("conflict");
               setReady(true);
               return;
             }
@@ -333,12 +393,132 @@ export function ClassroomProvider({
     setGuestPrompt((prev) => (prev ? { ...prev, cancelled: false, error: null } : prev));
   }, []);
 
+  const commitResolvedState = useCallback(async (targetState: ClassroomState, baseRevision: number) => {
+    setConflictBusy(true);
+    setConflictError(null);
+    setSaveStatus("saving");
+    try {
+      const result = await saveTeacherWorkspace({
+        data: { revision: baseRevision, stateJson: JSON.stringify(targetState) },
+      });
+      const outcome = applyWorkspaceSaveOutcome({
+        ownerKey: ownerKeyRef.current,
+        localState: targetState,
+        localRevision: baseRevision,
+        response: result,
+      });
+      if (outcome.kind === "conflict") {
+        conflictHold.current = true;
+        setWorkspaceConflict(outcome.conflict);
+        setSaveStatus("conflict");
+        return;
+      }
+      conflictHold.current = false;
+      revision.current = outcome.revision;
+      setRaw(targetState);
+      saveState(targetState);
+      publishClassroomSync();
+      clearConflictBackup(ownerKeyRef.current);
+      setWorkspaceConflict(null);
+      setSaveStatus("saved");
+    } catch {
+      setConflictError("Kunne ikke gemme valget. Dine lokale ændringer er stadig bevaret.");
+      setSaveStatus(navigator.onLine ? "error" : "offline");
+    } finally {
+      setConflictBusy(false);
+    }
+  }, []);
+
+  const resolveConflictKeepLocal = useCallback(async () => {
+    if (!workspaceConflict || conflictBusy) return;
+    await commitResolvedState(latest.current, workspaceConflict.serverRevision);
+  }, [workspaceConflict, conflictBusy, commitResolvedState]);
+
+  const resolveConflictMerge = useCallback(async () => {
+    if (!workspaceConflict || conflictBusy) return;
+    const merged = mergeWorkspaceStates(latest.current, workspaceConflict.serverState);
+    await commitResolvedState(merged, workspaceConflict.serverRevision);
+  }, [workspaceConflict, conflictBusy, commitResolvedState]);
+
+  const resolveConflictUseServer = useCallback(() => {
+    if (!workspaceConflict || conflictBusy) return;
+    const backup = saveDiscardedLocalBackup(ownerKeyRef.current, latest.current, workspaceConflict.serverRevision);
+    setDiscardedLocalBackup(backup);
+    conflictHold.current = false;
+    revision.current = workspaceConflict.serverRevision;
+    setRaw(workspaceConflict.serverState);
+    saveState(workspaceConflict.serverState);
+    publishClassroomSync();
+    clearConflictBackup(ownerKeyRef.current);
+    setWorkspaceConflict(null);
+    setConflictError(null);
+    setSaveStatus("saved");
+  }, [workspaceConflict, conflictBusy]);
+
+  const restoreDiscardedLocal = useCallback(async () => {
+    if (!discardedLocalBackup || conflictBusy) return;
+    await commitResolvedState(discardedLocalBackup.state, revision.current);
+    clearDiscardedLocalBackup(ownerKeyRef.current);
+    setDiscardedLocalBackup(null);
+  }, [discardedLocalBackup, conflictBusy, commitResolvedState]);
+
+  const dismissDiscardedBackup = useCallback(() => {
+    clearDiscardedLocalBackup(ownerKeyRef.current);
+    setDiscardedLocalBackup(null);
+  }, []);
+
   const t = messages(state.uiLang);
   const cls = activeClass(state);
   const present = presentStudents(state);
   const value = useMemo(
-    () => ({ state, setState, t, cls, present, ready, saveStatus, userEmail, guestPrompt, resolveGuest, cancelGuest, retryGuest, resumeGuest }),
-    [state, setState, t, cls, present, ready, saveStatus, userEmail, guestPrompt, resolveGuest, cancelGuest, retryGuest, resumeGuest],
+    () => ({
+      state,
+      setState,
+      t,
+      cls,
+      present,
+      ready,
+      saveStatus,
+      userEmail,
+      guestPrompt,
+      resolveGuest,
+      cancelGuest,
+      retryGuest,
+      resumeGuest,
+      workspaceConflict,
+      conflictBusy,
+      conflictError,
+      discardedLocalBackup,
+      resolveConflictKeepLocal,
+      resolveConflictMerge,
+      resolveConflictUseServer,
+      restoreDiscardedLocal,
+      dismissDiscardedBackup,
+    }),
+    [
+      state,
+      setState,
+      t,
+      cls,
+      present,
+      ready,
+      saveStatus,
+      userEmail,
+      guestPrompt,
+      resolveGuest,
+      cancelGuest,
+      retryGuest,
+      resumeGuest,
+      workspaceConflict,
+      conflictBusy,
+      conflictError,
+      discardedLocalBackup,
+      resolveConflictKeepLocal,
+      resolveConflictMerge,
+      resolveConflictUseServer,
+      restoreDiscardedLocal,
+      dismissDiscardedBackup,
+    ],
   );
 
   return <ClassroomCtx.Provider value={value}>{children}</ClassroomCtx.Provider>;
