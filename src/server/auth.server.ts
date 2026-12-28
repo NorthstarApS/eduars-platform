@@ -2,13 +2,17 @@ import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { Pool } from "pg";
-import { optionalEnv, requiredEnv } from "./env.server";
+import { isProductionMode, optionalEnv, requiredEnv, validateAuthSecret } from "./env.server";
 import { sendLocalMail } from "./mail.server";
 
-const pool = new Pool({ connectionString: optionalEnv("DATABASE_URL") || "postgres://127.0.0.1:5432/eduars_dev" });
+const dbUrl = isProductionMode()
+  ? requiredEnv("DATABASE_URL")
+  : optionalEnv("DATABASE_URL") || "postgres://127.0.0.1:5432/eduars_dev";
+
+const pool = new Pool({ connectionString: dbUrl });
 
 export const auth = betterAuth({
-  secret: requiredEnv("BETTER_AUTH_SECRET"),
+  secret: validateAuthSecret(requiredEnv("BETTER_AUTH_SECRET")),
   baseURL: optionalEnv("BETTER_AUTH_URL", "http://127.0.0.1:4177"),
   database: pool,
   emailAndPassword: {
@@ -28,7 +32,12 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     window: 60,
-    max: 400,
+    max: 30,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 60, max: 10 },
+      "/request-password-reset": { window: 60, max: 5 },
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 14,
@@ -49,5 +58,5 @@ export const auth = betterAuth({
 });
 
 export async function requireAuthSecret() {
-  requiredEnv("BETTER_AUTH_SECRET");
+  return validateAuthSecret(requiredEnv("BETTER_AUTH_SECRET"));
 }

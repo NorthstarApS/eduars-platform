@@ -1,11 +1,6 @@
-import { createHash } from "node:crypto";
 import { query } from "./db.server";
 import type { Room } from "../lib/classroom/rooms";
-import { exportRooms, mergeRooms } from "../lib/classroom/rooms";
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
+import { exportRooms, hashTeacherToken, mergeRooms } from "../lib/classroom/rooms";
 
 let hydratedAt = 0;
 let persistChain = Promise.resolve();
@@ -22,16 +17,25 @@ export async function persistRoomsToPostgres() {
 async function persistRoomsToPostgresNow() {
   const rooms = exportRooms();
   for (const room of rooms) {
+    const tokenHash = room.teacherTokenHash || (room.teacherToken ? hashTeacherToken(room.teacherToken) : "");
+    // Never persist plaintext teacherToken in payload JSONB
+    const cleanPayload = { ...room.payload };
+    delete (cleanPayload as Record<string, unknown>).teacherToken;
     await query(
       `insert into live_sessions (code, kind, owner_user_id, teacher_token_hash, payload, created_at, last_activity)
        values ($1,$2,$3,$4,$5,to_timestamp($6/1000.0), to_timestamp($7/1000.0))
-       on conflict (code) do update set payload = $5, last_activity = to_timestamp($7/1000.0), kind = $2, owner_user_id = coalesce($3, live_sessions.owner_user_id)`,
+       on conflict (code) do update set
+         teacher_token_hash = $4,
+         payload = $5,
+         last_activity = to_timestamp($7/1000.0),
+         kind = $2,
+         owner_user_id = coalesce($3, live_sessions.owner_user_id)`,
       [
         room.code,
         room.kind,
         room.ownerUserId,
-        hashToken(room.teacherToken),
-        { ...room.payload, teacherToken: room.teacherToken },
+        tokenHash,
+        cleanPayload,
         room.createdAt,
         room.lastActivity,
       ],
@@ -55,17 +59,18 @@ async function persistRoomsToPostgresNow() {
   }
 }
 
-export async function hydrateRoomsFromPostgres() {
-  if (Date.now() - hydratedAt < 750) return;
+export async function hydrateRoomsFromPostgres(force = false) {
+  if (!force && Date.now() - hydratedAt < 750) return;
   hydratedAt = Date.now();
   const sessions = await query<{
     code: string;
     kind: Room["kind"];
     owner_user_id: string | null;
+    teacher_token_hash: string;
     payload: Record<string, unknown>;
     created_at: Date;
     last_activity: Date;
-  }>("select code, kind, owner_user_id, payload, created_at, last_activity from live_sessions where closed_at is null");
+  }>("select code, kind, owner_user_id, teacher_token_hash, payload, created_at, last_activity from live_sessions where closed_at is null");
   const rooms: Room[] = [];
   for (const row of sessions.rows) {
     const students = await query<{ id: string; display_name: string; joined_at: Date }>(
@@ -77,14 +82,14 @@ export async function hydrateRoomsFromPostgres() {
       [row.code],
     );
     const payload = { ...(row.payload ?? {}) };
-    const teacherToken = String(payload.teacherToken ?? "");
     delete payload.teacherToken;
     rooms.push({
       code: row.code,
       kind: row.kind,
       createdAt: row.created_at.getTime(),
       lastActivity: row.last_activity.getTime(),
-      teacherToken,
+      teacherToken: "",
+      teacherTokenHash: row.teacher_token_hash,
       ownerUserId: row.owner_user_id,
       payload: payload as Room["payload"],
       students: students.rows.map((s) => ({ id: s.id, name: s.display_name, joinedAt: s.joined_at.getTime() })),
