@@ -18,6 +18,64 @@ export function normalizeSeating(input: SeatingState | undefined): SeatingState 
   };
 }
 
+export function toggleDeskLock(state: SeatingState, deskId: string): SeatingState {
+  const locked = new Set(state.lockedDeskIds ?? []);
+  if (locked.has(deskId)) locked.delete(deskId);
+  else locked.add(deskId);
+  return { ...state, lockedDeskIds: [...locked] };
+}
+
+export function placeOrSwapStudent(
+  state: SeatingState,
+  studentId: string,
+  targetDeskId: string,
+): { ok: true; seating: SeatingState; kind: "placed" | "swapped" | "noop" } | { ok: false; reason: "locked" | "missing" } {
+  const locked = new Set(state.lockedDeskIds ?? []);
+  const targetDesk = state.desks.find((d) => d.id === targetDeskId);
+  if (!targetDesk) return { ok: false, reason: "missing" };
+  if (locked.has(targetDesk.id)) return { ok: false, reason: "locked" };
+
+  const sourceDesk = state.desks.find((d) => d.studentId === studentId) ?? null;
+  if (sourceDesk && sourceDesk.id === targetDesk.id) {
+    return { ok: true, seating: state, kind: "noop" };
+  }
+  if (sourceDesk && locked.has(sourceDesk.id)) {
+    return { ok: false, reason: "locked" };
+  }
+
+  const displacedStudentId = targetDesk.studentId ?? null;
+  const isSwap = Boolean(sourceDesk && displacedStudentId);
+
+  const nextDesks = state.desks.map((d) => {
+    if (d.id === targetDesk.id) return { ...d, studentId };
+    if (sourceDesk && d.id === sourceDesk.id) return { ...d, studentId: displacedStudentId };
+    return d;
+  });
+
+  return {
+    ok: true,
+    seating: { ...state, desks: nextDesks },
+    kind: isSwap ? "swapped" : "placed",
+  };
+}
+
+export function unseatStudent(
+  state: SeatingState,
+  studentId: string,
+): { ok: true; seating: SeatingState } | { ok: false; reason: "locked" | "not_seated" } {
+  const locked = new Set(state.lockedDeskIds ?? []);
+  const sourceDesk = state.desks.find((d) => d.studentId === studentId);
+  if (!sourceDesk) return { ok: false, reason: "not_seated" };
+  if (locked.has(sourceDesk.id)) return { ok: false, reason: "locked" };
+  return {
+    ok: true,
+    seating: {
+      ...state,
+      desks: state.desks.map((d) => (d.id === sourceDesk.id ? { ...d, studentId: null } : d)),
+    },
+  };
+}
+
 function neighbors(desks: Desk[], desk: Desk) {
   return desks.filter((other) => other.id !== desk.id && Math.hypot(other.x - desk.x, other.y - desk.y) < 130);
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Locale } from "../../lib/site";
 import { BoardTool } from "../tools/BoardTool";
 import { GroupsTool } from "../tools/GroupsTool";
+import { SeatingTool } from "../tools/SeatingTool";
 import { PRESENT_BUS, readPresentQuiz, type PresentMessage } from "../../lib/classroom/present-sync";
 import { useClassroom } from "./state";
 
@@ -48,13 +49,15 @@ export function PresentationView({ locale }: { locale: Locale }) {
   }, []);
 
   const liveQuiz = quiz && quiz.type === "quiz" ? quiz : null;
-  const showGroups = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("grupper") === "1";
+  const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const showGroups = params?.get("grupper") === "1";
+  const showSeating = params?.get("pladsplan") === "1";
 
   return (
     <div className="edu-app" data-theme={state.theme} data-mode="classroom" data-present="1">
       <div className="edu-present-bar">
         <strong>
-          {t.board.presentTitle}
+          {showSeating ? t.tools.pladsplan.name : t.board.presentTitle}
           {cls?.name ? ` · ${cls.name}` : ""}
         </strong>
         <div className="edu-row">
@@ -92,6 +95,8 @@ export function PresentationView({ locale }: { locale: Locale }) {
         </section>
       ) : showGroups ? (
         <GroupsTool presentation />
+      ) : showSeating ? (
+        <SeatingTool presentation />
       ) : (
         <BoardTool presentation />
       )}
