@@ -1,0 +1,588 @@
+/* Shared Drag & Drop Layer, Eduars Board & Seating Chart — Phase 2
+   Separate stylesheet consuming tokens.css (--edu-*) with fallbacks. */
+
+/* === Shared DnD Overlay, Handles, Drop Zones, Snap Guides === */
+.edu-dnd-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.edu-dnd-overlay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--edu-radius-md, 16px);
+  background: var(--edu-purple, #5e3dd1);
+  color: var(--edu-white, #ffffff);
+  font-weight: 700;
+  font-size: var(--edu-fs-sm, 0.94rem);
+  box-shadow: var(--edu-shadow-lg, 0 18px 40px rgba(34, 28, 53, 0.22));
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  white-space: nowrap;
+}
+
+.edu-dnd-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid var(--edu-line, #e2ddd4);
+  border-radius: var(--edu-radius-xs, 8px);
+  background: var(--edu-surface, #ffffff);
+  color: var(--edu-muted, #524b6b);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: background var(--edu-dur-fast, 140ms) ease, color var(--edu-dur-fast, 140ms) ease, border-color var(--edu-dur-fast, 140ms) ease;
+}
+
+.edu-dnd-handle:hover,
+.edu-dnd-handle:focus-visible {
+  background: var(--edu-purple-soft, #eee9fc);
+  color: var(--edu-purple-deep, #392475);
+  border-color: var(--edu-purple, #5e3dd1);
+}
+
+.edu-dnd-handle:active {
+  cursor: grabbing;
+}
+
+@media (pointer: coarse) {
+  .edu-dnd-handle {
+    width: var(--edu-touch, 44px);
+    height: var(--edu-touch, 44px);
+    min-width: var(--edu-touch, 44px);
+    min-height: var(--edu-touch, 44px);
+  }
+}
+
+.edu-dnd-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  overflow: visible;
+}
+
+.edu-dnd-guide {
+  stroke: var(--edu-purple, #5e3dd1);
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.edu-dnd-guide-edge {
+  stroke-dasharray: 5 4;
+}
+
+.edu-dnd-guide-center {
+  stroke: var(--edu-terracotta, #d45d3a);
+  stroke-dasharray: 3 3;
+}
+
+/* === Shared Tool Action Bar === */
+.edu-dnd-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.edu-dnd-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: var(--edu-radius-sm, 12px);
+  border: 1px solid var(--edu-line, #e2ddd4);
+  background: var(--edu-surface, #ffffff);
+  color: var(--edu-ink, #221c35);
+  font-weight: 600;
+  font-size: var(--edu-fs-xs, 0.84rem);
+  cursor: pointer;
+  transition: background var(--edu-dur-fast, 140ms) ease, border-color var(--edu-dur-fast, 140ms) ease, color var(--edu-dur-fast, 140ms) ease;
+}
+
+.edu-dnd-tool-btn:hover:not(:disabled) {
+  background: var(--edu-surface-tint, #f6f4fb);
+  border-color: var(--edu-purple, #5e3dd1);
+}
+
+.edu-dnd-tool-btn[aria-pressed="true"] {
+  background: var(--edu-purple-soft, #eee9fc);
+  border-color: var(--edu-purple, #5e3dd1);
+  color: var(--edu-purple-deep, #392475);
+}
+
+.edu-dnd-tool-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* === Eduars Board Enhancements === */
+.edu-board-canvas[data-drop-active="true"] {
+  outline: 3px dashed var(--edu-purple, #5e3dd1);
+  outline-offset: -6px;
+}
+
+.edu-board-canvas[data-drop-over="true"] {
+  outline: 3px solid var(--edu-purple, #5e3dd1);
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 6px rgba(94, 61, 209, 0.16);
+}
+
+.edu-board-drop-banner {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  z-index: 98;
+  padding: 8px 16px;
+  border-radius: var(--edu-radius-pill, 999px);
+  background: var(--edu-purple, #5e3dd1);
+  color: var(--edu-white, #ffffff);
+  font-weight: 700;
+  font-size: var(--edu-fs-sm, 0.94rem);
+  box-shadow: var(--edu-shadow-md, 0 10px 26px rgba(34, 28, 53, 0.18));
+  pointer-events: none;
+}
+
+.edu-widget[data-dragging="true"] {
+  box-shadow: var(--edu-shadow-lg, 0 18px 40px rgba(34, 28, 53, 0.2));
+  outline: 2px solid var(--edu-purple, #5e3dd1);
+  opacity: 0.96;
+  cursor: grabbing;
+}
+
+.edu-widget-chrome {
+  position: absolute;
+  left: 6px;
+  top: -38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border-radius: var(--edu-radius-sm, 12px);
+  background: var(--edu-surface, #ffffff);
+  border: 1px solid var(--edu-line-strong, #cdc6ba);
+  box-shadow: var(--edu-shadow-sm, 0 4px 12px rgba(34, 28, 53, 0.1));
+  z-index: 50;
+}
+
+.edu-widget-chrome-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--edu-ink, #221c35);
+  cursor: pointer;
+}
+
+.edu-widget-chrome-btn:hover {
+  background: var(--edu-purple-soft, #eee9fc);
+  color: var(--edu-purple-deep, #392475);
+}
+
+.edu-widget-chrome-btn[data-danger="true"]:hover {
+  background: var(--edu-terracotta-soft, #fce8e1);
+  color: var(--edu-danger, #9b1c3a);
+}
+
+.edu-resize-edge {
+  position: absolute;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  touch-action: none;
+  z-index: 45;
+}
+
+.edu-resize-edge-e {
+  top: 12px;
+  bottom: 24px;
+  right: -6px;
+  width: 12px;
+  cursor: ew-resize;
+}
+
+.edu-resize-edge-s {
+  left: 12px;
+  right: 24px;
+  bottom: -6px;
+  height: 12px;
+  cursor: ns-resize;
+}
+
+.edu-resize-edge-se {
+  right: -10px;
+  bottom: -10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--edu-purple, #5e3dd1);
+  color: var(--edu-white, #ffffff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: nwse-resize;
+  box-shadow: var(--edu-shadow-sm, 0 4px 12px rgba(34, 28, 53, 0.14));
+  border: 2px solid var(--edu-white, #ffffff);
+}
+
+.edu-palette-item {
+  position: relative;
+  touch-action: none;
+}
+
+.edu-palette-item[data-dnd-dragging="true"] {
+  opacity: 0.45;
+}
+
+.edu-palette-star[aria-pressed="true"] {
+  color: var(--edu-gold, #e8aa20);
+  background: var(--edu-gold-soft, #fdf3d7);
+  border-color: var(--edu-gold, #e8aa20);
+}
+
+.edu-palette-hint {
+  margin: 0 0 8px;
+  font-size: var(--edu-fs-xs, 0.84rem);
+  color: var(--edu-muted, #524b6b);
+}
+
+.edu-board-stage[data-zoomed="true"] {
+  overflow: auto;
+}
+
+.edu-board-zoom-reset {
+  min-width: 58px;
+  padding: 4px 10px;
+  border-radius: var(--edu-radius-xs, 8px);
+  border: 1px solid var(--edu-line, #e2ddd4);
+  background: var(--edu-surface, #ffffff);
+  color: var(--edu-ink, #221c35);
+  font-weight: 700;
+  font-size: var(--edu-fs-xs, 0.84rem);
+  cursor: pointer;
+}
+
+/* === Seating Chart Enhancements === */
+.edu-seating-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.edu-seating-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.edu-seating-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--edu-radius-pill, 999px);
+  background: var(--edu-surface-subtle, #f4f1eb);
+  border: 1px solid var(--edu-line, #e2ddd4);
+  color: var(--edu-ink-soft, #3a3450);
+  font-size: var(--edu-fs-xs, 0.84rem);
+  font-weight: 600;
+}
+
+.edu-seating-unplaced-zone {
+  padding: 12px;
+  border-radius: var(--edu-radius-md, 16px);
+  border: 2px dashed var(--edu-line-strong, #cdc6ba);
+  background: var(--edu-surface-subtle, #f4f1eb);
+  min-height: 76px;
+  transition: border-color var(--edu-dur-fast, 140ms) ease, background var(--edu-dur-fast, 140ms) ease;
+}
+
+.edu-seating-unplaced-zone[data-can-drop="true"] {
+  border-color: var(--edu-purple, #5e3dd1);
+  background: var(--edu-purple-soft, #eee9fc);
+}
+
+.edu-seating-unplaced-zone[data-drop-over="true"] {
+  border-style: solid;
+  border-color: var(--edu-purple-deep, #392475);
+  background: #e4dcfb;
+  box-shadow: 0 0 0 3px rgba(94, 61, 209, 0.18);
+}
+
+.edu-seating-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.edu-student-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: var(--edu-radius-pill, 999px);
+  border: 1.5px solid var(--edu-line-strong, #cdc6ba);
+  background: var(--edu-surface, #ffffff);
+  color: var(--edu-ink, #221c35);
+  font-weight: 700;
+  font-size: var(--edu-fs-xs, 0.84rem);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: var(--edu-shadow-xs, 0 1px 2px rgba(34, 28, 53, 0.05));
+  transition: transform var(--edu-dur-fast, 140ms) ease, border-color var(--edu-dur-fast, 140ms) ease, background var(--edu-dur-fast, 140ms) ease;
+}
+
+.edu-student-chip:hover {
+  border-color: var(--edu-purple, #5e3dd1);
+  background: var(--edu-surface-tint, #f6f4fb);
+}
+
+.edu-student-chip[data-picked="true"],
+.edu-student-chip[aria-pressed="true"] {
+  border-color: var(--edu-purple, #5e3dd1);
+  background: var(--edu-purple, #5e3dd1);
+  color: var(--edu-white, #ffffff);
+}
+
+.edu-student-chip[data-dnd-dragging="true"] {
+  opacity: 0.35;
+}
+
+.edu-seating-floor-v2 {
+  position: relative;
+  min-height: 660px;
+  border-radius: var(--edu-radius-lg, 22px);
+  border: 1px solid var(--edu-line, #e2ddd4);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(94, 61, 209, 0.08) 1px, transparent 0) 0 0 / 24px 24px,
+    var(--edu-surface, #ffffff);
+  overflow: auto;
+  padding: 16px;
+}
+
+.edu-seating-canvas {
+  position: relative;
+  min-width: 780px;
+  min-height: 620px;
+}
+
+.edu-desk-card {
+  position: absolute;
+  width: 132px;
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 8px 8px;
+  border-radius: var(--edu-radius-md, 16px);
+  border: 2px solid var(--edu-line-strong, #cdc6ba);
+  background: var(--edu-surface, #ffffff);
+  color: var(--edu-ink, #221c35);
+  box-shadow: var(--edu-shadow-sm, 0 4px 12px rgba(34, 28, 53, 0.07));
+  user-select: none;
+  transition: border-color var(--edu-dur-fast, 140ms) ease, box-shadow var(--edu-dur-fast, 140ms) ease, background var(--edu-dur-fast, 140ms) ease;
+}
+
+.edu-desk-card[data-occupied="true"] {
+  background: var(--edu-surface-tint, #f6f4fb);
+  border-color: #c8bef0;
+}
+
+.edu-desk-card[data-selected="true"] {
+  border-color: var(--edu-purple, #5e3dd1);
+  box-shadow: 0 0 0 3px rgba(94, 61, 209, 0.2), var(--edu-shadow-md, 0 10px 26px rgba(34, 28, 53, 0.1));
+}
+
+.edu-desk-card[data-locked="true"] {
+  background: var(--edu-cream, #fbf0cf);
+  border-color: var(--edu-gold, #e8aa20);
+}
+
+.edu-desk-card[data-can-drop="true"] {
+  border-style: dashed;
+  border-color: var(--edu-purple, #5e3dd1);
+}
+
+.edu-desk-card[data-drop-over="true"] {
+  border-style: solid;
+  border-color: var(--edu-sage, #246c50);
+  background: var(--edu-sage-soft, #e2f3ec);
+  box-shadow: 0 0 0 4px rgba(36, 108, 80, 0.22);
+}
+
+.edu-desk-card[data-dragging-desk="true"] {
+  box-shadow: var(--edu-shadow-lg, 0 18px 40px rgba(34, 28, 53, 0.2));
+  z-index: 90 !important;
+}
+
+.edu-desk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.edu-desk-head .edu-dnd-handle {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 6px;
+}
+
+.edu-desk-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--edu-muted, #524b6b);
+  cursor: pointer;
+}
+
+.edu-desk-lock-btn:hover {
+  background: rgba(34, 28, 53, 0.06);
+  color: var(--edu-ink, #221c35);
+}
+
+.edu-desk-lock-btn[aria-pressed="true"] {
+  background: var(--edu-gold, #e8aa20);
+  color: #1f1706;
+}
+
+.edu-desk-student-btn {
+  width: 100%;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--edu-ink, #221c35);
+  font-weight: 800;
+  font-size: var(--edu-fs-sm, 0.94rem);
+  text-align: center;
+  cursor: pointer;
+  touch-action: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edu-desk-card[data-occupied="true"] .edu-desk-student-btn {
+  background: var(--edu-white, #ffffff);
+  border-color: var(--edu-line, #e2ddd4);
+  cursor: grab;
+}
+
+.edu-desk-card[data-locked="true"] .edu-desk-student-btn {
+  cursor: default;
+}
+
+.edu-desk-student-btn[data-dnd-dragging="true"] {
+  opacity: 0.35;
+}
+
+/* Classroom Mode / Presentation Seating View */
+.edu-seating-present-wrap {
+  padding: 20px 28px 32px;
+  max-width: 100%;
+}
+
+.edu-seating-present-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.edu-seating-present-header h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.4vw, 2.5rem);
+  color: var(--edu-ink, #221c35);
+}
+
+.edu-seating-floor-v2[data-classroom-view="true"] {
+  min-height: calc(100dvh - 170px);
+  background: var(--edu-surface, #ffffff);
+  border: 2px solid var(--edu-line-strong, #cdc6ba);
+  box-shadow: var(--edu-shadow-md, 0 10px 26px rgba(34, 28, 53, 0.08));
+}
+
+.edu-seating-floor-v2[data-classroom-view="true"] .edu-desk-card {
+  border-width: 2.5px;
+  box-shadow: var(--edu-shadow-sm, 0 4px 12px rgba(34, 28, 53, 0.08));
+}
+
+.edu-seating-floor-v2[data-classroom-view="true"] .edu-desk-student-btn {
+  font-size: clamp(1.02rem, 1.3vw, 1.45rem);
+  min-height: 46px;
+}
+
+.edu-seating-rule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--edu-radius-xs, 8px);
+  background: var(--edu-surface-subtle, #f4f1eb);
+  font-size: var(--edu-fs-xs, 0.84rem);
+  margin-top: 6px;
+}
+
+/* === Responsive breakpoints (768 tablet, 1920 whiteboard, 4K) === */
+@media (max-width: 900px) {
+  .edu-seating-floor-v2 {
+    min-height: 520px;
+    padding: 10px;
+  }
+  .edu-dnd-tool-btn {
+    min-height: var(--edu-touch, 44px);
+  }
+}
+
+@media (min-width: 2400px) {
+  .edu-dnd-tool-btn {
+    min-height: 48px;
+    padding: 8px 16px;
+    font-size: 1rem;
+  }
+  .edu-desk-card {
+    width: 156px;
+    min-height: 98px;
+  }
+  .edu-desk-student-btn {
+    font-size: 1.15rem;
+  }
+}
