@@ -144,7 +144,7 @@ function main() {
     },
     release_candidates: freeze.builds || freeze.releases || freeze,
     qa_status: {
-      rc1_independent_qa: "running_in_parallel_worker",
+      rc1_independent_qa: (freeze.builds || []).find((b) => b.buildId === "rc1-2026-12-28-99f3f52")?.approvalStatus || "UNVERIFIED",
       rc1_developer_tests: "66/66 unit + 7/7 browser tests PASS (developer tests only; not independent QA)",
       phase2_guest_onboarding_tests: "69/69 unit + 12/12 isolated E2E PASS on 127.0.0.1:4388 (developer tests only)",
       release_ready: false,
