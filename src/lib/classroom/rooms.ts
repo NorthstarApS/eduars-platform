@@ -9,20 +9,52 @@ export function generateTeacherToken(): string {
   return `teach_${randomBytes(24).toString("base64url")}`;
 }
 
-export function verifyTeacherToken(room: Pick<Room, "teacherToken" | "teacherTokenHash">, token: string): boolean {
+export function allTeacherTokenHashes(
+  room: Pick<Room, "teacherToken" | "teacherTokenHash" | "teacherTokenHashes">,
+): string[] {
+  const list: string[] = [];
+  if (Array.isArray(room.teacherTokenHashes)) {
+    for (const h of room.teacherTokenHashes) {
+      if (h && !list.includes(h)) list.push(h);
+    }
+  }
+  const primary = room.teacherTokenHash || (room.teacherToken ? hashTeacherToken(room.teacherToken) : "");
+  if (primary && !list.includes(primary)) list.push(primary);
+  return list;
+}
+
+export function verifyTeacherToken(
+  room: Pick<Room, "teacherToken" | "teacherTokenHash" | "teacherTokenHashes">,
+  token: string,
+): boolean {
   if (!token) return false;
-  const expected = room.teacherTokenHash || (room.teacherToken ? hashTeacherToken(room.teacherToken) : "");
-  if (!expected) return false;
+  const expectedList = allTeacherTokenHashes(room);
+  if (expectedList.length === 0) return false;
   const actual = hashTeacherToken(token);
-  const a = Buffer.from(expected, "utf8");
   const b = Buffer.from(actual, "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
+  return expectedList.some((expected) => {
+    const a = Buffer.from(expected, "utf8");
+    return a.length === b.length && timingSafeEqual(a, b);
+  });
+}
+
+export function issueTeacherToken(room: Room, maxTokens = 5): string {
+  const next = generateTeacherToken();
+  const nextHash = hashTeacherToken(next);
+  const merged = [...allTeacherTokenHashes(room).filter((h) => h !== nextHash), nextHash].slice(-maxTokens);
+  room.teacherToken = next;
+  room.teacherTokenHash = nextHash;
+  room.teacherTokenHashes = merged;
+  touch(room);
+  return next;
 }
 
 export function rotateTeacherToken(room: Room): string {
   const next = generateTeacherToken();
+  const nextHash = hashTeacherToken(next);
   room.teacherToken = next;
-  room.teacherTokenHash = hashTeacherToken(next);
+  room.teacherTokenHash = nextHash;
+  room.teacherTokenHashes = [nextHash];
   touch(room);
   return next;
 }
@@ -42,6 +74,7 @@ export type Room = {
   lastActivity: number;
   teacherToken: string;
   teacherTokenHash: string;
+  teacherTokenHashes?: string[];
   ownerUserId: string | null;
   payload: Record<string, JsonValue>;
   students: RoomStudent[];
@@ -113,6 +146,7 @@ export function createRoom(kind: RoomKind, payload: Record<string, JsonValue> = 
     events: [],
   };
   room.teacherTokenHash = hashTeacherToken(room.teacherToken);
+  room.teacherTokenHashes = [room.teacherTokenHash];
   rooms.set(code, room);
   return room;
 }
@@ -329,6 +363,7 @@ export function mergeRooms(list: Room[]) {
       ownerUserId: room.ownerUserId ?? existing.ownerUserId,
       teacherToken: room.teacherToken || existing.teacherToken,
       teacherTokenHash: room.teacherTokenHash || existing.teacherTokenHash,
+      teacherTokenHashes: [...new Set([...allTeacherTokenHashes(existing), ...allTeacherTokenHashes(room)])].slice(-5),
       events: room.events.length >= existing.events.length ? room.events : existing.events,
       students: room.students.length >= existing.students.length ? room.students : existing.students,
     });

@@ -1,3 +1,5 @@
+import { optionalEnv } from "./env.server";
+
 export type RateLimitOptions = {
   max: number;
   windowMs: number;
@@ -9,6 +11,8 @@ export type RateLimitResult = {
   remaining: number;
   retryAfterSec: number;
 };
+
+export type TrustProxyMode = false | true | "cloudflare";
 
 type BucketEntry = {
   timestamps: number[];
@@ -26,15 +30,43 @@ function gc(now: number, maxWindowMs: number) {
   }
 }
 
-export function clientIpFromRequest(request: Request): string {
-  const xff = request.headers.get("x-forwarded-for");
-  if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first) return first;
+export function resolveTrustProxyMode(): TrustProxyMode {
+  const raw = optionalEnv("EDUARS_TRUST_PROXY", "").toLowerCase();
+  if (raw === "cloudflare" || raw === "cf") return "cloudflare";
+  if (raw === "1" || raw === "true" || raw === "yes") return true;
+  return false;
+}
+
+export function clientIpFromRequest(
+  request: Request,
+  options?: { trustProxy?: TrustProxyMode },
+): string {
+  const trustProxy = options?.trustProxy ?? resolveTrustProxyMode();
+  if (!trustProxy) {
+    // Do not trust spoofable X-Forwarded-For / X-Real-IP headers unless explicitly behind a trusted proxy
+    return "direct";
   }
+
+  if (trustProxy === "cloudflare") {
+    const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+    if (cfIp) return cfIp;
+  }
+
   const real = request.headers.get("x-real-ip")?.trim();
   if (real) return real;
-  return "local";
+
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) {
+    // Take the rightmost IP appended by the trusted proxy, never the client-spoofable leftmost entry
+    const parts = xff
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const rightmost = parts[parts.length - 1];
+    if (rightmost) return rightmost;
+  }
+
+  return "direct";
 }
 
 export function checkRateLimit(

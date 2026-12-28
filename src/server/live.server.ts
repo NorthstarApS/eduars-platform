@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { query, withTx } from "./db.server";
 import type { Room, RoomEvent } from "../lib/classroom/rooms";
-import { exportRooms, getRoom, hashTeacherToken, mergeRooms } from "../lib/classroom/rooms";
+import { allTeacherTokenHashes, exportRooms, getRoom, hashTeacherToken, mergeRooms } from "../lib/classroom/rooms";
 
 function eventUid(roomCode: string, event: RoomEvent, idx: number): string {
   if (event.uid) return event.uid;
@@ -36,8 +36,14 @@ export async function persistRoomToPostgres(code: string): Promise<boolean> {
     if (!room) return false;
 
     const tokenHash = room.teacherTokenHash || (room.teacherToken ? hashTeacherToken(room.teacherToken) : "");
-    const cleanPayload = { ...room.payload };
-    delete (cleanPayload as Record<string, unknown>).teacherToken;
+    const tokenHashes = allTeacherTokenHashes(room);
+    const cleanPayload: Record<string, unknown> = { ...room.payload };
+    delete cleanPayload.teacherToken;
+    if (tokenHashes.length > 1) {
+      cleanPayload._teacherTokenHashes = tokenHashes;
+    } else {
+      delete cleanPayload._teacherTokenHashes;
+    }
 
     await withTx(async (q) => {
       await q(
@@ -131,6 +137,11 @@ async function loadRoomRow(row: {
   ]);
   const payload = { ...(row.payload ?? {}) };
   delete payload.teacherToken;
+  const rawHashes = Array.isArray(payload._teacherTokenHashes)
+    ? payload._teacherTokenHashes.filter((h): h is string => typeof h === "string" && h.length === 64)
+    : [];
+  delete payload._teacherTokenHashes;
+  const tokenHashes = [...new Set([...rawHashes, ...(row.teacher_token_hash ? [row.teacher_token_hash] : [])])].slice(-5);
   return {
     code: row.code,
     kind: row.kind,
@@ -138,6 +149,7 @@ async function loadRoomRow(row: {
     lastActivity: row.last_activity.getTime(),
     teacherToken: "",
     teacherTokenHash: row.teacher_token_hash,
+    teacherTokenHashes: tokenHashes,
     ownerUserId: row.owner_user_id,
     payload: payload as Room["payload"],
     students: students.rows.map((s) => ({ id: s.id, name: s.display_name, joinedAt: s.joined_at.getTime() })),

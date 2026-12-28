@@ -77,15 +77,23 @@ function sanitizeError(err: unknown, apiKey: string): string {
   return raw.slice(0, 500);
 }
 
+const SENSITIVE_TEMPLATES = new Set<MailTemplateKind>(["email_verification", "password_reset", "magic_link"]);
+
+export function redactSensitiveMailBody(text: string, template: MailTemplateKind): string {
+  if (!SENSITIVE_TEMPLATES.has(template)) return text;
+  return text.replace(new RegExp("https?://\\S+", "g"), "[REDACTED_AUTH_LINK]");
+}
+
 export async function sendSystemMail(options: MailSendOptions): Promise<MailSendResult> {
   const id = uid("mail");
   const template: MailTemplateKind = options.template ?? "generic";
   const provider = resolveTransport(options.transport);
 
+  const storedBody = provider === "local" ? options.text : redactSensitiveMailBody(options.text, template);
   await query(
     `insert into mail_outbox (id, to_email, subject, body, template, provider, status, attempts)
      values ($1,$2,$3,$4,$5,$6,'queued',0)`,
-    [id, options.to, options.subject, options.text, template, provider],
+    [id, options.to, options.subject, storedBody, template, provider],
   );
 
   if (provider === "local") {
