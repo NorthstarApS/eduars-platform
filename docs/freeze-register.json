@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "rule": "QA-resultater knyttes altid til en konkret build. En ny build arver aldrig tidligere QA-godkendelser.",
+  "builds": [
+    {
+      "buildId": "staging-frozen-BxDdgWFU",
+      "artifact": "/assets/index-BxDdgWFU.js",
+      "buildHashSha256": "13dbfa97bc4a6b6fe76b4b9f2128c3d0d1ff8b1c5ae47c17d5cc573c38edcd3c",
+      "gitTag": "staging-frozen-BxDdgWFU",
+      "commitId": "b34d8d7c5d0d734cd236bc116d14218fe6a22756",
+      "sourceMatchNote": "VERIFIED: Kildekode 100% identisk med /opt/eduars-platform-staging, dog er hardkodet fallback-secret i src/server/auth.server.ts:11 fjernet foer Git-import.",
+      "environment": "evo (10.0.0.10) /opt/eduars-platform-staging 127.0.0.1:4188",
+      "date": "2026-12-28T20:19:38+01:00",
+      "databaseVersion": "PostgreSQL 16.16 (eduars_staging, 44 tabeller, migration 001-004)",
+      "knownIssues": [
+        "P0.1: Lydloes overskrivning ved fane-/enhedskonflikt i src/components/classroom/state.tsx",
+        "P0.2: Koerende staging bygget foer fjernelse af fallback-secret; teacherToken i klartekst i live_sessions.payload; ingen rate limit paa /api/live/join",
+        "P0.3: Systemmails sendes ikke eksternt (kun lokal mail_outbox)",
+        "P0.5: Live-rum poller hvert 900 ms og omskriver alle aktive rum ved hver skrivning",
+        "P1: /de-de/klasse/ aabner paa dansk; lav knapkontrast; mobil mangler opret-klasse-knap; tjekliste/video/Brain Break-favoritter i browser"
+      ],
+      "exclusions": [
+        "archive/i18n oversaettelser (654/654 noegler de/sv/nb)",
+        "archive/design DESIGN_HANDOFF.md og eduars-logo-clear.png",
+        "archive/tools afvist workspace.server.ts-aendring",
+        "Teacher Remote, institutionsadministration, Stripe/betalinger, dyb Numio-integration"
+      ],
+      "qaResults": {
+        "unitTestsIsolatedNoDb": "PASS (35/35, 2026-12-28)",
+        "independentBrowserQaLevel2To6": "UNVERIFIED"
+      },
+      "maturityLevels": {
+        "verifiedOnThisBuild": "Niveau 1 paa alle hovedmoduler (niveau 2-4 UNVERIFIED; niveau 5-6 FAILED)"
+      },
+      "approvalStatus": "NOT_RELEASE_READY"
+    }
+  ]
+}
