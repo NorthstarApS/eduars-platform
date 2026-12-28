@@ -19,6 +19,20 @@ jobs:
   verify:
     name: Typecheck, Unit Tests & Production Build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eduars_ci
+          POSTGRES_PASSWORD: ci-ephemeral-db-password
+          POSTGRES_DB: eduars_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eduars_ci -d eduars_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,10 +49,19 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit tests (without external DB)
+      - name: Apply migrations to ephemeral CI database
+        run: npm run migrate
+        env:
+          DATABASE_URL: postgresql://eduars_ci:ci-ephemeral-db-password@127.0.0.1:5432/eduars_ci_test
+          BETTER_AUTH_SECRET: ci-ephemeral-test-secret-not-for-production-32chars
+          EDUARS_MAIL_TRANSPORT: local
+
+      - name: Tests (ephemeral PostgreSQL)
         run: npm test
         env:
+          DATABASE_URL: postgresql://eduars_ci:ci-ephemeral-db-password@127.0.0.1:5432/eduars_ci_test
           BETTER_AUTH_SECRET: ci-ephemeral-test-secret-not-for-production-32chars
+          EDUARS_MAIL_TRANSPORT: local
 
       - name: Production build
         run: NODE_ENV=production npm run build
