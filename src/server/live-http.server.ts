@@ -23,53 +23,60 @@ async function disk() {
   return import("../lib/classroom/rooms-disk.server");
 }
 
-export async function readyLive() {
+export async function readyLive(code?: string) {
   const store = await disk();
   store.hydrateRoomsFromDisk();
   try {
     const live = await import("./live.server");
-    await live.hydrateRoomsFromPostgres();
+    if (code) {
+      if (!getRoom(code)) {
+        await live.hydrateRoomFromPostgres(code);
+      }
+    } else {
+      await live.hydrateRoomsFromPostgres();
+    }
   } catch {
     /* database may be unavailable in isolated engine tests */
   }
   return store;
 }
 
-let persistChain = Promise.resolve();
+export async function persistLiveRoom(store: Awaited<ReturnType<typeof disk>>, code: string) {
+  store.persistRoomToDisk(code);
+  try {
+    const live = await import("./live.server");
+    await live.persistRoomToPostgres(code);
+  } catch {
+    /* keep disk persist if database is down */
+  }
+}
 
 export async function persistLive(store: Awaited<ReturnType<typeof disk>>) {
-  const run = persistChain.then(async () => {
-    store.persistRoomsToDisk();
-    try {
-      const live = await import("./live.server");
-      await live.persistRoomsToPostgres();
-    } catch {
-      /* keep disk persist if database is down */
-    }
-  });
-  persistChain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
+  store.persistRoomsToDisk();
+  try {
+    const live = await import("./live.server");
+    await live.persistRoomsToPostgres();
+  } catch {
+    /* keep disk persist if database is down */
+  }
 }
 
 export async function openHttpRoom(kind: RoomKind, payload: Record<string, JsonValue>, ownerUserId: string | null) {
   const store = await readyLive();
   const room = createRoom(kind, payload, ownerUserId);
-  await persistLive(store);
+  await persistLiveRoom(store, room.code);
   return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
 }
 
 export async function joinHttpRoom(code: string, name: string, studentId?: string) {
-  const store = await readyLive();
+  const store = await readyLive(code);
   const result = joinStudent(code, name, studentId);
-  if (result.ok) await persistLive(store);
+  if (result.ok) await persistLiveRoom(store, code);
   return result;
 }
 
 export async function pollHttpRoom(code: string) {
-  await readyLive();
+  await readyLive(code);
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
   return { ok: true as const, room: publicRoom(room) };

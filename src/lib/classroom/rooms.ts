@@ -6,7 +6,7 @@ export type RoomStudent = { id: string; name: string; joinedAt: number; connecte
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
-export type RoomEvent = { at: number; type: string; body: Record<string, JsonValue> };
+export type RoomEvent = { at: number; type: string; body: Record<string, JsonValue>; uid?: string };
 
 export type Room = {
   code: string;
@@ -209,16 +209,20 @@ export function setPayload(code: string, payload: Record<string, JsonValue>, tea
   return { ok: true as const, room: publicRoom(room) };
 }
 
-export function closeOwnerRooms(kind: RoomKind, ownerUserId: string) {
-  if (!ownerUserId) return 0;
-  let closed = 0;
+export function closeOwnerRoomCodes(kind: RoomKind, ownerUserId: string): string[] {
+  if (!ownerUserId) return [];
+  const closed: string[] = [];
   for (const room of [...rooms.values()]) {
     if (room.kind === kind && room.ownerUserId === ownerUserId) {
       rooms.delete(room.code);
-      closed += 1;
+      closed.push(room.code);
     }
   }
   return closed;
+}
+
+export function closeOwnerRooms(kind: RoomKind, ownerUserId: string) {
+  return closeOwnerRoomCodes(kind, ownerUserId).length;
 }
 
 export function closeRoom(code: string, teacherToken: string) {

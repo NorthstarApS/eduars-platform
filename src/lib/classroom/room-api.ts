@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+  closeOwnerRoomCodes,
   closeOwnerRooms,
   closeRoom,
   createRoom,
@@ -44,25 +45,41 @@ async function disk() {
   return import("./rooms-disk.server");
 }
 
-async function ready() {
+async function ready(code?: string) {
   const store = await disk();
   store.hydrateRoomsFromDisk();
   try {
     const live = await import("../../server/live.server");
-    await live.hydrateRoomsFromPostgres();
+    if (code) {
+      if (!getRoom(code)) await live.hydrateRoomFromPostgres(code);
+    } else {
+      await live.hydrateRoomsFromPostgres();
+    }
   } catch {
     /* database may be unavailable in isolated engine tests */
   }
   return store;
 }
 
-async function persistAll(store: Awaited<ReturnType<typeof disk>>) {
-  store.persistRoomsToDisk();
+async function persistOne(store: Awaited<ReturnType<typeof disk>>, code: string) {
+  store.persistRoomToDisk(code);
   try {
     const live = await import("../../server/live.server");
-    await live.persistRoomsToPostgres();
+    await live.persistRoomToPostgres(code);
   } catch {
     /* keep disk persist if database is down */
+  }
+}
+
+async function markClosed(store: Awaited<ReturnType<typeof disk>>, codes: string[]) {
+  for (const code of codes) {
+    store.removeRoomFromDisk(code);
+    try {
+      const live = await import("../../server/live.server");
+      await live.markRoomClosedInPostgres(code);
+    } catch {
+      /* ignore if db down */
+    }
   }
 }
 
@@ -81,9 +98,10 @@ export const openLiveRoom = createServerFn({ method: "POST", strict: false })
     } catch {
       ownerUserId = null;
     }
-    if (ownerUserId) closeOwnerRooms(data.kind, ownerUserId);
+    const closedCodes = ownerUserId ? closeOwnerRoomCodes(data.kind, ownerUserId) : [];
+    if (closedCodes.length) await markClosed(store, closedCodes);
     const room = createRoom(data.kind, data.payload, ownerUserId);
-    await persistAll(store);
+    await persistOne(store, room.code);
     return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
   });
 
@@ -96,7 +114,7 @@ export const joinLiveRoom = createServerFn({ method: "POST", strict: false })
   .handler(async ({ data }) => {
     const store = await ready();
     const result = joinStudent(data.code, data.name, data.studentId);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await persistOne(store, data.code);
     return result;
   });
 
@@ -109,7 +127,7 @@ export const joinManyLiveRoom = createServerFn({ method: "POST", strict: false }
     const store = await ready();
     const names = Array.from({ length: data.count }, (_, i) => `Elev ${i + 1}`);
     const result = joinManyStudents(data.code, names);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await persistOne(store, data.code);
     return result;
   });
 
@@ -121,7 +139,7 @@ export const leaveLiveRoom = createServerFn({ method: "POST", strict: false })
   .handler(async ({ data }) => {
     const store = await ready();
     const result = leaveStudent(data.code, data.studentId);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await persistOne(store, data.code);
     return result;
   });
 
@@ -167,7 +185,7 @@ export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
 export const pollLiveRoom = createServerFn({ method: "POST", strict: false })
   .validator((d: { code: string }) => ({ code: String(d.code ?? "").toUpperCase() }))
   .handler(async ({ data }) => {
-    await ready();
+    await ready(data.code);
     const room = getRoom(data.code);
     if (!room) return { ok: false as const, error: "missing" as const };
     return { ok: true as const, room: publicRoom(room) };
@@ -183,7 +201,7 @@ export const postLiveEvent = createServerFn({ method: "POST", strict: false })
   .handler(async ({ data }) => {
     const store = await ready();
     const result = postEvent(data.code, data.type, data.body, data.studentId);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await persistOne(store, data.code);
     return result;
   });
 
@@ -192,7 +210,7 @@ export const simulateLiveAnswers = createServerFn({ method: "POST", strict: fals
   .handler(async ({ data }) => {
     const store = await ready();
     const result = simulateClassAnswers(data.code);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await persistOne(store, data.code);
     return result;
   });
 
@@ -210,7 +228,7 @@ export const postManyLiveEvents = createServerFn({ method: "POST", strict: false
   .handler(async ({ data }) => {
     const store = await ready();
     const result = postManyEvents(data.code, data.events);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await persistOne(store, data.code);
     return result;
   });
 
@@ -223,7 +241,7 @@ export const patchLiveRoom = createServerFn({ method: "POST", strict: false })
   .handler(async ({ data }) => {
     const store = await ready();
     const result = setPayload(data.code, data.payload, data.teacherToken);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await persistOne(store, data.code);
     return result;
   });
 
@@ -234,7 +252,8 @@ export const closeLiveRoom = createServerFn({ method: "POST", strict: false })
   }))
   .handler(async ({ data }) => {
     const store = await ready();
+    const existing = getRoom(data.code);
     const result = closeRoom(data.code, data.teacherToken);
-    if (result.ok) await persistAll(store);
+    if (result.ok) await markClosed(store, [data.code, ...(existing?.ownerUserId ? closeOwnerRoomCodes(existing.kind, existing.ownerUserId) : [])]);
     return result;
   });
