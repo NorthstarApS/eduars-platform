@@ -57,8 +57,10 @@ export function ClassroomShell({
         ? t.saveSaved
         : saveStatus === "offline"
           ? t.saveOffline
-          : saveStatus === "conflict" || saveStatus === "error"
-            ? t.saveError
+          : saveStatus === "conflict"
+            ? t.saveConflict
+            : saveStatus === "error"
+              ? t.saveError
             : saveStatus === "pending"
               ? t.savePending
               : t.saveLocal;

@@ -49,6 +49,7 @@ export type Messages = {
   saveSaved: string;
   saveOffline: string;
   saveError: string;
+  saveConflict: string;
   saveLocal: string;
   savePending: string;
   guestTitle: string;
@@ -135,6 +136,7 @@ const da: Messages = {
   saveSaved: "Gemt",
   saveOffline: "Offline",
   saveError: "Synkroniseringsfejl",
+  saveConflict: "Vælg version",
   saveLocal: "Kun lokalt",
   savePending: "Ikke gemt — vælg først",
   guestTitle: "Gæstens klasse er ikke gemt på kontoen",
@@ -1058,6 +1060,7 @@ const en: Messages = translate(da, enTools, {
   saveSaved: "Saved",
   saveOffline: "Offline",
   saveError: "Sync error",
+  saveConflict: "Choose version",
   saveLocal: "Local only",
   savePending: "Not saved — choose first",
   guestTitle: "The guest class is not saved on the account",
@@ -1709,6 +1712,7 @@ const de: Messages = translate(da, deTools, {
   saveSaved: "Gespeichert",
   saveOffline: "Getrennt",
   saveError: "Synchronisierungsfehler",
+  saveConflict: "Version wählen",
   saveLocal: "Nur lokal",
   savePending: "Nicht gespeichert — zuerst wählen",
   guestTitle: "Die Gastklasse ist nicht auf dem Konto gespeichert",
@@ -2371,6 +2375,7 @@ const sv: Messages = translate(da, svTools, {
   saveSaved: "Sparat",
   saveOffline: "Frånkopplad",
   saveError: "Synkroniseringsfel",
+  saveConflict: "Välj version",
   saveLocal: "Bara lokalt",
   savePending: "Inte sparat — välj först",
   guestTitle: "Gästens klass är inte sparad på kontot",
@@ -3033,6 +3038,7 @@ const nb: Messages = translate(da, nbTools, {
   saveSaved: "Lagret",
   saveOffline: "Frakoblet",
   saveError: "Synkroniseringsfeil",
+  saveConflict: "Velg versjon",
   saveLocal: "Bare lokalt",
   savePending: "Ikke lagret — velg først",
   guestTitle: "Gjestens klasse er ikke lagret på kontoen",

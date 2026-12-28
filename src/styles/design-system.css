@@ -256,12 +256,12 @@
 }
 
 .edu-save-pill[data-status="saving"] .edu-save-dot,
-.edu-save-pill[data-status="pending"] .edu-save-dot {
+.edu-save-pill[data-status="pending"] .edu-save-dot,
+.edu-save-pill[data-status="conflict"] .edu-save-dot {
   background: var(--edu-gold);
 }
 
-.edu-save-pill[data-status="error"] .edu-save-dot,
-.edu-save-pill[data-status="conflict"] .edu-save-dot {
+.edu-save-pill[data-status="error"] .edu-save-dot {
   background: var(--edu-danger);
 }
 
