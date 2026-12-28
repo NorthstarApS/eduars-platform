@@ -30,26 +30,6 @@ const TYPES: BoardWidgetType[] = [
 
 const OVERLAYS: Array<ToolId | "numio"> = ["tidstager", "brainbreak", "grupper", "klassequiz", "numio", "lydmaaler", "trafiklys", "terninger"];
 
-const PALETTE_CATS = {
-  text: ["heading", "text", "checklist", "talk", "draw"] as BoardWidgetType[],
-  time: ["timer", "clock", "schedule"] as BoardWidgetType[],
-  media: ["image", "file", "video"] as BoardWidgetType[],
-  class: ["traffic", "noise", "dice", "numio"] as BoardWidgetType[],
-};
-
-const FAV_KEY = "eduars.board.widgetFavs";
-const RECENT_KEY = "eduars.board.widgetRecent";
-
-function readWidgetList(key: string): BoardWidgetType[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]") as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is BoardWidgetType => TYPES.includes(item as BoardWidgetType));
-  } catch {
-    return [];
-  }
-}
-
 function stackWidgetsForMobile(widgets: BoardWidget[], width: number): BoardWidget[] {
   const colW = Math.max(240, width - 28);
   let y = 16;
@@ -97,12 +77,6 @@ export function BoardTool({
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [overlay, setOverlay] = useState<ToolId | "numio" | null>(overlayProp ?? null);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [boardSheet, setBoardSheet] = useState(false);
-  const [paletteTab, setPaletteTab] = useState<"all" | "fav" | "recent" | "text" | "time" | "media" | "class">("all");
-  const [favs, setFavs] = useState<BoardWidgetType[]>([]);
-  const [recent, setRecent] = useState<BoardWidgetType[]>([]);
-  const editing = !presentation && state.mode !== "classroom";
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
@@ -127,11 +101,6 @@ export function BoardTool({
   useEffect(() => {
     if (overlayProp !== undefined) setOverlay(overlayProp);
   }, [overlayProp]);
-
-  useEffect(() => {
-    setFavs(readWidgetList(FAV_KEY));
-    setRecent(readWidgetList(RECENT_KEY));
-  }, []);
 
   function patch(fn: (b: BoardRecord) => BoardRecord) {
     setState((s) => ({ ...s, boards: s.boards.map((b) => (b.id === board.id ? fn(b) : b)) }));
@@ -160,41 +129,11 @@ export function BoardTool({
       }),
     }));
     setSelected(id);
-    setRecent((cur) => {
-      const next = [type, ...cur.filter((item) => item !== type)].slice(0, 8);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-      return next;
-    });
-    setPaletteOpen(false);
     requestAnimationFrame(() => {
       const node = canvasRef.current?.querySelector(`[data-widget-id="${id}"]`);
       node?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   }
-
-  function toggleFav(type: BoardWidgetType) {
-    setFavs((cur) => {
-      const next = cur.includes(type) ? cur.filter((item) => item !== type) : [...cur, type];
-      localStorage.setItem(FAV_KEY, JSON.stringify(next));
-      return next;
-    });
-  }
-
-  function widgetLabel(type: BoardWidgetType) {
-    if (type === "talk") return t.board.talkList;
-    if (type === "numio") return t.board.numio;
-    if (type === "schedule") return t.board.schedule;
-    return t.board[type];
-  }
-
-  const paletteTypes =
-    paletteTab === "fav"
-      ? favs
-      : paletteTab === "recent"
-        ? recent
-        : paletteTab === "all"
-          ? TYPES
-          : PALETTE_CATS[paletteTab];
 
   useEffect(() => {
     if (!board || !page) return;
@@ -283,10 +222,8 @@ export function BoardTool({
   return (
     <div className="edu-main edu-board-home" data-present={presentation ? "1" : undefined}>
       {lessonChrome}
-      {editing ? (
-      <>
-      {boardSheet ? <button className="edu-sheet-backdrop" type="button" aria-label={t.closePanel} onClick={() => setBoardSheet(false)} /> : null}
-      <div className="edu-row edu-board-toolbar" data-sheet={boardSheet ? "open" : "closed"} style={{ justifyContent: "space-between", marginBottom: 8 }}>
+      {presentation ? null : (
+      <div className="edu-row edu-board-toolbar" style={{ justifyContent: "space-between", marginBottom: 8 }}>
         <div className="edu-row">
           <span className="edu-pill">{t.board.boards}</span>
           <select
@@ -384,28 +321,8 @@ export function BoardTool({
             />
           </label>
         </div>
-        <div className="edu-board-sheet-tools">
-          {OVERLAYS.map((id) => (
-            <button key={id} type="button" className="edu-btn" onClick={() => { setOverlay(id); setBoardSheet(false); }}>
-              {id === "numio" ? t.tools.numio.name : t.tools[id].name}
-            </button>
-          ))}
-          {board.pages.map((_, i) => (
-            <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => patch((b) => ({ ...b, active: i }))}>
-              {t.board.page} {i + 1}
-            </button>
-          ))}
-          <button
-            className="edu-btn"
-            type="button"
-            onClick={() => patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length }))}
-          >
-            {t.board.addPage}
-          </button>
-        </div>
       </div>
-      </>
-      ) : null}
+      )}
       <div className="edu-board-wrap">
         <div
           className="edu-board-stage"
@@ -487,7 +404,7 @@ export function BoardTool({
         ) : null}
         </div>
       </div>
-      {editing ? (
+      {presentation ? null : (
       <>
       <div className="edu-row edu-board-pager" style={{ justifyContent: "center", marginTop: 8 }}>
         {board.pages.map((_, i) => (
@@ -510,7 +427,7 @@ export function BoardTool({
           +
         </button>
       </div>
-      <nav className="edu-dock edu-dock-art edu-board-overlays" aria-label={t.board.toolsOnBoard}>
+      <nav className="edu-dock edu-dock-art keep" aria-label={t.board.toolsOnBoard}>
         {OVERLAYS.map((id) => (
           <button key={id} type="button" className="edu-dock-btn" onClick={() => setOverlay(id)}>
             <img src={toolById(id)?.illustration ?? "/illustrations/board.jpg"} alt="" width={36} height={36} />
@@ -518,82 +435,16 @@ export function BoardTool({
           </button>
         ))}
       </nav>
-      <div className="edu-board-mobile-bar">
-        <button
-          className="edu-btn edu-board-settings-toggle keep"
-          type="button"
-          aria-expanded={boardSheet}
-          onClick={() => {
-            setPaletteOpen(false);
-            setBoardSheet((value) => !value);
-          }}
-        >
-          {boardSheet ? t.closePanel : t.board.boardSettings}
-        </button>
-        <div className="edu-board-palette-bar">
-          {(favs.length ? favs : recent).slice(0, 3).map((type) => (
-            <button key={type} type="button" className="edu-btn" onClick={() => add(type)}>
-              {widgetLabel(type)}
-            </button>
-          ))}
-          <button className="edu-btn edu-btn-primary" type="button" aria-expanded={paletteOpen} onClick={() => {
-            setBoardSheet(false);
-            setPaletteOpen((value) => !value);
-          }}>
-            {paletteOpen ? t.closePanel : t.board.openPalette}
+      <nav className="edu-dock edu-dock-art edu-widget-palette keep" aria-label={t.board.palette} hidden={state.mode === "classroom"}>
+        {TYPES.map((type) => (
+          <button key={type} type="button" className="edu-dock-btn" onClick={() => add(type)}>
+            <img src={WIDGET_ART[type]} alt="" width={36} height={36} />
+            <span>{type === "talk" ? t.board.talkList : type === "numio" ? t.board.numio : type === "schedule" ? t.board.schedule : t.board[type]}</span>
           </button>
-        </div>
-      </div>
-      {paletteOpen ? <button className="edu-sheet-backdrop edu-palette-backdrop" type="button" aria-label={t.closePanel} onClick={() => setPaletteOpen(false)} /> : null}
-      <nav className="edu-dock edu-dock-art edu-widget-palette" aria-label={t.board.palette} data-open={paletteOpen ? "true" : "false"}>
-        <div className="edu-palette-tabs" role="tablist">
-          {(
-            [
-              ["all", t.all],
-              ["fav", t.favorites],
-              ["recent", t.board.recent],
-              ["text", t.board.catText],
-              ["time", t.board.catTime],
-              ["media", t.board.catMedia],
-              ["class", t.board.catClass],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} className="edu-pill" role="tab" type="button" aria-selected={paletteTab === id} onClick={() => setPaletteTab(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="edu-palette-grid">
-          {paletteTypes.map((type) => (
-            <div key={type} className="edu-palette-item">
-              <button type="button" className="edu-dock-btn" onClick={() => add(type)}>
-                <img src={WIDGET_ART[type]} alt="" width={36} height={36} />
-                <span>{widgetLabel(type)}</span>
-              </button>
-              <button
-                type="button"
-                className="edu-star edu-palette-star"
-                aria-pressed={favs.includes(type)}
-                aria-label={favs.includes(type) ? t.board.unpinFavorite : t.board.pinFavorite}
-                onClick={() => toggleFav(type)}
-              >
-                ★
-              </button>
-            </div>
-          ))}
-        </div>
+        ))}
       </nav>
       </>
-      ) : presentation || state.mode === "classroom" ? (
-      <nav className="edu-dock edu-dock-art edu-board-overlays keep" aria-label={t.board.toolsOnBoard}>
-        {OVERLAYS.map((id) => (
-          <button key={id} type="button" className="edu-dock-btn" onClick={() => setOverlay(id)}>
-            <img src={toolById(id)?.illustration ?? "/illustrations/board.jpg"} alt="" width={36} height={36} />
-            <span>{id === "numio" ? t.tools.numio.name : t.tools[id].name}</span>
-          </button>
-        ))}
-      </nav>
-      ) : null}
+      )}
     </div>
   );
 }

@@ -14,7 +14,6 @@ import { I18N_LANGS, messages } from "../../lib/classroom/i18n";
 import { fingerprintGroups, groupsForStations, namedTeams, planHasNames, stationPlanFromGroups } from "../../lib/classroom/stations";
 import type { StationPlan } from "../../lib/classroom/storage";
 import { setMode, useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 function defaultStationNames(timer: Record<string, string>) {
   return [timer.stationReading, timer.stationWriting, timer.stationMath, timer.stationPlay];
@@ -125,7 +124,7 @@ function Countdown({ speakLang }: { speakLang: string }) {
   }, [done, speakLang, t.timer.done, voice]);
 
   return (
-    <ToolSplit>
+    <div className="edu-split">
       <aside className="edu-panel">
         <label className="edu-field">
           {t.timer.minutes}
@@ -235,7 +234,7 @@ function Countdown({ speakLang }: { speakLang: string }) {
           </button>
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
 }
 
@@ -327,7 +326,7 @@ function Stations({ names }: { names: string[] }) {
   }, [snap.inTransition, t.timer.shift, voice]);
 
   return (
-    <ToolSplit className="edu-timer-studio">
+    <div className="edu-split edu-timer-studio">
       <aside className="edu-panel">
         <h2>{t.timer.stations}</h2>
         <label className="edu-field">
@@ -551,7 +550,7 @@ function Stations({ names }: { names: string[] }) {
           </button>
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
 }
 
@@ -580,7 +579,7 @@ function Schedule() {
   const now = useNow(running);
   const snap = scheduleSnapshot(blocks, startedAt, pauseMark ?? now, pausedMs);
   return (
-    <ToolSplit className="edu-timer-studio">
+    <div className="edu-split edu-timer-studio">
       <aside className="edu-panel">
         {blocks.map((b, i) => (
           <div key={b.id} className="edu-field">
@@ -637,7 +636,7 @@ function Schedule() {
           </button>
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
 }
 

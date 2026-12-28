@@ -4,7 +4,6 @@ import { localizePassages, vehicleLabel } from "../../lib/classroom/content-i18n
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 export function TypingRaceTool() {
   const { t, present, state, setState } = useClassroom();
@@ -50,7 +49,7 @@ export function TypingRaceTool() {
   }
 
   return (
-    <ToolSplit className={`edu-main ${tab === "race" ? "edu-live-play" : ""}`} keep={tab === "race"}>
+    <div className={`edu-main ${tab === "race" ? "edu-live-play" : "edu-split"}`}>
       <aside className="edu-panel keep">
         <h2>{t.typing.pick}</h2>
         <label className="edu-field">
@@ -233,6 +232,6 @@ export function TypingRaceTool() {
           </ul>
         )}
       </section>
-    </ToolSplit>
+    </div>
   );
 }

@@ -16,7 +16,9 @@ function loadFile(path: string) {
 }
 
 loadFile(resolve(process.cwd(), ".data/dev.env"));
-loadFile("/etc/eduars-staging/app.env");
+if (process.env.EDUARS_ALLOW_STAGING_ENV === "1") {
+  loadFile("/etc/eduars-staging/app.env");
+}
 
 export function requiredEnv(name: string): string {
   const value = process.env[name];

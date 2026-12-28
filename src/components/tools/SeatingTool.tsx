@@ -3,7 +3,6 @@ import { uid } from "../../lib/classroom/id";
 import { assignWithRules, evaluateSeating, normalizeSeating } from "../../lib/classroom/seating";
 import type { Desk } from "../../lib/classroom/storage";
 import { useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 function shownSeatingMessage(message: string, seating: Record<string, string>) {
   if (message === "Reglen kræver, at de to elever sidder ved naboborde.") return seating.failTogether;
@@ -104,8 +103,8 @@ export function SeatingTool() {
   }
 
   return (
-    <ToolSplit className="edu-main edu-seating-page">
-      <aside className="edu-panel">
+    <div className="edu-main edu-split edu-seating-page">
+      <aside className="edu-panel keep">
         <label className="edu-field">
           {t.seating.cols}
           <input type="number" min={1} max={10} value={seating.cols} onChange={(e) => save({ cols: Number(e.target.value) })} />
@@ -341,6 +340,6 @@ export function SeatingTool() {
           </button>
         ) : null}
       </section>
-    </ToolSplit>
+    </div>
   );
 }

@@ -15,7 +15,9 @@ function loadEnvFile(path: string) {
 }
 
 loadEnvFile(resolve(".data/dev.env"));
-loadEnvFile("/etc/eduars-staging/app.env");
+if (process.env.EDUARS_ALLOW_STAGING_ENV === "1") {
+  loadEnvFile("/etc/eduars-staging/app.env");
+}
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tsConfigPaths from "vite-tsconfig-paths";

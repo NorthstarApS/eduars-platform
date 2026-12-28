@@ -113,12 +113,13 @@ async function projectState(
     const groups = state.groups?.[cls.id];
     const rules = state.groupRules?.[cls.id] ?? [];
     const settings = state.groupSettings?.[cls.id] ?? {};
-    if (groups || rules.length || Object.keys(settings).length) {
+    const stationPlan = state.stationPlans?.[cls.id] ?? null;
+    if (groups || rules.length || Object.keys(settings).length || stationPlan) {
       await q("insert into group_sets (class_id, payload, rules, settings) values ($1,$2,$3,$4)", [
         cls.id,
         JSON.stringify(groups ?? []),
         JSON.stringify(rules),
-        JSON.stringify(settings),
+        JSON.stringify({ ...settings, stationPlan }),
       ]);
     }
   }

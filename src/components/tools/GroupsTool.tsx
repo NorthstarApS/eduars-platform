@@ -25,7 +25,6 @@ import { uid } from "../../lib/classroom/id";
 import { emptyGroupSettings, type GroupClassSettings } from "../../lib/classroom/storage";
 import { stationPlanFromGroups } from "../../lib/classroom/stations";
 import { useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 export function GroupsTool({ presentation = false }: { presentation?: boolean }) {
   const { t, present, cls, state, setState } = useClassroom();
@@ -154,8 +153,8 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
   const absent = new Set(state.absent[cls.id] ?? []);
 
   return (
-    <ToolSplit className="edu-main edu-groups-page">
-      <aside className="edu-panel">
+    <div className="edu-main edu-split edu-groups-page">
+      <aside className="edu-panel keep">
         <h2>{t.groups.split}</h2>
         <div className="edu-row">
           <button className="edu-pill" aria-pressed={settings.mode === "size"} type="button" onClick={() => patchSettings({ mode: "size" })}>
@@ -439,7 +438,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
           ))}
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
 }
 
