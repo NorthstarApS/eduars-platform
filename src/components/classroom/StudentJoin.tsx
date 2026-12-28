@@ -201,10 +201,8 @@ export function StudentJoin({ code }: { code: string }) {
                 <button
                   key={i}
                   type="button"
-                  className="edu-toolcard edu-student-answer"
+                  className="edu-toolcard"
                   disabled={picked != null}
-                  data-picked={picked === i ? "true" : "false"}
-                  aria-pressed={picked === i}
                   onClick={() => {
                     setPicked(i);
                     void postLiveEvent({

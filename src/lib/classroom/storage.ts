@@ -29,7 +29,6 @@ export type ClassroomState = {
   groups: Record<string, string[][]>;
   groupRules: Record<string, GroupRule[]>;
   groupSettings: Record<string, GroupClassSettings>;
-  stationPlans: Record<string, StationPlan>;
   teaching: TeachingState | null;
   numio: Record<string, unknown>;
   normalPagesText: string;
@@ -51,16 +50,6 @@ export type SavedGroupComposition = {
   name: string;
   createdAt: number;
   groups: string[][];
-};
-
-export type StationPlan = {
-  count: number;
-  teamIds: string[][];
-  teamNames: string[][];
-  stationNames: string[];
-  source: "groups" | "saved" | "manual";
-  savedId: string | null;
-  fingerprint: string;
 };
 
 export type GroupClassSettings = {
@@ -226,7 +215,6 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     groups: {},
     groupRules: {},
     groupSettings: {},
-    stationPlans: {},
     teaching: null,
     numio: {},
     normalPagesText: "",
@@ -292,7 +280,6 @@ export function mergeGuestWorkspace(account: ClassroomState, guest: ClassroomSta
     groups: { ...guest.groups, ...account.groups },
     groupRules: { ...guest.groupRules, ...account.groupRules },
     groupSettings: { ...guest.groupSettings, ...account.groupSettings },
-    stationPlans: { ...(guest.stationPlans ?? {}), ...(account.stationPlans ?? {}) },
     normalPages: {
       ...(account.normalPages ?? emptyNormalPages()),
       docs,
@@ -465,7 +452,6 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     groups: parsed.groups ?? {},
     groupRules: parsed.groupRules ?? {},
     groupSettings: parsed.groupSettings ?? {},
-    stationPlans: parsed.stationPlans ?? {},
     teaching: parsed.teaching ?? null,
     numio: parsed.numio ?? {},
     normalPagesText: typeof parsed.normalPagesText === "string" ? parsed.normalPagesText : "",

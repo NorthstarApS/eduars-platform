@@ -22,7 +22,7 @@ import tsConfigPaths from "vite-tsconfig-paths";
 import { nitro } from "nitro/vite";
 
 export default defineConfig({
-  server: { port: 4177, host: "127.0.0.1" },
+  server: { port: 4199, host: "127.0.0.1" },
   plugins: [
     tsConfigPaths(),
     tanstackStart(),

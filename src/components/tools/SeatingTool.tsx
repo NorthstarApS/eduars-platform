@@ -250,12 +250,7 @@ export function SeatingTool() {
             className="edu-desk"
             data-locked={locked.has(desk.id)}
             data-selected={selectedDesk === desk.id}
-            data-occupied={desk.studentId ? "true" : "false"}
-            style={{
-              left: desk.x,
-              top: desk.y,
-              zIndex: selectedDesk === desk.id ? 40 : desk.studentId ? 20 : 1,
-            }}
+            style={{ left: desk.x, top: desk.y }}
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
@@ -283,7 +278,6 @@ export function SeatingTool() {
               save({ lockedDeskIds: [...next] });
             }}
             onPointerDown={(e) => {
-              setSelectedDesk(desk.id);
               if (locked.has(desk.id)) return;
               dragged.current = false;
               const originX = e.clientX;

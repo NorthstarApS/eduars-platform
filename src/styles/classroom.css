@@ -2641,30 +2641,6 @@
   outline: 3px solid #6945d6;
   outline-offset: 3px;
 }
-.edu-desk[data-occupied="true"] {
-  z-index: 20;
-}
-[data-mode="student"] .edu-student-answer {
-  min-height: 120px;
-  color: #1a1433;
-  background: #fff;
-  border: 2px solid #392475;
-  font-size: 1.7rem;
-  font-weight: 800;
-  opacity: 1;
-}
-[data-mode="student"] .edu-student-answer:disabled {
-  opacity: 1;
-  color: #1a1433;
-  background: #f4efff;
-  border-color: #392475;
-  cursor: default;
-}
-[data-mode="student"] .edu-student-answer[data-picked="true"] {
-  background: #dcd4fa;
-  color: #1a1433;
-  border-color: #241454;
-}
 .edu-seating-board {
   min-width: 280px;
   padding: 14px 32px;

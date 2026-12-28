@@ -23,7 +23,6 @@ function uniqueGroups(groups: string[][]) {
 }
 import { uid } from "../../lib/classroom/id";
 import { emptyGroupSettings, type GroupClassSettings } from "../../lib/classroom/storage";
-import { stationPlanFromGroups } from "../../lib/classroom/stations";
 import { useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
 
@@ -72,10 +71,6 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
             history: previous.length ? [previous, ...current.history].slice(0, 20) : current.history,
             previousPairs: Array.from(new Set([...(current.previousPairs ?? []), ...pairs])).slice(-400),
           },
-        },
-        stationPlans: {
-          ...(s.stationPlans ?? {}),
-          [cls.id]: stationPlanFromGroups(cls, next, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []),
         },
       };
     });
@@ -211,10 +206,6 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
                   ...s,
                   groups: { ...s.groups, [cls.id]: prev },
                   groupSettings: { ...(s.groupSettings ?? {}), [cls.id]: { ...current, history: current.history.slice(1) } },
-                  stationPlans: {
-                    ...(s.stationPlans ?? {}),
-                    [cls.id]: stationPlanFromGroups(cls, prev, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []),
-                  },
                 };
               });
             }}
@@ -267,25 +258,11 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
           type="button"
           onClick={() => {
             if (!groups.length) return;
-            const savedId = uid("gs");
-            const savedName = saveName.trim() || `${t.groups.saved} ${settings.saved.length + 1}`;
-            setState((s) => {
-              const current = { ...emptyGroupSettings(), ...(s.groupSettings?.[cls.id] ?? {}) };
-              return {
-                ...s,
-                groups: { ...s.groups, [cls.id]: groups },
-                groupSettings: {
-                  ...(s.groupSettings ?? {}),
-                  [cls.id]: {
-                    ...current,
-                    saved: [{ id: savedId, name: savedName, createdAt: Date.now(), groups }, ...current.saved].slice(0, 20),
-                  },
-                },
-                stationPlans: {
-                  ...(s.stationPlans ?? {}),
-                  [cls.id]: stationPlanFromGroups(cls, groups, "saved", savedId, s.stationPlans?.[cls.id]?.stationNames ?? []),
-                },
-              };
+            patchSettings({
+              saved: [
+                { id: uid("gs"), name: saveName.trim() || `${t.groups.saved} ${settings.saved.length + 1}`, createdAt: Date.now(), groups },
+                ...settings.saved,
+              ].slice(0, 20),
             });
             setSaveName("");
           }}

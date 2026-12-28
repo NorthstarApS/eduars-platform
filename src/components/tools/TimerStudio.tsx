@@ -11,8 +11,6 @@ import {
   type TimerKind,
 } from "../../lib/classroom/timer";
 import { I18N_LANGS, messages } from "../../lib/classroom/i18n";
-import { fingerprintGroups, groupsForStations, namedTeams, planHasNames, stationPlanFromGroups } from "../../lib/classroom/stations";
-import type { StationPlan } from "../../lib/classroom/storage";
 import { setMode, useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
 
@@ -65,16 +63,9 @@ export function TimerStudio() {
   const tabs: TimerKind[] = ["countdown", "stations", "schedule", "stopwatch", "random", "interval"];
   return (
     <div className="edu-main edu-timer-page">
-      <div className="edu-tabs">
+      <div className="edu-tabs" role="tablist">
         {tabs.map((k) => (
-          <button
-            key={k}
-            className="edu-pill"
-            type="button"
-            aria-pressed={kind === k}
-            aria-label={t.timer[k]}
-            onClick={() => setKind(k)}
-          >
+          <button key={k} className="edu-pill" role="tab" aria-selected={kind === k} type="button" onClick={() => setKind(k)}>
             {t.timer[k]}
           </button>
         ))}
@@ -240,11 +231,8 @@ function Countdown({ speakLang }: { speakLang: string }) {
 }
 
 function Stations({ names }: { names: string[] }) {
-  const { t, cls, state, setState, ready } = useClassroom();
-  const resolved = cls ? groupsForStations(state, cls.id) : { groups: [] as string[][], source: "groups" as const, savedId: null };
-  const classGroups = resolved.groups;
-  const savedPlan = cls ? state.stationPlans?.[cls.id] : undefined;
-  const groupKey = fingerprintGroups(classGroups);
+  const { t, cls, state } = useClassroom();
+  const classGroups = cls ? (state.groups[cls.id] ?? []) : [];
   const [count, setCount] = useState(4);
   const [stMin, setStMin] = useState(0);
   const [stSec, setStSec] = useState(10);
@@ -256,50 +244,15 @@ function Stations({ names }: { names: string[] }) {
   }, [t.timer.stationReading, t.timer.stationWriting, t.timer.stationMath, t.timer.stationPlay]);
   const [teams, setTeams] = useState(() => Array.from({ length: 4 }, () => [] as string[]));
   const [teamDrafts, setTeamDrafts] = useState(() => Array.from({ length: 4 }, () => ""));
-  const applying = useRef(false);
-
-  function applyTeams(nextCount: number, nextTeams: string[][], nextStationNames?: string[]) {
-    applying.current = true;
-    setCount(nextCount);
-    setTeams(nextTeams);
-    setTeamDrafts(nextTeams.map((team) => team.join(", ")));
-    if (nextStationNames?.length) setStationNames(nextStationNames);
-    queueMicrotask(() => {
-      applying.current = false;
-    });
-  }
-
-  function persistPlan(plan: StationPlan) {
-    if (!cls) return;
-    setState((s) => {
-      const prev = s.stationPlans?.[cls.id];
-      if (prev && JSON.stringify(prev) === JSON.stringify(plan)) return s;
-      return { ...s, stationPlans: { ...(s.stationPlans ?? {}), [cls.id]: plan } };
-    });
-  }
-
-  function applySavedGroups() {
-    if (!cls || !classGroups.length) return;
-    const plan = stationPlanFromGroups(cls, classGroups, resolved.source, resolved.savedId, stationNames);
-    applyTeams(plan.count, plan.teamNames, plan.stationNames.length ? plan.stationNames : undefined);
-    persistPlan(plan);
-  }
-
   useEffect(() => {
-    if (!ready || !cls) return;
-    const plan = savedPlan;
-    const groupsChanged = Boolean(classGroups.length) && plan?.fingerprint !== groupKey;
-    if (planHasNames(plan) && !groupsChanged) {
-      const restoredNames = plan!.teamIds.some((team) => team.length)
-        ? namedTeams(cls, plan!.teamIds)
-        : plan!.teamNames;
-      applyTeams(plan!.count, restoredNames, plan!.stationNames.length ? plan!.stationNames : undefined);
-      return;
-    }
-    if (classGroups.length) {
-      applySavedGroups();
-    }
-  }, [ready, cls?.id, groupKey, savedPlan?.fingerprint, savedPlan?.source]);
+    if (!cls || !classGroups.length) return;
+    const named = classGroups.map((group) => group.map((id) => cls.students.find((s) => s.id === id)?.name ?? "").filter(Boolean));
+    const nextCount = Math.min(8, Math.max(1, named.length));
+    const padded = Array.from({ length: nextCount }, (_, i) => named[i] ?? []);
+    setCount(nextCount);
+    setTeams(padded);
+    setTeamDrafts(padded.map((team) => team.join(", ")));
+  }, [cls?.id, classGroups.length]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [pausedMs, setPausedMs] = useState(0);
   const [pauseMark, setPauseMark] = useState<number | null>(null);
@@ -362,24 +315,7 @@ function Stations({ names }: { names: string[] }) {
             <input
               key={i}
               value={stationNames[i] ?? ""}
-              onChange={(e) => {
-                const value = e.target.value;
-                setStationNames((n) => {
-                  const next = n.map((x, j) => (j === i ? value : x)).concat(n.length <= i ? [value] : []);
-                  if (cls) {
-                    persistPlan({
-                      count,
-                      teamIds: savedPlan?.teamIds ?? classGroups,
-                      teamNames: teams,
-                      stationNames: next,
-                      source: savedPlan?.source ?? (classGroups.length ? resolved.source : "manual"),
-                      savedId: savedPlan?.savedId ?? resolved.savedId,
-                      fingerprint: savedPlan?.fingerprint ?? groupKey,
-                    });
-                  }
-                  return next;
-                });
-              }}
+              onChange={(e) => setStationNames((n) => n.map((x, j) => (j === i ? e.target.value : x)).concat(n.length <= i ? [e.target.value] : []))}
             />
           ))}
         </label>
@@ -402,21 +338,6 @@ function Stations({ names }: { names: string[] }) {
                     .split(",")
                     .map((part) => part.trim())
                     .filter(Boolean);
-                  if (cls && !applying.current) {
-                    persistPlan({
-                      count,
-                      teamIds: next.map((team) =>
-                        team
-                          .map((name) => cls.students.find((student) => student.name === name)?.id ?? "")
-                          .filter(Boolean),
-                      ),
-                      teamNames: next,
-                      stationNames,
-                      source: "manual",
-                      savedId: savedPlan?.savedId ?? resolved.savedId,
-                      fingerprint: groupKey,
-                    });
-                  }
                   return next;
                 });
               }}
@@ -429,7 +350,15 @@ function Stations({ names }: { names: string[] }) {
             className="edu-btn"
             type="button"
             onClick={() => {
-              applySavedGroups();
+              if (!cls) return;
+              const named = classGroups.map((group) =>
+                group.map((id) => cls.students.find((s) => s.id === id)?.name ?? "").filter(Boolean),
+              );
+              const nextCount = Math.min(8, Math.max(1, named.length));
+              const padded = Array.from({ length: nextCount }, (_, i) => named[i] ?? []);
+              setCount(nextCount);
+              setTeams(padded);
+              setTeamDrafts(padded.map((team) => team.join(", ")));
             }}
           >
             {t.timer.useGroups}
