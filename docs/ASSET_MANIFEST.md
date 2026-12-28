@@ -44,3 +44,10 @@ Alle motiver er originale. Klassekassen-navn, logo og illustrationer er ikke bru
 | `public/illustrations/dansk.svg` m.fl. | Tidligere enkle SVG, erstattet på hubben | Original til Eduars | SVG | 160 | Ikke længere hub-motiv |
 
 Ingen Envato-download i denne runde. Ingen tredjeparts-illustrationer. Klassekassen-assets er ikke brugt.
+
+## Fase 2 — originale vektorillustrationer (28. december 2026)
+
+| Fil | Formål | Oprindelse | Format | Størrelse | Status |
+| --- | --- | --- | --- | --- | --- |
+| `public/illustrations/v2/*.svg` (29 filer) | Originale ler-inspirerede vektorillustrationer med gennemsigtig baggrund til alle 29 Eduars-værktøjer i bibliotek og dashboard | Originalt håndbygget til Eduars | SVG | 160×160 viewBox (~120 KB samlet) | Aktiv i `registry.ts` og `TeacherDashboard.tsx` |
+| `public/illustrations/numio-mark.png` | Numio-mærke i værktøjsbiblioteket (bevarer Numios egen identitet) | Originalt Numio-mærke | PNG | Gennemsigtig baggrund | Aktiv i `registry.ts` |

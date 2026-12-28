@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="lektionsflow-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lektionsflow-clip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c5ce6"/><stop offset="100%" stop-color="#4c2eb5"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#lektionsflow-sh)"/>
+  <rect x="34" y="34" width="88" height="98" rx="14" fill="url(#lektionsflow-clip)"/>
+    <rect x="44" y="46" width="68" height="76" rx="8" fill="#fffaf0"/>
+    <rect x="60" y="24" width="36" height="18" rx="7" fill="#e8aa20"/>
+    <circle cx="58" cy="66" r="5" fill="#389874"/><path d="M70 66 H100" stroke="#2d2447" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="58" cy="84" r="5" fill="#e8aa20"/><path d="M70 84 H96" stroke="#2d2447" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="58" cy="102" r="5" fill="#df6442"/><path d="M70 102 H90" stroke="#9992ae" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="118" cy="112" r="18" fill="#389874"/>
+    <path d="M114 104 L126 112 L114 120 Z" fill="#fff"/>
+</svg>

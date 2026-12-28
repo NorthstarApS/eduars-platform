@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="navnehjul-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="navnehjul-stand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6a48db"/><stop offset="100%" stop-color="#392475"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#navnehjul-sh)"/>
+  <rect x="50" y="122" width="60" height="14" rx="7" fill="url(#navnehjul-stand)"/>
+    <rect x="74" y="106" width="12" height="20" fill="#392475"/>
+    <circle cx="80" cy="76" r="46" fill="#2d2447"/>
+    <path d="M80 76 L80 34 A42 42 0 0 1 116.4 55 Z" fill="#f07d59"/>
+    <path d="M80 76 L116.4 55 A42 42 0 0 1 116.4 97 Z" fill="#f7c84d"/>
+    <path d="M80 76 L116.4 97 A42 42 0 0 1 80 118 Z" fill="#58b895"/>
+    <path d="M80 76 L80 118 A42 42 0 0 1 43.6 97 Z" fill="#6d9ce3"/>
+    <path d="M80 76 L43.6 97 A42 42 0 0 1 43.6 55 Z" fill="#8b6cf0"/>
+    <path d="M80 76 L43.6 55 A42 42 0 0 1 80 34 Z" fill="#ee8ab0"/>
+    <circle cx="80" cy="76" r="13" fill="#fffaf0"/>
+    <circle cx="80" cy="76" r="7" fill="#5e3dd1"/>
+    <path d="M72 20 H88 L80 38 Z" fill="#df5438"/>
+</svg>

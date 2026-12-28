@@ -3,11 +3,12 @@ import { ClassroomProvider } from "../../components/classroom/state";
 import { isLocale, type Locale } from "../../lib/site";
 import { localeToUiLang } from "../../lib/classroom/themes";
 import classroomCss from "../../styles/classroom.css?url";
+import designSystemCss from "../../styles/design-system.css?url";
 
 export const Route = createFileRoute("/$locale/klasse")({
   head: () => ({
     meta: [{ name: "robots", content: "noindex, nofollow" }],
-    links: [{ rel: "stylesheet", href: classroomCss }],
+    links: [{ rel: "stylesheet", href: classroomCss }, { rel: "stylesheet", href: designSystemCss }],
   }),
   beforeLoad: ({ params }) => {
     if (!isLocale(params.locale)) throw notFound();

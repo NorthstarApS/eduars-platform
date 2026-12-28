@@ -9,6 +9,7 @@ import { uid } from "../../lib/classroom/id";
 import { GuestMigrateDialog } from "./GuestMigrateDialog";
 import { DiscardedLocalRecoveryBanner, WorkspaceConflictDialog } from "./WorkspaceConflictDialog";
 import { guestCopy } from "../../lib/classroom/guest-i18n";
+import { EduIcons } from "../ui/EduIcons";
 
 export function ClassroomShell({
   locale,
@@ -56,8 +57,10 @@ export function ClassroomShell({
         ? t.saveSaved
         : saveStatus === "offline"
           ? t.saveOffline
-          : saveStatus === "conflict" || saveStatus === "error"
-            ? t.saveError
+          : saveStatus === "conflict"
+            ? t.saveConflict
+            : saveStatus === "error"
+              ? t.saveError
             : saveStatus === "pending"
               ? t.savePending
               : t.saveLocal;
@@ -95,24 +98,37 @@ export function ClassroomShell({
       <header className="edu-top" data-has-tool={toolId ? "true" : "false"}>
         <div className="edu-crumb">
           <Link to={localePath(locale, "/klasse/")} className="edu-brand">
-            <img className="edu-brand-logo" src="/brand/eduars-mark.png" alt="" width={56} height={38} />
+            <img className="edu-brand-logo" src="/brand/eduars-mark.png" alt="" width={40} height={40} />
             <span className="edu-brand-word">{t.brand}</span>
           </Link>
-          <Link to={localePath(locale, "/klasse/")}>{t.room}</Link>
-          <Link to={localePath(locale, "/klasse/bibliotek/")}>{t.toolsTitle}</Link>
+          <nav className="edu-nav-links" aria-label={t.room}>
+            <Link to={localePath(locale, "/klasse/")} className="edu-nav-link" activeOptions={{ exact: true }}>
+              <EduIcons.FolderKanban size={17} strokeWidth={1.9} aria-hidden="true" />
+              <span>{t.room}</span>
+            </Link>
+            <Link to={localePath(locale, "/klasse/bibliotek/")} className="edu-nav-link">
+              <EduIcons.LayoutGrid size={17} strokeWidth={1.9} aria-hidden="true" />
+              <span>{t.toolsTitle}</span>
+            </Link>
+          </nav>
           {tool && toolId ? (
-            <>
-              <span aria-hidden="true">/</span>
-              <span className="edu-crumb">
-                <img src={tool.illustration} alt="" />
-                {t.tools[toolId].name}
-              </span>
-            </>
+            <span className="edu-crumb-tool">
+              <span className="edu-crumb-sep" aria-hidden="true">/</span>
+              <img src={tool.illustration} alt="" width={26} height={26} />
+              <span>{t.tools[toolId].name}</span>
+            </span>
           ) : null}
         </div>
         <div className="edu-top-right">
-          <button className="edu-pill keep edu-class-pill" type="button" data-testid="topbar-class-btn" onClick={() => ready && setClassOpen(true)} disabled={!ready}>
-            {!ready ? t.loading : classLabel}
+          <button
+            className="edu-pill keep edu-class-pill"
+            type="button"
+            data-testid="topbar-class-btn"
+            onClick={() => ready && setClassOpen(true)}
+            disabled={!ready}
+          >
+            <EduIcons.Users size={16} strokeWidth={2} aria-hidden="true" />
+            <span className="edu-pill-text">{!ready ? t.loading : classLabel}</span>
           </button>
           <button
             className="edu-btn edu-menu-toggle keep"
@@ -121,11 +137,15 @@ export function ClassroomShell({
             aria-controls="edu-top-panel"
             onClick={() => setMenuOpen((open) => !open)}
           >
-            {menuOpen ? t.cancel : `${t.theme} · ${t.language}`}
+            <EduIcons.SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{menuOpen ? t.cancel : `${t.theme} · ${t.language}`}</span>
           </button>
           <div id="edu-top-panel" className="edu-top-panel" data-open={menuOpen ? "true" : "false"}>
-            <span className="edu-date">{headerDate(now, state.uiLang)}</span>
-            <label className="edu-pill keep edu-theme-pill">
+            <span className="edu-date">
+              <EduIcons.Calendar size={15} strokeWidth={1.9} aria-hidden="true" />
+              <span>{headerDate(now, state.uiLang)}</span>
+            </span>
+            <label className="edu-pill keep edu-theme-pill edu-select-pill">
               <span className="sr-only">{t.theme}</span>
               <select
                 value={state.theme}
@@ -138,8 +158,9 @@ export function ClassroomShell({
                   </option>
                 ))}
               </select>
+              <EduIcons.ChevronDown className="edu-select-chev" size={14} strokeWidth={2.2} aria-hidden="true" />
             </label>
-            <label className="edu-pill keep edu-lang-pill">
+            <label className="edu-pill keep edu-lang-pill edu-select-pill">
               <span className="sr-only">{t.language}</span>
               <select value={state.uiLang} aria-label={t.language} onChange={(e) => {
                 const nextLang = e.target.value as UiLang;
@@ -158,16 +179,20 @@ export function ClassroomShell({
                   </option>
                 ))}
               </select>
+              <EduIcons.ChevronDown className="edu-select-chev" size={14} strokeWidth={2.2} aria-hidden="true" />
             </label>
-            <span className="edu-pill keep edu-save-pill" aria-live="polite">
-              {saveLabel}
+            <span className="edu-pill keep edu-save-pill" data-status={saveStatus} aria-live="polite">
+              <span className="edu-save-dot" aria-hidden="true" />
+              <span>{saveLabel}</span>
             </span>
             <Link
               to={localePath(locale, "/konto/")}
               className="edu-pill keep edu-account-pill"
               title={!ready ? t.loading : (userEmail ?? t.login)}
+              aria-label={!ready ? t.loading : (userEmail ?? t.login)}
             >
-              {!ready ? t.loading : (userEmail ?? t.login)}
+              <EduIcons.User size={15} strokeWidth={2} aria-hidden="true" />
+              <span className="edu-account-label">{!ready ? t.loading : (userEmail ?? t.login)}</span>
             </Link>
             {fullscreen ? (
               <button
@@ -181,11 +206,12 @@ export function ClassroomShell({
               </button>
             ) : null}
             <button
-              className="edu-btn edu-btn-primary keep"
+              className="edu-btn edu-btn-primary keep edu-mode-btn"
               type="button"
               onClick={() => setMode(setState, state.mode === "classroom" ? "studio" : "classroom")}
             >
-              {state.mode === "classroom" ? t.studioMode : t.classroomMode}
+              <EduIcons.Monitor size={16} strokeWidth={2} aria-hidden="true" />
+              <span>{state.mode === "classroom" ? t.studioMode : t.classroomMode}</span>
             </button>
           </div>
         </div>
