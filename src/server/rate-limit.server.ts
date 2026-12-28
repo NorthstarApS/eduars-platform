@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { optionalEnv } from "./env.server";
 
 export type RateLimitOptions = {
@@ -12,27 +13,43 @@ export type RateLimitResult = {
   retryAfterSec: number;
 };
 
-export type TrustProxyMode = false | true | "cloudflare";
+/**
+ * Which header the trusted proxy sets. The proxy must overwrite it (or append to X-Forwarded-For),
+ * and the app must only be reachable through that proxy.
+ *   cloudflare       only CF-Connecting-IP
+ *   x-real-ip        only X-Real-IP
+ *   x-forwarded-for  only the last address in X-Forwarded-For, the one our own proxy appended
+ *   true             older setting: X-Real-IP and X-Forwarded-For, which must agree when both are present
+ */
+export type TrustProxyMode = false | true | "cloudflare" | "x-real-ip" | "x-forwarded-for";
 
 type BucketEntry = {
   timestamps: number[];
-  lastSeen: number;
+  /** Per entry, so a check on a short window never drops a bucket with a longer one. */
+  expiresAt: number;
 };
 
 const store = new Map<string, BucketEntry>();
 let lastGc = 0;
 
-function gc(now: number, maxWindowMs: number) {
-  if (now - lastGc < 30_000 && store.size < 2000) return;
-  lastGc = now;
-  for (const [key, entry] of store) {
-    if (now - entry.lastSeen > maxWindowMs) store.delete(key);
+const MAX_ENTRIES = 50_000;
+
+function gc(now: number) {
+  if (now - lastGc >= 30_000 || (store.size > MAX_ENTRIES && now - lastGc >= 1000)) {
+    lastGc = now;
+    for (const [key, entry] of store) if (now >= entry.expiresAt) store.delete(key);
+  }
+  // Hard memory ceiling: drop the oldest buckets first.
+  for (const key of store.keys()) {
+    if (store.size <= MAX_ENTRIES) break;
+    store.delete(key);
   }
 }
 
 export function resolveTrustProxyMode(): TrustProxyMode {
   const raw = optionalEnv("EDUARS_TRUST_PROXY", "").toLowerCase();
   if (raw === "cloudflare" || raw === "cf") return "cloudflare";
+  if (raw === "x-real-ip" || raw === "x-forwarded-for") return raw;
   if (raw === "1" || raw === "true" || raw === "yes") return true;
   return false;
 }
@@ -47,26 +64,25 @@ export function clientIpFromRequest(
     return "direct";
   }
 
-  if (trustProxy === "cloudflare") {
-    const cfIp = request.headers.get("cf-connecting-ip")?.trim();
-    if (cfIp) return cfIp;
+  const valid = (value?: string | null) => {
+    const ip = value?.trim() ?? "";
+    return isIP(ip) ? ip : null;
+  };
+  const real = valid(request.headers.get("x-real-ip"));
+  // The rightmost entry was appended by the trusted proxy. The leftmost can be written by the client.
+  const forwarded = valid(request.headers.get("x-forwarded-for")?.split(",").at(-1));
+
+  switch (trustProxy) {
+    case "cloudflare":
+      return valid(request.headers.get("cf-connecting-ip")) ?? "direct";
+    case "x-real-ip":
+      return real ?? "direct";
+    case "x-forwarded-for":
+      return forwarded ?? "direct";
+    default:
+      if (real && forwarded && real !== forwarded) return "direct";
+      return real ?? forwarded ?? "direct";
   }
-
-  const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
-
-  const xff = request.headers.get("x-forwarded-for");
-  if (xff) {
-    // Take the rightmost IP appended by the trusted proxy, never the client-spoofable leftmost entry
-    const parts = xff
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const rightmost = parts[parts.length - 1];
-    if (rightmost) return rightmost;
-  }
-
-  return "direct";
 }
 
 export function checkRateLimit(
@@ -75,16 +91,16 @@ export function checkRateLimit(
   options: RateLimitOptions,
   now = Date.now(),
 ): RateLimitResult {
-  gc(now, Math.max(options.windowMs, 60_000));
+  gc(now);
   const id = `${bucket}:${key}`;
   const cutoff = now - options.windowMs;
   let entry = store.get(id);
   if (!entry) {
-    entry = { timestamps: [], lastSeen: now };
+    entry = { timestamps: [], expiresAt: 0 };
     store.set(id, entry);
   }
   entry.timestamps = entry.timestamps.filter((t) => t > cutoff);
-  entry.lastSeen = now;
+  entry.expiresAt = now + options.windowMs;
 
   if (entry.timestamps.length >= options.max) {
     const oldest = entry.timestamps[0] ?? now;

@@ -14,6 +14,9 @@ import {
 } from "../src/server/mail.server.ts";
 import { getPool } from "../src/server/db.server.ts";
 
+// Unique per run: the per-recipient mail limit would otherwise count earlier runs.
+const run = Date.now();
+
 test("P0.3: local sink persists verification, reset, magic link, welcome and security mails with status", async () => {
   const outDir = join(tmpdir(), `eduars-p03-outbox-${Date.now()}`);
   const prevDir = process.env.EDUARS_MAIL_OUTBOX;
@@ -22,7 +25,7 @@ test("P0.3: local sink persists verification, reset, magic link, welcome and sec
   process.env.EDUARS_MAIL_TRANSPORT = "local";
 
   try {
-    const r1 = await sendVerificationMail("laerer@example.test", "https://eduars.test/verify?t=1");
+    const r1 = await sendVerificationMail(`laerer-${run}@example.test`, "https://eduars.test/verify?t=1");
     assert.equal(r1.status, "local_sink");
     assert.equal(r1.provider, "local");
     assert.ok(existsSync(join(outDir, `${r1.id}.txt`)));
@@ -35,10 +38,10 @@ test("P0.3: local sink persists verification, reset, magic link, welcome and sec
     assert.equal(st1.status, "local_sink");
     assert.equal(st1.attempts, 1);
 
-    const r2 = await sendPasswordResetMail("laerer@example.test", "https://eduars.test/reset?t=2");
-    const r3 = await sendMagicLinkMail("laerer@example.test", "https://eduars.test/magic?t=3");
-    const r4 = await sendWelcomeMail("laerer@example.test", "Mette");
-    const r5 = await sendSecurityNoticeMail("laerer@example.test", "Ny adgangskode gemt");
+    const r2 = await sendPasswordResetMail(`laerer-${run}@example.test`, "https://eduars.test/reset?t=2");
+    const r3 = await sendMagicLinkMail(`laerer-${run}@example.test`, "https://eduars.test/magic?t=3");
+    const r4 = await sendWelcomeMail(`laerer-${run}@example.test`, "Mette");
+    const r5 = await sendSecurityNoticeMail(`laerer-${run}@example.test`, "Ny adgangskode gemt");
 
     for (const r of [r2, r3, r4, r5]) {
       assert.equal(r.status, "local_sink");
@@ -74,7 +77,7 @@ test("P0.3: mocked Brevo transport sends v3 payload and records provider_message
   };
 
   try {
-    const res = await sendPasswordResetMail("mock@example.test", "https://eduars.test/reset?token=abc", {
+    const res = await sendPasswordResetMail(`mock-${run}@example.test`, "https://eduars.test/reset?token=abc", {
       transport: "brevo",
       fetchImpl: mockFetch,
     });
@@ -84,7 +87,7 @@ test("P0.3: mocked Brevo transport sends v3 payload and records provider_message
     assert.equal(capturedUrl, "https://api.brevo.com/v3/smtp/email");
     assert.equal(capturedHeaders["api-key"], "xkeysib-mock-eduars-test-key");
     assert.deepEqual(capturedBody.sender, { email: "noreply@eduars.com", name: "Eduars" });
-    assert.deepEqual(capturedBody.to, [{ email: "mock@example.test" }]);
+    assert.deepEqual(capturedBody.to, [{ email: `mock-${run}@example.test` }]);
 
     const row = await getMailDeliveryStatus(res.id);
     assert.ok(row);
@@ -102,7 +105,7 @@ test("P0.3: Brevo errors and missing API key record failed status without leakin
   const prevKey = process.env.EDUARS_BREVO_API_KEY;
   try {
     delete process.env.EDUARS_BREVO_API_KEY;
-    const missingRes = await sendVerificationMail("fail@example.test", "https://eduars.test/v", {
+    const missingRes = await sendVerificationMail(`fail-${run}@example.test`, "https://eduars.test/v", {
       transport: "brevo",
     });
     assert.equal(missingRes.status, "failed");
@@ -113,7 +116,7 @@ test("P0.3: Brevo errors and missing API key record failed status without leakin
     const failFetch: typeof fetch = async () =>
       new Response(`Unauthorized key ${secretKey}`, { status: 401 });
 
-    const errRes = await sendVerificationMail("fail@example.test", "https://eduars.test/v", {
+    const errRes = await sendVerificationMail(`fail-${run}@example.test`, "https://eduars.test/v", {
       transport: "brevo",
       fetchImpl: failFetch,
     });
