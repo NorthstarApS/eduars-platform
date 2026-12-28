@@ -19,16 +19,26 @@
 
 En opgave betragtes **aldrig** som færdig blot fordi den ikke nævnes i seneste overdragelsesrapport.
 
-| Mission / Område | Verificeret status (28. dec 2026) | Næste konkrete handling | Ejerspor |
+| Mission / Område | Verificeret status (28. dec 2026) | Næste konkrete handling | Ejerspor (jf. [README.md](README.md)) |
 |---|---|---|---|
-| **Guest-to-account-migration** | Verificeret i isoleret miljø (`127.0.0.1:4388`, `eduars_phase2_guest_test`). 3 afgrænsede fejl rettet på `fix/phase2-guest-onboarding` (`051988a`): P1-værktøjsdata (tjekliste, video, Brain Break-favoritter) migreres nu også ved eksisterende konti og når gæst kun har værktøjsdata; defensiv `board_widgets.z`-normalisering. 12/12 E2E + 69/69 unit tests PASS (udviklertest). | Medtag i uafhængig QA på næste RC. | Spor 1 |
-| **Tomme konti og onboarding** | Verificeret i isoleret miljø: viser `.edu-onboard` med 4 trin, ingen opdigtet `Min klasse` eller `Godmorgen`, "Opret klasse"-CTA åbner klassedialog, API returnerer 0 klasser/tavler. | Visuelt løft og gennemgang på mobil/tablet/tavle i etape 2. | Spor 1 + Spor 2 |
-| **Teacher Remote** | **Ikke bygget.** `DESIGN_HANDOFF.md` bekræfter, at eksisterende live-rum kun dækker elevdeltagelse (skriveræs, quiz, væg, lektion), ikke fjernbetjening af lærerens værktøjer. | Design og arkitekturafklaring efter realtime-belastningstest. | Spor 4 |
-| **Institutionsadministration** | Grundtabeller (`organizations`, `memberships`, `membership_roles`) og `/api/orgs` eksisterer, men mangler fuld admin-UX, rolleflow og uafhængig QA. | Prioriteres efter datamodel fase B og basis-produktmodenhed. | Spor 1 |
-| **SkoleABC-integration** | `/api/skoleabc/claim` og `/api/skoleabc/webhook` + signaturtests eksisterer (2 unit tests PASS). Mangler end-to-end staging-verifikation og adskillelse fra SkoleABC-produktion. | Verificer i isoleret test uden at røre SkoleABC-checkout. | Spor 1 |
-| **Entitlement-system** | `src/server/entitlements.server.ts` og `/api/entitlements/test` eksisterer; gratis gæsteværktøjer er enhedstestet. Entitlement-udløb er endnu ikke kørt som selvstændig brugerrejse. | Tilføj automatisk udløbs- og adgangstest i Spor 1. | Spor 1 |
-| **Deling af undervisningsmaterialer** | Tabeller (`shared_resources`, `templates`) findes i skemaet, men delingsflow på tværs af lærere/institutioner er ikke bygget i produktet. | Afventer datamodel fase C (`docs/architecture/DATA_MODEL_MIGRATION_STRATEGY.md`). | Spor 1 + Spor 3 |
-| **Classroom Mode** | `data-mode="classroom"` og `PresentationView.tsx` eksisterer, men mangler fuld 1920×1080 og 4K tavle-QA samt garanti mod visning af lærerens private oplysninger. | Gennemgå mod 1080p/4K-kriterier i etape 2. | Spor 2 |
-| **Student Mode** | `StudentJoin.tsx` og live-deltagelse fungerer i basisform, men mangler belastningstest (290 samtidige klienter) og fokuseret UX-gennemgang. | Belastningstest og UX-opstramning i Spor 4 + Spor 2. | Spor 4 + Spor 2 |
-| **Teacher Studio** | Aktivt arbejdsmiljø (`TeacherDashboard.tsx`, `ToolHub.tsx`, `ClassroomShell.tsx`), men desktop-topbar og dashboard-kortlayout mangler synligt løft mod Klassekassen-referencerne. | Etape 2: adaptivt layout (`archive/design`) + visuelt løft mod referencer. | Spor 2 |
-| **Lesson Flow** | `LessonLive.tsx` og lektionstrin eksisterer og persisteres i snapshot, men mangler drag & drop og fuld live-gennemspilning med uafhængig QA. | Etape 2/3 under Spor 3 og Spor 4. | Spor 3 + Spor 4 |
+| **Guest-to-account-migration** | Verificeret i isoleret miljø (`127.0.0.1:4388`, `eduars_phase2_guest_test`). 3 afgrænsede fejl rettet på `fix/phase2-guest-onboarding` (`051988a`): P1-værktøjsdata (tjekliste, video, Brain Break-favoritter) migreres nu også ved eksisterende konti og når gæst kun har værktøjsdata; defensiv `board_widgets.z`-normalisering. 12/12 E2E + 69/69 unit tests PASS (udviklertest). | Medtag i uafhængig QA på næste RC. | Spor 1 — Eduars Platform Engineer |
+| **Tomme konti og onboarding** | Verificeret i isoleret miljø: viser `.edu-onboard` med 4 trin, ingen opdigtet `Min klasse` eller `Godmorgen`, "Opret klasse"-CTA åbner klassedialog, API returnerer 0 klasser/tavler. | Visuelt løft og gennemgang på mobil/tablet/tavle i etape 2. | Spor 1 — Eduars Platform Engineer + Spor 2 — Eduars Design & UX Agent |
+| **Teacher Remote** | **Ikke bygget.** `DESIGN_HANDOFF.md` bekræfter, at eksisterende live-rum kun dækker elevdeltagelse (skriveræs, quiz, væg, lektion), ikke fjernbetjening af lærerens værktøjer. | Design og arkitekturafklaring efter realtime-belastningstest. | Spor 4 — Eduars Realtime & Numio Agent |
+| **Institutionsadministration** | Grundtabeller (`organizations`, `memberships`, `membership_roles`) og `/api/orgs` eksisterer, men mangler fuld admin-UX, rolleflow og uafhængig QA. | Prioriteres efter datamodel fase B og basis-produktmodenhed. | Spor 1 — Eduars Platform Engineer |
+| **SkoleABC-integration** | `/api/skoleabc/claim` og `/api/skoleabc/webhook` + signaturtests eksisterer (2 unit tests PASS). Mangler end-to-end staging-verifikation og adskillelse fra SkoleABC-produktion. | Verificer i isoleret test uden at røre SkoleABC-checkout. | Spor 1 — Eduars Platform Engineer |
+| **Entitlement-system** | `src/server/entitlements.server.ts` og `/api/entitlements/test` eksisterer; gratis gæsteværktøjer er enhedstestet. Entitlement-udløb er endnu ikke kørt som selvstændig brugerrejse. | Tilføj automatisk udløbs- og adgangstest i Spor 1. | Spor 1 — Eduars Platform Engineer |
+| **Deling af undervisningsmaterialer** | Tabeller (`shared_resources`, `templates`) findes i skemaet, men delingsflow på tværs af lærere/institutioner er ikke bygget i produktet. | Afventer datamodel fase C (`docs/architecture/DATA_MODEL_MIGRATION_STRATEGY.md`). | Spor 1 — Eduars Platform Engineer + Spor 3 — Eduars Teaching Tools Agent |
+| **Classroom Mode** | `data-mode="classroom"` og `PresentationView.tsx` eksisterer, men mangler fuld 1920×1080 og 4K tavle-QA samt garanti mod visning af lærerens private oplysninger. | Gennemgå mod 1080p/4K-kriterier i etape 2. | Spor 2 — Eduars Design & UX Agent |
+| **Student Mode** | `StudentJoin.tsx` og live-deltagelse fungerer i basisform, men mangler belastningstest (290 samtidige klienter) og fokuseret UX-gennemgang. | Belastningstest og UX-opstramning i Spor 4 + Spor 2. | Spor 4 — Eduars Realtime & Numio Agent + Spor 2 — Eduars Design & UX Agent |
+| **Teacher Studio** | Aktivt arbejdsmiljø (`TeacherDashboard.tsx`, `ToolHub.tsx`, `ClassroomShell.tsx`), men desktop-topbar og dashboard-kortlayout mangler synligt løft mod Klassekassen-referencerne. | Etape 2: adaptivt layout (`archive/design`) + visuelt løft mod referencer. | Spor 2 — Eduars Design & UX Agent |
+| **Lesson Flow** | `LessonLive.tsx` og lektionstrin eksisterer og persisteres i snapshot, men mangler drag & drop og fuld live-gennemspilning med uafhængig QA. | Etape 2/3 under Spor 3 og Spor 4. | Spor 3 — Eduars Teaching Tools Agent + Spor 4 — Eduars Realtime & Numio Agent |
+
+## 3. Øvrige områder og ejerspor efter sporjusteringen
+
+| Område | Ejerspor |
+|---|---|
+| Systemmail-infrastruktur, `mail.server.ts`, Brevo-hærdning (sektion 6) | Spor 1 — Eduars Platform Engineer |
+| Oversættelser af systemmail-tekster (sektion 12) | Spor 5 — Eduars Internationalization Agent |
+| Dyb Numio-integration og Numio Arcade (sektion 11) | Spor 4 — Eduars Realtime & Numio Agent |
+| Uafhængig QA af RC1 og senere builds (sektion 5) | Spor 6 — Eduars Independent QA & Control Agent |
+| Produktmodenhedsregister og Command Center (sektion 15 & 16) | Director |

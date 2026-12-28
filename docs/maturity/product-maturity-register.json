@@ -56,7 +56,7 @@
     {
       "id": "konto",
       "name": "Konto og login",
-      "track": "Spor 1",
+      "track": "Spor 1 — Eduars Platform Engineer",
       "level": 2,
       "level_label": "2",
       "qa_status": "UNVERIFIED_ON_DEVELOP",
@@ -70,7 +70,7 @@
     {
       "id": "onboarding",
       "name": "Tom konto og onboarding",
-      "track": "Spor 1 + Spor 2",
+      "track": "Spor 1 — Eduars Platform Engineer + Spor 2 — Eduars Design & UX Agent",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -84,7 +84,7 @@
     {
       "id": "gaestemigrering",
       "name": "Gæst-til-konto-migrering",
-      "track": "Spor 1",
+      "track": "Spor 1 — Eduars Platform Engineer",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -98,7 +98,7 @@
     {
       "id": "klasser",
       "name": "Klasser og elever",
-      "track": "Spor 1 + Spor 2",
+      "track": "Spor 1 — Eduars Platform Engineer + Spor 2 — Eduars Design & UX Agent",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -112,7 +112,7 @@
     {
       "id": "konflikthaandtering",
       "name": "Workspace-konflikthåndtering (P0.1)",
-      "track": "Spor 1",
+      "track": "Spor 1 — Eduars Platform Engineer",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -126,7 +126,7 @@
     {
       "id": "dashboard",
       "name": "Lærer-dashboard (Teacher Studio)",
-      "track": "Spor 2",
+      "track": "Spor 2 — Eduars Design & UX Agent",
       "level": 1,
       "level_label": "1",
       "qa_status": "DEVELOPER_TESTED",
@@ -140,7 +140,7 @@
     {
       "id": "bibliotek",
       "name": "Værktøjsbibliotek (Tool Hub)",
-      "track": "Spor 2",
+      "track": "Spor 2 — Eduars Design & UX Agent",
       "level": 1,
       "level_label": "1",
       "qa_status": "UNVERIFIED_ON_DEVELOP",
@@ -154,7 +154,7 @@
     {
       "id": "tavle",
       "name": "Eduars Board (Tavle)",
-      "track": "Spor 3",
+      "track": "Spor 3 — Eduars Teaching Tools Agent",
       "level": 1,
       "level_label": "1",
       "qa_status": "DEVELOPER_TESTED",
@@ -168,7 +168,7 @@
     {
       "id": "pladsplan",
       "name": "Klasseplan / Siddepladser",
-      "track": "Spor 3",
+      "track": "Spor 3 — Eduars Teaching Tools Agent",
       "level": 1,
       "level_label": "1",
       "qa_status": "UNVERIFIED_ON_DEVELOP",
@@ -182,7 +182,7 @@
     {
       "id": "grupper",
       "name": "Grupper og grupperegler",
-      "track": "Spor 3",
+      "track": "Spor 3 — Eduars Teaching Tools Agent",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -196,7 +196,7 @@
     {
       "id": "stationsplan",
       "name": "Stationsplan (P0.4)",
-      "track": "Spor 3",
+      "track": "Spor 3 — Eduars Teaching Tools Agent",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -210,7 +210,7 @@
     {
       "id": "tidstager",
       "name": "Tidstager",
-      "track": "Spor 3",
+      "track": "Spor 3 — Eduars Teaching Tools Agent",
       "level": 1,
       "level_label": "1",
       "qa_status": "UNVERIFIED_ON_DEVELOP",
@@ -224,7 +224,7 @@
     {
       "id": "normalsider",
       "name": "Normalsider (2400 / 1300)",
-      "track": "Spor 3",
+      "track": "Spor 3 — Eduars Teaching Tools Agent",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -238,7 +238,7 @@
     {
       "id": "vaerktoejspersistens",
       "name": "Tjeklister, videoforløb & Brain Break-favoritter (P1.5)",
-      "track": "Spor 1 + Spor 3",
+      "track": "Spor 1 — Eduars Platform Engineer + Spor 3 — Eduars Teaching Tools Agent",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -252,7 +252,7 @@
     {
       "id": "live_rum",
       "name": "Live-rum (skriveræs, quiz, væg, lektion) (P0.5)",
-      "track": "Spor 4",
+      "track": "Spor 4 — Eduars Realtime & Numio Agent",
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
@@ -266,7 +266,7 @@
     {
       "id": "systemmails",
       "name": "Systemmails / Brevo (P0.3)",
-      "track": "Spor 5",
+      "track": "Spor 1 — Eduars Platform Engineer",
       "level": 1,
       "level_label": "1",
       "qa_status": "BLOCKED",
@@ -280,7 +280,7 @@
     {
       "id": "i18n",
       "name": "Internationalisering (da / en / de / sv / nb)",
-      "track": "Spor 5",
+      "track": "Spor 5 — Eduars Internationalization Agent",
       "level": 1,
       "level_label": "1",
       "qa_status": "DEVELOPER_TESTED",
@@ -294,7 +294,7 @@
     {
       "id": "classroom_student_mode",
       "name": "Classroom Mode & Student Mode",
-      "track": "Spor 2 + Spor 4",
+      "track": "Spor 2 — Eduars Design & UX Agent + Spor 4 — Eduars Realtime & Numio Agent",
       "level": 1,
       "level_label": "1",
       "qa_status": "UNVERIFIED_ON_DEVELOP",
@@ -308,7 +308,7 @@
     {
       "id": "teacher_remote",
       "name": "Teacher Remote",
-      "track": "Spor 4",
+      "track": "Spor 4 — Eduars Realtime & Numio Agent",
       "level": null,
       "level_label": "UNVERIFIED",
       "missing": "Ikke implementeret endnu.",
@@ -321,7 +321,7 @@
     {
       "id": "institutioner_skoleabc",
       "name": "Institutionsadmin, Entitlements & SkoleABC-integration",
-      "track": "Spor 1",
+      "track": "Spor 1 — Eduars Platform Engineer",
       "level": 1,
       "level_label": "1",
       "qa_status": "UNVERIFIED_ON_DEVELOP",
@@ -330,12 +330,12 @@
       "defects": "Entitlement-udløbsrejse, admin-UX, isoleret SkoleABC-claim E2E og uafhængig QA.",
       "last_test": "28. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
-      "next_task": "Tilføj automatiserede rejsetests under Spor 1."
+      "next_task": "Tilføj automatiserede rejsetests under Spor 1 — Eduars Platform Engineer."
     },
     {
       "id": "numio_integration",
       "name": "Dyb Numio-integration",
-      "track": "Spor 6",
+      "track": "Spor 4 — Eduars Realtime & Numio Agent",
       "level": null,
       "level_label": "UNVERIFIED",
       "missing": "Integrationsplan og fælles session/opgavedeling ikke implementeret.",
