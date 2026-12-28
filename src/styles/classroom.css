@@ -3114,3 +3114,19 @@
     border-top: 1px solid var(--edu-line);
   }
 }
+
+/* P1.3b: prevent .edu-date / .edu-top-panel from overlapping .edu-class-pill on 1280-1520px desktop */
+.edu-top-right .edu-class-pill {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+}
+.edu-top-panel {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+@media (max-width: 1560px) {
+  .edu-top .edu-date {
+    display: none;
+  }
+}
