@@ -11,10 +11,10 @@ process.env.EDUARS_MAIL_MAX_NEW_RECIPIENTS_PER_HOUR = "100000";
 delete process.env.EDUARS_TRUST_PROXY;
 
 const { auth, handleAuthRequest, passwordResetLink } = await import("../src/server/auth.server.ts");
-const { CLIENT_IP_HEADER, withTrustedClientIp } = await import("../src/server/auth-guard.server.ts");
+const { CLIENT_IP_HEADER, ipKey, withTrustedClientIp } = await import("../src/server/auth-guard.server.ts");
 const { getPool, query } = await import("../src/server/db.server.ts");
 const { readLocalSinkMail } = await import("../src/server/mail.server.ts");
-const { __resetRateLimitForTests, checkRateLimit } = await import("../src/server/rate-limit.server.ts");
+const { __resetRateLimitForTests, checkRateLimit, clientIpFromRequest } = await import("../src/server/rate-limit.server.ts");
 
 const run = Date.now();
 const base = process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:4177";
@@ -166,24 +166,64 @@ test("P2 auth: guesses against one account are stopped, also with forged headers
   assert.deepEqual(statuses.slice(10), [429, 429]);
 });
 
-test("P2 auth: with a trusted proxy each client has its own limit and a stored IP", async () => {
-  const email = await register("proxy");
+async function behindCloudflare(work: (from: (ip: string, to: string, password: string) => Promise<number>) => Promise<void>) {
   process.env.EDUARS_TRUST_PROXY = "cloudflare";
   try {
-    const from = (ip: string, to: string, password: string) =>
-      call("/sign-in/email", { body: { email: to, password }, headers: { "cf-connecting-ip": ip, "x-forwarded-for": "10.1.1.1" } });
-    let blocked = 0;
-    for (let i = 0; i < 12; i++) if ((await from("203.0.113.50", address(`spray${i}`), "forkert-kode")).status === 429) blocked++;
-    assert.equal(blocked, 2);
-    assert.equal((await from("203.0.113.51", email, "gammel-kode-1")).status, 200);
+    await work(async (ip, to, password) => {
+      const headers = { "cf-connecting-ip": ip, "x-forwarded-for": "10.1.1.1" };
+      return (await call("/sign-in/email", { body: { email: to, password }, headers })).status;
+    });
+  } finally {
+    delete process.env.EDUARS_TRUST_PROXY;
+  }
+}
+
+test("P2 auth: a whole school behind one IP can sign in at the same time", async () => {
+  const email = await register("school");
+  await behindCloudflare(async (from) => {
+    const statuses = await Promise.all(Array.from({ length: 80 }, (_, i) => from("203.0.113.60", address(`colleague${i}`), "kode-kode-1")));
+    assert.equal(statuses.includes(429), false);
+    assert.equal(await from("203.0.113.60", email, "gammel-kode-1"), 200);
+  });
+});
+
+test("P2 auth: guessing from one IP does not lock the owner out from another", async () => {
+  const email = await register("owner");
+  await behindCloudflare(async (from) => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push(await from("203.0.113.70", email, `gaet-nummer-${i}`));
+    assert.deepEqual(statuses.slice(9), [401, 429, 429]);
+    assert.equal(await from("203.0.113.71", email, "gammel-kode-1"), 200);
     const ip = await query<{ ipAddress: string }>(
       'select s."ipAddress" from session s join "user" u on u.id = s."userId" where u.email = $1 order by s."createdAt" desc limit 1',
       [email],
     );
-    assert.equal(ip.rows[0].ipAddress, "203.0.113.51");
-  } finally {
-    delete process.env.EDUARS_TRUST_PROXY;
-  }
+    assert.equal(ip.rows[0].ipAddress, "203.0.113.71");
+  });
+});
+
+test("P2 auth: guessing spread over many IPs still hits the account total, and one IP has a ceiling", async () => {
+  await behindCloudflare(async (from) => {
+    const spread = await Promise.all(Array.from({ length: 55 }, (_, i) => from(`198.51.100.${i + 1}`, address("spread"), "forkert-kode")));
+    assert.equal(spread.filter((status) => status === 429).length, 5);
+    const flood = await Promise.all(Array.from({ length: 130 }, (_, i) => from("203.0.113.80", address(`flood${i}`), "forkert-kode")));
+    assert.equal(flood.filter((status) => status === 429).length, 10);
+  });
+});
+
+test("P2 auth: each proxy setting reads exactly one source", () => {
+  const all = new Request(base, {
+    headers: { "cf-connecting-ip": "203.0.113.1", "x-real-ip": "203.0.113.2", "x-forwarded-for": "1.1.1.1, 203.0.113.3" },
+  });
+  assert.equal(clientIpFromRequest(all, { trustProxy: false }), "direct");
+  assert.equal(clientIpFromRequest(all, { trustProxy: "cloudflare" }), "203.0.113.1");
+  assert.equal(clientIpFromRequest(all, { trustProxy: "x-real-ip" }), "203.0.113.2");
+  assert.equal(clientIpFromRequest(all, { trustProxy: "x-forwarded-for" }), "203.0.113.3");
+  assert.equal(clientIpFromRequest(all, { trustProxy: true }), "direct", "headers that disagree are not trusted");
+  const noCf = new Request(base, { headers: { "x-real-ip": "203.0.113.2", "x-forwarded-for": "203.0.113.3" } });
+  assert.equal(clientIpFromRequest(noCf, { trustProxy: "cloudflare" }), "direct", "no fallback to a forgeable header");
+  assert.equal(ipKey("2001:db8:1:2:aaaa::1"), ipKey("2001:DB8:1:2:bbbb:0:0:9"));
+  assert.notEqual(ipKey("2001:db8:1:2::1"), ipKey("2001:db8:1:3::1"));
 });
 
 test("P2 auth: the internal IP header can only come from us", () => {

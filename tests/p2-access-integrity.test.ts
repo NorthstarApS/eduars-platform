@@ -4,7 +4,7 @@ import { ensurePersonalWorkspace } from "../src/server/authz.server.ts";
 import { getPool, query } from "../src/server/db.server.ts";
 import { entitlementsFor } from "../src/server/entitlements.server.ts";
 import { addMemberByEmail, createSchoolOrg, listOrgsFor, listShared } from "../src/server/org.server.ts";
-import { claimGrant, handleSkoleAbcEvent, parseSkoleAbcEvent, type SkoleAbcEvent } from "../src/server/skoleabc.server.ts";
+import { claimGrant, handleSkoleAbcEvent, type SkoleAbcEvent } from "../src/server/skoleabc.server.ts";
 import { loadWorkspace } from "../src/server/workspace.server.ts";
 
 process.env.EDUARS_SKOLEABC_WEBHOOK_SECRET ||= "synthetic-test-secret";
@@ -30,8 +30,9 @@ async function buy(product: string, extra: Partial<SkoleAbcEvent>) {
 }
 const hasAccess = async (id: string) => (await entitlementsFor(id)).capabilities["product.skoleabc"] === true;
 const outcome = async (e: SkoleAbcEvent) => {
-  const res = await handleSkoleAbcEvent(e);
-  return "outcome" in res ? res.outcome : "duplicate";
+  assert.deepEqual(await handleSkoleAbcEvent(e), { ok: true, duplicate: false }, "the answer to the sender is unchanged");
+  const row = await query<{ outcome: string }>("select outcome from webhook_receipts where source = 'skoleabc' and idempotency_key = $1", [e.id]);
+  return row.rows[0].outcome;
 };
 
 test.after(async () => {
@@ -81,22 +82,22 @@ test("P2 SkoleABC: e-mail is enough when the buyer has exactly one purchase", as
   assert.deepEqual([await hasAccess(a.id), await hasAccess(b.id)], [false, true]);
 });
 
-test("P2 SkoleABC: a refund that arrives before its purchase still counts", async () => {
-  const product = `p2-early-${run}`;
-  assert.equal(await outcome(event("purchase.refunded", product, { orderId: "5" })), "unmatched");
-  const late = await handleSkoleAbcEvent(event("purchase.completed", product, { orderId: "5" }));
-  assert.equal("claimToken" in late, false);
-  assert.ok(await buy(product, { orderId: "6" }), "other orders are not affected");
+test("P2 SkoleABC: an unclaimed purchase is refunded without touching the others", async () => {
+  const product = `p2-pending-${run}`;
+  const refunded = await buy(product, { orderId: "1" });
+  const kept = await buy(product, { orderId: "2" });
+  assert.equal(await outcome(event("purchase.cancelled", product, { orderId: "1" })), "revoked");
+  const [a, b] = [await user("pendA"), await user("pendB")];
+  assert.equal((await claimGrant(a.id, refunded)).ok, false);
+  assert.equal((await claimGrant(b.id, kept)).ok, true);
 });
 
-test("P2 SkoleABC: redelivery of an event is safe and returns the same claim token", async () => {
+test("P2 SkoleABC: a redelivered event is handled once", async () => {
   const product = `p2-dup-${run}`;
   const purchase = event("purchase.completed", product, { orderId: "9" });
   const results = await Promise.all(Array.from({ length: 4 }, () => handleSkoleAbcEvent(purchase)));
-  assert.equal(results.filter((r) => !r.duplicate).length, 1);
-  assert.equal(new Set(results.map((r) => ("claimToken" in r ? r.claimToken : null))).size, 1);
-  const grants = await query("select 1 from product_grants where product_code = $1", [product]);
-  assert.equal(grants.rowCount, 1);
+  assert.equal(results.filter((r) => "duplicate" in r && !r.duplicate).length, 1);
+  assert.equal((await query("select 1 from product_grants where product_code = $1", [product])).rowCount, 1);
 });
 
 test("P2 SkoleABC: simultaneous claims give access to one user and import the pack once", async () => {
@@ -115,14 +116,6 @@ test("P2 SkoleABC: simultaneous claims give access to one user and import the pa
   const titles = (await loadWorkspace(winner.id, ws)).state.lessons.map((l) => l.title);
   assert.ok(titles.length > 0);
   assert.equal(new Set(titles).size, titles.length);
-});
-
-test("P2 SkoleABC: malformed events are rejected", () => {
-  assert.equal(parseSkoleAbcEvent("not json"), null);
-  assert.equal(parseSkoleAbcEvent("null"), null);
-  assert.equal(parseSkoleAbcEvent(JSON.stringify({ id: "1", type: "purchase.unknown", productCode: "x" })), null);
-  assert.equal(parseSkoleAbcEvent(JSON.stringify({ id: "1", type: "purchase.refunded", productCode: "x", orderId: 5 })), null);
-  assert.ok(parseSkoleAbcEvent(JSON.stringify({ id: "1", type: "purchase.refunded", productCode: "x", orderId: "5" })));
 });
 
 test("P2 access: parallel first requests create one workspace", async () => {

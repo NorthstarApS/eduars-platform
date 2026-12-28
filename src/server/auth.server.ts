@@ -5,10 +5,11 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { Pool } from "pg";
 import {
   CLIENT_IP_HEADER,
-  enforceAccountLimit,
+  enforceAuthLimits,
   enforcePasswordCheckLimit,
+  IP_TOTAL_RULE,
+  ipKey,
   isPasswordCheckPath,
-  perKnownClient,
   trustedClientIp,
   warnIfNoTrustedProxy,
   withTrustedClientIp,
@@ -16,6 +17,7 @@ import {
 import { query } from "./db.server";
 import { isProductionMode, optionalEnv, requiredEnv, validateAuthSecret } from "./env.server";
 import {
+  logMailError,
   sendExistingAccountMail,
   sendMagicLinkMail,
   sendPasswordResetMail,
@@ -26,6 +28,7 @@ import {
 } from "./mail.server";
 import { securityEvents } from "./mail-texts";
 import { checkRateLimit, rateLimitResponse } from "./rate-limit.server";
+import { redactSecrets } from "./redact";
 import { isLocale, localePath } from "../lib/site";
 
 const dbUrl = isProductionMode()
@@ -56,9 +59,9 @@ async function afterPasswordChange(user: { id: string; email: string }, event: s
   try {
     await revokePendingTokens(user);
     await sendSecurityNoticeMail(user.email, event, { background: true });
-  } catch {
+  } catch (err) {
     // The password is already changed. Do not report failure to the user.
-    console.warn("[auth] follow-up after password change failed");
+    logMailError("security_notice", err);
   }
 }
 
@@ -94,27 +97,28 @@ export const auth = betterAuth({
     afterEmailVerification: async (user) => {
       try {
         await sendWelcomeMail(user.email, user.name || user.email, { dedupeKey: user.id, background: true });
-      } catch {
-        /* do not block verification on welcome mail */
+      } catch (err) {
+        // The address is confirmed even if the welcome mail fails.
+        logMailError("welcome", err);
       }
     },
   },
   // Reset tokens and other verification identifiers are only stored as hashes.
   verification: { storeIdentifier: "hashed" },
-  rateLimit: {
-    enabled: true,
-    window: 60,
-    max: 30,
-    customRules: {
-      "/sign-in/email": perKnownClient({ window: 60, max: 10 }),
-      "/sign-up/email": perKnownClient({ window: 60, max: 10 }),
-      "/request-password-reset": perKnownClient({ window: 60, max: 5 }),
-      "/**": perKnownClient(),
+  // Replaced by auth-guard.server.ts. The built-in limiter puts all unknown clients in one bucket and only
+  // resets after a quiet minute, so steady traffic from one school would end up blocked.
+  rateLimit: { enabled: false },
+  logger: {
+    level: "warn",
+    log: (level, message, ...args) => {
+      const details = args.map((arg) => (arg instanceof Error ? arg.message : typeof arg === "string" ? arg : "")).filter(Boolean);
+      console[level === "error" ? "error" : "warn"](`[auth] ${redactSecrets([message, ...details].join(" "))}`);
     },
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      enforceAccountLimit(ctx.path, ctx.body);
+      // Direct auth.api calls carry unfiltered headers, so only requests from handleAuthRequest have a trusted IP.
+      enforceAuthLimits(ctx.path, ctx.body, ctx.request?.headers.get(CLIENT_IP_HEADER) ?? null);
       if (isPasswordCheckPath(ctx.path)) {
         const session = await getSessionFromCtx(ctx);
         if (session) enforcePasswordCheckLimit(session.user.id);
@@ -155,7 +159,7 @@ export async function handleAuthRequest(request: Request): Promise<Response> {
   if (request.method === "POST") {
     const ip = trustedClientIp(request);
     if (ip) {
-      const rl = checkRateLimit("auth.post", ip, { max: 30, windowMs: 60_000 });
+      const rl = checkRateLimit("auth.post", ipKey(ip), IP_TOTAL_RULE);
       if (!rl.allowed) return rateLimitResponse(rl);
     }
   }

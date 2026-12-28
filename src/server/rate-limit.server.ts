@@ -13,7 +13,15 @@ export type RateLimitResult = {
   retryAfterSec: number;
 };
 
-export type TrustProxyMode = false | true | "cloudflare";
+/**
+ * Which header the trusted proxy sets. The proxy must overwrite it (or append to X-Forwarded-For),
+ * and the app must only be reachable through that proxy.
+ *   cloudflare       only CF-Connecting-IP
+ *   x-real-ip        only X-Real-IP
+ *   x-forwarded-for  only the last address in X-Forwarded-For, the one our own proxy appended
+ *   true             older setting: X-Real-IP and X-Forwarded-For, which must agree when both are present
+ */
+export type TrustProxyMode = false | true | "cloudflare" | "x-real-ip" | "x-forwarded-for";
 
 type BucketEntry = {
   timestamps: number[];
@@ -41,6 +49,7 @@ function gc(now: number) {
 export function resolveTrustProxyMode(): TrustProxyMode {
   const raw = optionalEnv("EDUARS_TRUST_PROXY", "").toLowerCase();
   if (raw === "cloudflare" || raw === "cf") return "cloudflare";
+  if (raw === "x-real-ip" || raw === "x-forwarded-for") return raw;
   if (raw === "1" || raw === "true" || raw === "yes") return true;
   return false;
 }
@@ -55,26 +64,25 @@ export function clientIpFromRequest(
     return "direct";
   }
 
-  if (trustProxy === "cloudflare") {
-    const cfIp = request.headers.get("cf-connecting-ip")?.trim();
-    if (cfIp && isIP(cfIp)) return cfIp;
+  const valid = (value?: string | null) => {
+    const ip = value?.trim() ?? "";
+    return isIP(ip) ? ip : null;
+  };
+  const real = valid(request.headers.get("x-real-ip"));
+  // The rightmost entry was appended by the trusted proxy. The leftmost can be written by the client.
+  const forwarded = valid(request.headers.get("x-forwarded-for")?.split(",").at(-1));
+
+  switch (trustProxy) {
+    case "cloudflare":
+      return valid(request.headers.get("cf-connecting-ip")) ?? "direct";
+    case "x-real-ip":
+      return real ?? "direct";
+    case "x-forwarded-for":
+      return forwarded ?? "direct";
+    default:
+      if (real && forwarded && real !== forwarded) return "direct";
+      return real ?? forwarded ?? "direct";
   }
-
-  const real = request.headers.get("x-real-ip")?.trim();
-  if (real && isIP(real)) return real;
-
-  const xff = request.headers.get("x-forwarded-for");
-  if (xff) {
-    // Take the rightmost IP appended by the trusted proxy, never the client-spoofable leftmost entry
-    const parts = xff
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const rightmost = parts[parts.length - 1];
-    if (rightmost && isIP(rightmost)) return rightmost;
-  }
-
-  return "direct";
 }
 
 export function checkRateLimit(

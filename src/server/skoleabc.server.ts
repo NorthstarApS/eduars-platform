@@ -34,87 +34,47 @@ export function verifySignature(raw: string, timestamp: string, signature: strin
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const EVENT_TYPES = new Set(["purchase.completed", "purchase.refunded", "purchase.cancelled"]);
-
-export function parseSkoleAbcEvent(raw: string): SkoleAbcEvent | null {
-  let value: Record<string, unknown>;
-  try {
-    value = JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-  if (!value || typeof value !== "object") return null;
-  const required = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 200;
-  const optional = (v: unknown) => v === undefined || v === null || v === "" || required(v);
-  if (!required(value.id) || !required(value.productCode) || !EVENT_TYPES.has(String(value.type))) return null;
-  if (!optional(value.orderId) || !optional(value.email)) return null;
-  return value as SkoleAbcEvent;
-}
-
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
-/** Derived from the event, so the sender gets the same token again if the first answer was lost. */
-function claimTokenFor(eventId: string) {
-  return `claim_${createHmac("sha256", secret()).update(`claim-token:${eventId}`).digest("base64url")}`;
-}
-
-type EventOutcome = "granted" | "refunded-before-purchase" | "revoked" | "already-revoked" | "unmatched";
+/** Stored on the receipt, so refunds without a safe match can be followed up by hand. */
+type RefundOutcome = "revoked" | "already-revoked" | "unmatched";
 
 export async function handleSkoleAbcEvent(event: SkoleAbcEvent) {
-  if (!secret()) throw new Error("missing-env:EDUARS_SKOLEABC_WEBHOOK_SECRET");
-  const orderId = event.orderId?.trim() || null;
-
-  // One transaction: a failure leaves no receipt, so the sender's retry is handled as new.
+  const orderId = String(event.orderId ?? "").trim() || null;
+  // One transaction, so a refund is never recorded as handled while the access is still open.
   return withTx(async (q) => {
-    // Purchase and refund for the same product wait for each other, whichever arrives first.
+    // Refunds for the same product wait for each other, so none of them decides on a half-updated list.
     await q("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`skoleabc:${event.productCode}`]);
     const receipt = await q(
       `insert into webhook_receipts (id, source, idempotency_key, payload) values ($1,'skoleabc',$2,$3)
        on conflict (source, idempotency_key) do nothing returning id`,
       [uid("wh"), event.id, event],
     );
-    if (!receipt.rowCount) {
-      const pending =
-        event.type === "purchase.completed" &&
-        (await q("select 1 from product_grants where claim_token_hash = $1 and status = 'pending'", [sha256(claimTokenFor(event.id))]))
-          .rowCount;
-      return { ok: true as const, duplicate: true as const, ...(pending ? { claimToken: claimTokenFor(event.id) } : {}) };
+    if (!receipt.rowCount) return { ok: true as const, duplicate: true as const };
+
+    if (event.type === "purchase.completed") {
+      const claim = uid("claim");
+      await q(
+        `insert into product_grants (id, claim_token_hash, product_code, status, order_ref, source_event_id)
+         values ($1,$2,$3,'pending',$4,$5)`,
+        [uid("grant"), sha256(claim), event.productCode, orderId, event.id],
+      );
+      await q("insert into audit_events (action, target, payload) values ('skoleabc.purchase',$1,$2)", [
+        event.productCode,
+        { eventId: event.id },
+      ]);
+      return { ok: true as const, duplicate: false as const, claimToken: claim };
     }
 
-    const result =
-      event.type === "purchase.completed" ? await recordPurchase(q, event, orderId) : await recordRefund(q, event, orderId);
-    await q("update webhook_receipts set outcome = $2 where source = 'skoleabc' and idempotency_key = $1", [event.id, result.outcome]);
-    await q("insert into audit_events (action, target, payload) values ($1,$2,$3)", [
-      event.type === "purchase.completed" ? "skoleabc.purchase" : "skoleabc.refund",
-      event.productCode,
-      { eventId: event.id, orderId, outcome: result.outcome },
-    ]);
-    return { ok: true as const, duplicate: false as const, ...result };
-  });
-}
+    if (event.type === "purchase.refunded" || event.type === "purchase.cancelled") {
+      const outcome = await recordRefund(q, event, orderId);
+      await q("update webhook_receipts set outcome = $2 where source = 'skoleabc' and idempotency_key = $1", [event.id, outcome]);
+      if (outcome === "unmatched") console.warn(`[skoleabc] refund without a safe match, nothing revoked: event=${event.id}`);
+      return { ok: true as const, duplicate: false as const };
+    }
 
-async function recordPurchase(
-  q: typeof query,
-  event: SkoleAbcEvent,
-  orderId: string | null,
-): Promise<{ outcome: EventOutcome; claimToken?: string }> {
-  const earlier = orderId
-    ? await q<{ type: string }>(
-        `select payload->>'type' as type from webhook_receipts
-         where source = 'skoleabc' and outcome = 'unmatched' and payload->>'productCode' = $1 and trim(payload->>'orderId') = $2
-         limit 1`,
-        [event.productCode, orderId],
-      )
-    : null;
-  const refundType = earlier?.rows[0]?.type;
-  const status = refundType ? (refundType === "purchase.refunded" ? "refunded" : "cancelled") : "pending";
-  const claimToken = claimTokenFor(event.id);
-  await q(
-    `insert into product_grants (id, claim_token_hash, product_code, status, order_ref, source_event_id)
-     values ($1,$2,$3,$4,$5,$6)`,
-    [uid("grant"), sha256(claimToken), event.productCode, status, orderId, event.id],
-  );
-  return refundType ? { outcome: "refunded-before-purchase" } : { outcome: "granted", claimToken };
+    return { ok: false as const, error: "unknown-event" as const };
+  });
 }
 
 type GrantRow = { id: string; user_id: string | null; status: string };
@@ -131,7 +91,7 @@ async function findRefundedGrants(q: typeof query, event: SkoleAbcEvent, orderId
     );
     return res.rows;
   }
-  const email = event.email?.trim().toLowerCase();
+  const email = String(event.email ?? "").trim().toLowerCase();
   if (!email) return [];
   const res = await q<GrantRow>(
     `select g.id, g.user_id, g.status from product_grants g
@@ -143,10 +103,10 @@ async function findRefundedGrants(q: typeof query, event: SkoleAbcEvent, orderId
   return res.rows.length === 1 ? res.rows : [];
 }
 
-async function recordRefund(q: typeof query, event: SkoleAbcEvent, orderId: string | null): Promise<{ outcome: EventOutcome }> {
+async function recordRefund(q: typeof query, event: SkoleAbcEvent, orderId: string | null): Promise<RefundOutcome> {
   const grants = await findRefundedGrants(q, event, orderId);
   // Nobody loses access on a guess. The receipt keeps the event for manual follow-up.
-  if (!grants.length) return { outcome: "unmatched" };
+  if (!grants.length) return "unmatched";
   const open = grants.filter((grant) => grant.status === "pending" || grant.status === "claimed");
   for (const grant of open) {
     await q("update product_grants set status = $2 where id = $1", [
@@ -161,7 +121,7 @@ async function recordRefund(q: typeof query, event: SkoleAbcEvent, orderId: stri
       );
     }
   }
-  return { outcome: open.length ? "revoked" : "already-revoked" };
+  return open.length ? "revoked" : "already-revoked";
 }
 
 export async function claimGrant(userId: string, claimToken: string) {

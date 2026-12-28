@@ -180,10 +180,10 @@ test("P2 mail: the cap on strangers does not block confirmed accounts", async ()
 
 test("P2 mail: provider errors and logs are redacted", async () => {
   const logged: string[] = [];
-  const warn = console.warn;
-  console.warn = (...args: unknown[]) => void logged.push(args.join(" "));
+  const original = console.error;
+  console.error = (...args: unknown[]) => void logged.push(args.join(" "));
   try {
-    const api = provider(() => new Response(`bad ${link("ERRSECRET")} token=ERRTOKEN key xkeysib-p2-mock-key ${"x".repeat(900)}`, { status: 400 }));
+    const api = provider(() => new Response(`bad ${address("error")} ${link("ERRSECRET")} token=ERRTOKEN key xkeysib-p2-mock-key ${"x".repeat(900)}`, { status: 400 }));
     const res = await sendPasswordResetMail(address("error"), link("ERRSECRET"), { transport: "brevo", fetchImpl: api.fetchImpl });
     assert.equal(res.status, "failed");
     const everything = JSON.stringify(await rawRow(res.id)) + logged.join("\n") + JSON.stringify(res);
@@ -192,7 +192,32 @@ test("P2 mail: provider errors and logs are redacted", async () => {
     assert.equal(logged[0].includes("@example.test"), false, "no addresses in logs");
     assert.ok((res.error?.length ?? 0) <= 300);
   } finally {
-    console.warn = warn;
+    console.error = original;
   }
   assert.equal(redactSecrets('{"token":"abc123","n":1}').includes("abc123"), false);
+});
+
+test("P2 mail: the local transport never writes a link on a real production site", async () => {
+  const before = { NODE_ENV: process.env.NODE_ENV, EDUARS_ENV: process.env.EDUARS_ENV, BETTER_AUTH_URL: process.env.BETTER_AUTH_URL };
+  const set = (values: Record<string, string | undefined>) => {
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
+  try {
+    for (const [name, env, allowed] of [
+      ["public", { NODE_ENV: "production", BETTER_AUTH_URL: "https://eduars.com" }, false],
+      ["explicit", { EDUARS_ENV: "production", BETTER_AUTH_URL: "http://127.0.0.1:4688" }, false],
+      ["testbuild", { NODE_ENV: "production", BETTER_AUTH_URL: "http://127.0.0.1:4688" }, true],
+    ] as Array<[string, Record<string, string>, boolean]>) {
+      set(before);
+      set(env);
+      const res = await sendPasswordResetMail(address(`prod-${name}`), link("PRODSECRET"));
+      assert.equal(res.status, allowed ? "local_sink" : "failed", name);
+      assert.equal(readLocalSinkMail(res.id) !== null, allowed, name);
+    }
+  } finally {
+    set(before);
+  }
 });

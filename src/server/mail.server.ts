@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } f
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { query, withTx } from "./db.server";
-import { optionalEnv, requiredEnv } from "./env.server";
+import { isProductionMode, optionalEnv, requiredEnv } from "./env.server";
 import { mailTexts, renderSystemHtml } from "./mail-texts";
 import { redactSecrets } from "./redact";
 import { uid } from "../lib/classroom/id";
@@ -103,6 +103,11 @@ function safeError(err: unknown): string {
   return redactSecrets(raw, [optionalEnv("EDUARS_BREVO_API_KEY")]).slice(0, 300);
 }
 
+/** Mail errors also go to the server log, so they are seen when the database is the problem. No address, link or token. */
+export function logMailError(context: string, err: unknown) {
+  console.error(`[mail] ${context}: ${safeError(err)}`);
+}
+
 export function redactSensitiveMailBody(text: string, template: MailTemplateKind): string {
   if (!SENSITIVE_TEMPLATES.has(template)) return redactSecrets(text);
   return text.replace(/https?:\/\/\S+/g, "[REDACTED_AUTH_LINK]");
@@ -133,6 +138,20 @@ function decryptPayload(id: string, stored: string): MailPayload {
 }
 
 // --- Local sink: the full mail only exists as a private file, never in the database ---
+
+/**
+ * The file holds a working login link, so it must never exist on the real site. A production build on a
+ * loopback address is a test instance; a public address or EDUARS_ENV=production is not.
+ */
+export function isLocalSinkAllowed(): boolean {
+  if (!isProductionMode()) return true;
+  if (optionalEnv("EDUARS_ENV") === "production") return false;
+  try {
+    return ["127.0.0.1", "localhost", "[::1]"].includes(new URL(optionalEnv("BETTER_AUTH_URL")).hostname);
+  } catch {
+    return false;
+  }
+}
 
 function localSinkPath(id: string): string {
   return join(optionalEnv("EDUARS_MAIL_OUTBOX", join(process.cwd(), ".data", "mail-outbox")), `${id}.txt`);
@@ -240,7 +259,7 @@ async function settle(
      where id = $1`,
     [id, status, extra.error ?? null, extra.messageId ?? null, extra.retryInSec ?? 0],
   );
-  if (extra.error) console.warn(`[mail] id=${id} template=${template} status=${status} error=${extra.error}`);
+  if (extra.error) logMailError(`id=${id} template=${template} status=${status}`, extra.error);
 }
 
 type ProviderOutcome =
@@ -344,11 +363,13 @@ async function deliver(id: string, options: Pick<MailSendOptions, "fetchImpl" | 
 /** Sends due retries and settles mails left behind by a crashed process. */
 export async function processDueMail(options: Pick<MailSendOptions, "fetchImpl" | "timeoutMs"> = {}): Promise<number> {
   // A crash in "sending" may have happened after the provider accepted the mail, so it is not resent.
-  await query(
+  const interrupted = await query<{ id: string; template: string }>(
     `update mail_outbox set status = 'unknown', last_error = 'interrupted-while-sending', payload_encrypted = null, updated_at = now()
-     where provider = 'brevo' and status = 'sending' and updated_at < now() - make_interval(secs => $1)`,
+     where provider = 'brevo' and status = 'sending' and updated_at < now() - make_interval(secs => $1)
+     returning id, template`,
     [STALE_SENDING_SEC],
   );
+  for (const row of interrupted.rows) logMailError(`id=${row.id} template=${row.template} status=unknown`, "interrupted-while-sending");
   const due = await query<{ id: string }>(
     `select id from mail_outbox
      where provider = 'brevo' and next_attempt_at <= now()
@@ -368,7 +389,7 @@ export function startMailRetryWorker() {
     if (running) return;
     running = true;
     processDueMail()
-      .catch((err) => console.warn(`[mail] retry worker: ${safeError(err)}`))
+      .catch((err) => logMailError("retry worker", err))
       .finally(() => {
         running = false;
       });
@@ -382,9 +403,11 @@ export async function sendSystemMail(options: MailSendOptions): Promise<MailSend
   const template: MailTemplateKind = options.template ?? "generic";
   const mail = await enqueue(options, to, template, resolveTransport(options.transport));
 
+  if (mail.status === "suppressed") logMailError(`id=${mail.id} template=${template} status=suppressed`, "mail limit reached");
   if (mail.status === "queued" && !mail.duplicate) {
     if (mail.provider === "local") {
       try {
+        if (!isLocalSinkAllowed()) throw new Error("local-transport-not-allowed-in-production");
         const path = localSinkPath(mail.id);
         mkdirSync(join(path, ".."), { recursive: true, mode: 0o700 });
         writeFileSync(path, `To: ${to}\nSubject: ${options.subject}\nTemplate: ${template}\n\n${options.text}\n`, { mode: 0o600 });
@@ -394,7 +417,7 @@ export async function sendSystemMail(options: MailSendOptions): Promise<MailSend
         await settle(mail.id, template, "failed", { error: safeError(err) });
       }
     } else if (options.background) {
-      void deliver(mail.id, options).catch((err) => console.warn(`[mail] id=${mail.id} ${safeError(err)}`));
+      void deliver(mail.id, options).catch((err) => logMailError(`id=${mail.id} template=${template}`, err));
       return { id: mail.id, provider: mail.provider, status: "queued", providerMessageId: null, error: null };
     } else {
       await deliver(mail.id, options);
