@@ -13,7 +13,7 @@ import {
 } from "./storage";
 import type { NormalPageDoc } from "./normalsider";
 
-export type GuestMaterialKind = "class" | "board" | "lesson" | "page" | "quiz";
+export type GuestMaterialKind = "class" | "board" | "lesson" | "page" | "quiz" | "tools";
 
 export type GuestMaterial = {
   kind: GuestMaterialKind;
@@ -47,6 +47,14 @@ export function guestPendingKey() {
   return PENDING_KEY;
 }
 
+export function guestToolSummary(state: ClassroomState): { hasTools: boolean; detail: string } {
+  const parts: string[] = [];
+  if (state.checklist?.length) parts.push(`${state.checklist.length} tjekliste`);
+  if (state.brainFavs?.length) parts.push(`${state.brainFavs.length} Brain Break-favoritter`);
+  if (state.videoSetup?.link || state.videoSetup?.title) parts.push("videoforløb");
+  return { hasTools: parts.length > 0, detail: parts.join(", ") };
+}
+
 export function fingerprintGuest(state: ClassroomState): string {
   const parts = [
     ...state.classes.map((item) => `c:${item.id}:${item.name}:${item.students.map((s) => s.id).join(",")}`),
@@ -54,6 +62,9 @@ export function fingerprintGuest(state: ClassroomState): string {
     ...state.lessons.map((item) => `l:${item.id}:${item.title}`),
     ...(state.normalPages?.docs ?? []).map((item) => `p:${item.id}:${item.title}`),
     ...guestQuizzes(state).map((item) => `q:${item.id}:${item.title}`),
+    ...(state.checklist ?? []).map((item) => `chk:${item.id}:${item.text}`),
+    ...(state.brainFavs ?? []).map((item) => `bf:${item}`),
+    ...(state.videoSetup?.link || state.videoSetup?.title ? [`vid:${state.videoSetup.title}:${state.videoSetup.link}`] : []),
   ];
   return parts.sort().join("|");
 }
@@ -127,6 +138,17 @@ export function inventoryGuestMaterials(account: ClassroomState, guest: Classroo
       detail: `${item.questions.length} spørgsmål`,
       conflict,
       accountName: conflict ? item.title : null,
+    });
+  }
+  const toolInfo = guestToolSummary(guest);
+  if (toolInfo.hasTools) {
+    materials.push({
+      kind: "tools",
+      id: "guest-tools",
+      name: "Værktøjsdata",
+      detail: toolInfo.detail,
+      conflict: false,
+      accountName: null,
     });
   }
   return materials;
@@ -474,23 +496,41 @@ export function applyGuestMigration(
     quizNames.add(title.trim().toLowerCase());
   }
 
+  const toolsResolution = resolutions.find((item) => item.kind === "tools" && item.id === "guest-tools");
+  const importTools = !toolsResolution || toolsResolution.action !== "skip";
+  const mergeChecklist = (existing: ClassroomState["checklist"], incoming: ClassroomState["checklist"]) => {
+    const seen = new Set(existing.map((item) => item.text.trim().toLowerCase()));
+    const merged = [...existing];
+    for (const item of incoming) {
+      const key = item.text.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push({ ...item, id: uid("chk") });
+    }
+    return merged;
+  };
+
   if (!account.classes.length && !account.lessons.length && !guestBoards(account).length && !(account.normalPages?.docs.length)) {
     next.theme = guest.theme;
     next.uiLang = guest.uiLang;
     next.mode = guest.mode;
     next.favorites = guest.favorites.length ? guest.favorites : next.favorites;
-    next.checklist = guest.checklist.length ? guest.checklist : next.checklist;
-    next.brainFavs = guest.brainFavs.length ? guest.brainFavs : next.brainFavs;
-    if (guest.videoSetup.link || guest.videoSetup.title) next.videoSetup = guest.videoSetup;
+    if (importTools) {
+      next.checklist = guest.checklist.length ? mergeChecklist(next.checklist, guest.checklist) : next.checklist;
+      next.brainFavs = [...new Set([...next.brainFavs, ...guest.brainFavs])];
+      if (guest.videoSetup.link || guest.videoSetup.title) next.videoSetup = guest.videoSetup;
+    }
     if (guest.writing.text) next.writing = guest.writing;
     if (Object.keys(guest.numio ?? {}).length) next.numio = guest.numio;
   } else {
     const fav = new Set([...next.favorites, ...guest.favorites]);
     next.favorites = [...fav];
-    if (!next.checklist.length && guest.checklist.length) next.checklist = guest.checklist;
-    if (!next.brainFavs.length && guest.brainFavs.length) next.brainFavs = guest.brainFavs;
-    if (!next.videoSetup.link && !next.videoSetup.title && (guest.videoSetup.link || guest.videoSetup.title)) {
-      next.videoSetup = guest.videoSetup;
+    if (importTools) {
+      if (guest.checklist.length) next.checklist = mergeChecklist(next.checklist, guest.checklist);
+      if (guest.brainFavs.length) next.brainFavs = [...new Set([...next.brainFavs, ...guest.brainFavs])];
+      if (!next.videoSetup.link && !next.videoSetup.title && (guest.videoSetup.link || guest.videoSetup.title)) {
+        next.videoSetup = guest.videoSetup;
+      }
     }
   }
 
@@ -546,7 +586,7 @@ export function captureGuestPending(guest: ClassroomState, userId: string | null
 
 export function guestStateHasMigratableWork(state: ClassroomState): boolean {
   const clean = stripInventedStarter(normalizeClassroomState(state, state.uiLang));
-  return guestHasWork(clean) || guestQuizzes(clean).length > 0;
+  return guestHasWork(clean) || guestQuizzes(clean).length > 0 || guestToolSummary(clean).hasTools;
 }
 
 export function emptyAccountLike(state: ClassroomState): boolean {

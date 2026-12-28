@@ -42,8 +42,9 @@ export function GuestMigrateDialog({
         ["lesson", t.lessons],
         ["page", t.pages],
         ["quiz", t.quizzes],
+        ["tools", lang === "en" ? "Tools" : lang === "de" ? "Werkzeuge" : "Værktøjer"],
       ] as const,
-    [t],
+    [t, lang],
   );
 
   function resolutions(mode: "all" | "selected"): GuestResolution[] {
