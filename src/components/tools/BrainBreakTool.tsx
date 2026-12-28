@@ -46,11 +46,6 @@ export function BrainBreakTool() {
     setState((s) => {
       const prev = s.brainFavs ?? [];
       const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      try {
-        localStorage.setItem("eduars.brain.fav", JSON.stringify(next));
-      } catch {
-        /* cache only */
-      }
       return { ...s, brainFavs: next };
     });
   }

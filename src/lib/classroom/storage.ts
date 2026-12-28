@@ -37,6 +37,8 @@ export type ClassroomState = {
   brainFavs: string[];
   checklist: ChecklistItem[];
   videoSetup: VideoSetup;
+  boardWidgetFavs?: BoardWidgetType[];
+  boardWidgetRecent?: BoardWidgetType[];
   quizReports: QuizReport[];
   typingResults: TypingResult[];
   wheelDrawn: Record<string, string[]>;
@@ -234,6 +236,8 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     brainFavs: [],
     checklist: [],
     videoSetup: { link: "", title: "", before: "", after: "", pauses: [] },
+    boardWidgetFavs: [],
+    boardWidgetRecent: [],
     quizReports: [],
     typingResults: [],
     wheelDrawn: {},
@@ -476,6 +480,8 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
       ...(parsed.videoSetup ?? {}),
       pauses: parsed.videoSetup?.pauses ?? [],
     },
+    boardWidgetFavs: Array.isArray(parsed.boardWidgetFavs) ? parsed.boardWidgetFavs : [],
+    boardWidgetRecent: Array.isArray(parsed.boardWidgetRecent) ? parsed.boardWidgetRecent : [],
     wallPending: parsed.wallPending ?? [],
     quizReports: parsed.quizReports ?? [],
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
@@ -525,10 +531,7 @@ export function loadState(): ClassroomState {
     const parsed = JSON.parse(raw) as ClassroomState;
     if (parsed.version !== 1) return emptyState();
     const next = normalizeClassroomState(parsed, parsed.uiLang);
-    if (!next.checklist.length) next.checklist = migrateChecklist();
-    if (!next.brainFavs.length) next.brainFavs = migrateBrainFavs();
-    if (!next.videoSetup.link && !next.videoSetup.title) next.videoSetup = { ...next.videoSetup, ...migrateVideo(), pauses: next.videoSetup.pauses.length ? next.videoSetup.pauses : migrateVideo().pauses };
-    return next;
+    return migrateLegacyLocalToolData(next).state;
   } catch {
     return emptyState();
   }
@@ -613,4 +616,99 @@ export function presentStudents(state: ClassroomState): Student[] {
   if (!cls) return [];
   const absent = new Set(state.absent[cls.id] ?? []);
   return cls.students.filter((s) => !absent.has(s.id));
+}
+
+const LEGACY_TOOL_MIGRATION_MARKER = "eduars.tool_data_migrated.v1";
+const LEGACY_TOOL_KEYS = [
+  "eduars.checklist",
+  "eduars.brain.fav",
+  "eduars.video",
+  "eduars.board.widgetFavs",
+  "eduars.board.widgetRecent",
+] as const;
+
+export type LegacyStorageLike = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+};
+
+export function migrateLegacyLocalToolData(
+  state: ClassroomState,
+  storage?: LegacyStorageLike | null,
+): { state: ClassroomState; migrated: boolean } {
+  const store = storage === undefined ? (typeof localStorage === "undefined" ? null : localStorage) : storage;
+  if (!store) return { state, migrated: false };
+  try {
+    if (store.getItem(LEGACY_TOOL_MIGRATION_MARKER) === "1") {
+      return { state, migrated: false };
+    }
+  } catch {
+    return { state, migrated: false };
+  }
+
+  const readJson = (key: string): unknown => {
+    try {
+      const raw = store.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  let migrated = false;
+  const next: ClassroomState = { ...state };
+
+  if (!next.checklist?.length) {
+    const raw = readJson("eduars.checklist");
+    if (Array.isArray(raw)) {
+      const items = raw.filter((item): item is ChecklistItem => Boolean(item && typeof (item as ChecklistItem).text === "string"));
+      if (items.length) { next.checklist = items; migrated = true; }
+    }
+  }
+  if (!next.brainFavs?.length) {
+    const raw = readJson("eduars.brain.fav");
+    if (Array.isArray(raw)) {
+      const favs = raw.filter((id): id is string => typeof id === "string");
+      if (favs.length) { next.brainFavs = favs; migrated = true; }
+    }
+  }
+  if (!next.videoSetup?.link && !next.videoSetup?.title && !(next.videoSetup?.pauses?.length)) {
+    const raw = readJson("eduars.video");
+    if (raw && typeof raw === "object") {
+      const v = raw as Partial<VideoSetup>;
+      if (v.link || v.title || v.before || v.after || (v.pauses && v.pauses.length)) {
+        next.videoSetup = {
+          link: v.link ?? "",
+          title: v.title ?? "",
+          before: v.before ?? "",
+          after: v.after ?? "",
+          pauses: Array.isArray(v.pauses) ? v.pauses : [],
+        };
+        migrated = true;
+      }
+    }
+  }
+  if (!(next.boardWidgetFavs?.length)) {
+    const raw = readJson("eduars.board.widgetFavs");
+    if (Array.isArray(raw)) {
+      const favs = raw.filter((item): item is BoardWidgetType => typeof item === "string");
+      if (favs.length) { next.boardWidgetFavs = favs; migrated = true; }
+    }
+  }
+  if (!(next.boardWidgetRecent?.length)) {
+    const raw = readJson("eduars.board.widgetRecent");
+    if (Array.isArray(raw)) {
+      const recent = raw.filter((item): item is BoardWidgetType => typeof item === "string").slice(0, 8);
+      if (recent.length) { next.boardWidgetRecent = recent; migrated = true; }
+    }
+  }
+
+  try {
+    for (const key of LEGACY_TOOL_KEYS) store.removeItem(key);
+    store.setItem(LEGACY_TOOL_MIGRATION_MARKER, "1");
+  } catch {
+    /* private mode */
+  }
+  return { state: next, migrated };
 }

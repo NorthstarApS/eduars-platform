@@ -78,11 +78,7 @@ export function VideoTool() {
 
   function persist(next = { link, title, before, after, pauses }) {
     setState((s) => ({ ...s, videoSetup: next }));
-    try {
-      localStorage.setItem("eduars.video", JSON.stringify(next));
-    } catch {
-      /* cache only */
-    }
+
   }
 
   function onTime(sec: number) {
@@ -315,7 +311,7 @@ export function VideoTool() {
               setHalt(null);
               persist({ link: "", title: "", before: "", after: "", pauses: [] });
               try {
-                localStorage.removeItem("eduars.video");
+
               } catch {
                 /* cache only */
               }
