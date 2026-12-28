@@ -4,7 +4,6 @@ import { localizePassages, vehicleLabel } from "../../lib/classroom/content-i18n
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 export function TypingRaceTool() {
   const { t, present, state, setState } = useClassroom();
@@ -50,7 +49,7 @@ export function TypingRaceTool() {
   }
 
   return (
-    <ToolSplit className={`edu-main ${tab === "race" ? "edu-live-play" : ""}`} keep={tab === "race"}>
+    <div className={`edu-main ${tab === "race" ? "edu-live-play" : "edu-split"}`}>
       <aside className="edu-panel keep">
         <h2>{t.typing.pick}</h2>
         <label className="edu-field">
@@ -146,20 +145,13 @@ export function TypingRaceTool() {
         </div>
         {tab !== "results" ? (
           <div className="edu-stage edu-typing-sky">
-            <div className="edu-track" aria-label={t.typing.track}>
-              <span className="edu-track-start">{t.typing.startLine}</span>
-              <span className="edu-track-finish">{t.typing.finish}</span>
-              <span className="edu-track-lane" />
+            <div className="edu-track">
               <img
-                className="edu-vehicle edu-racer"
-                src="/illustrations/eduars-racer.svg"
+                className="edu-vehicle"
+                src={VEHICLES[vehicle].src}
                 alt=""
                 style={{ left: `calc(${pct * 82}% + 8px)` }}
               />
-              <div className="edu-track-progress" aria-label={t.typing.progress}>
-                <span style={{ width: `${Math.round(pct * 100)}%` }} />
-                <strong>{Math.round(pct * 100)}%</strong>
-              </div>
               {tab === "race"
                 ? (live?.students ?? []).map((s, i) => {
                     const ev = [...(live?.events ?? [])].reverse().find((e) => e.type === "progress" && e.body.studentId === s.id);
@@ -233,6 +225,6 @@ export function TypingRaceTool() {
           </ul>
         )}
       </section>
-    </ToolSplit>
+    </div>
   );
 }

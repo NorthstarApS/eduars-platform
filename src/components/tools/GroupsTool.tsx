@@ -2,30 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { compositionPairs, formGroups, swapStudents, type GroupRule } from "../../lib/classroom/groups";
 
 function moveStudent(groups: string[][], studentId: string, toIndex: number) {
-  if (toIndex < 0 || toIndex >= groups.length) return groups;
   const from = groups.findIndex((group) => group.includes(studentId));
-  if (from === toIndex) return groups;
+  if (from < 0 || toIndex < 0 || toIndex >= groups.length || from === toIndex) return groups;
   const next = groups.map((group) => group.filter((id) => id !== studentId));
-  if (next[toIndex].includes(studentId)) return groups;
   next[toIndex] = [...next[toIndex], studentId];
   return next;
 }
-
-function uniqueGroups(groups: string[][]) {
-  const seen = new Set<string>();
-  return groups.map((group) =>
-    group.filter((id) => {
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    }),
-  );
-}
 import { uid } from "../../lib/classroom/id";
 import { emptyGroupSettings, type GroupClassSettings } from "../../lib/classroom/storage";
-import { stationPlanFromGroups } from "../../lib/classroom/stations";
 import { useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 export function GroupsTool({ presentation = false }: { presentation?: boolean }) {
   const { t, present, cls, state, setState } = useClassroom();
@@ -35,11 +20,8 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
   const [saveName, setSaveName] = useState("");
   const ids = present.map((s) => s.id);
   const rules = cls ? state.groupRules?.[cls.id] ?? [] : [];
-  const groups = uniqueGroups(cls ? state.groups[cls.id] ?? [] : []);
+  const groups = cls ? state.groups[cls.id] ?? [] : [];
   const locks = settings.locks ?? {};
-  const placed = new Set(groups.flat());
-  const unplaced = present.filter((s) => !placed.has(s.id));
-  const groupTitle = (index: number) => settings.names?.[index]?.trim() || `${t.groups.group} ${index + 1}`;
 
   function patchSettings(next: Partial<GroupClassSettings>) {
     if (!cls) return;
@@ -72,10 +54,6 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
             history: previous.length ? [previous, ...current.history].slice(0, 20) : current.history,
             previousPairs: Array.from(new Set([...(current.previousPairs ?? []), ...pairs])).slice(-400),
           },
-        },
-        stationPlans: {
-          ...(s.stationPlans ?? {}),
-          [cls.id]: stationPlanFromGroups(cls, next, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []),
         },
       };
     });
@@ -128,16 +106,11 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
           {cls.name} · {groups.length} {t.groups.groups.toLowerCase()}
         </h1>
         {groups.length === 0 ? <p>{t.groups.emptyHint}</p> : null}
-        {unplaced.length ? (
-          <p className="edu-muted">
-            {t.groups.unplaced}: {unplaced.map((s) => s.name).join(", ")}
-          </p>
-        ) : null}
         <div className="edu-groups">
           {groups.map((g, i) => (
             <div key={i} className="edu-group" style={{ background: colors[i % colors.length] }}>
               <strong>
-                {groupTitle(i)}
+                {t.groups.group} {i + 1}
               </strong>
               {g.map((id) => (
                 <span key={id} className="edu-chip">
@@ -154,8 +127,8 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
   const absent = new Set(state.absent[cls.id] ?? []);
 
   return (
-    <ToolSplit className="edu-main edu-groups-page">
-      <aside className="edu-panel">
+    <div className="edu-main edu-split edu-groups-page">
+      <aside className="edu-panel keep">
         <h2>{t.groups.split}</h2>
         <div className="edu-row">
           <button className="edu-pill" aria-pressed={settings.mode === "size"} type="button" onClick={() => patchSettings({ mode: "size" })}>
@@ -211,10 +184,6 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
                   ...s,
                   groups: { ...s.groups, [cls.id]: prev },
                   groupSettings: { ...(s.groupSettings ?? {}), [cls.id]: { ...current, history: current.history.slice(1) } },
-                  stationPlans: {
-                    ...(s.stationPlans ?? {}),
-                    [cls.id]: stationPlanFromGroups(cls, prev, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []),
-                  },
                 };
               });
             }}
@@ -267,25 +236,11 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
           type="button"
           onClick={() => {
             if (!groups.length) return;
-            const savedId = uid("gs");
-            const savedName = saveName.trim() || `${t.groups.saved} ${settings.saved.length + 1}`;
-            setState((s) => {
-              const current = { ...emptyGroupSettings(), ...(s.groupSettings?.[cls.id] ?? {}) };
-              return {
-                ...s,
-                groups: { ...s.groups, [cls.id]: groups },
-                groupSettings: {
-                  ...(s.groupSettings ?? {}),
-                  [cls.id]: {
-                    ...current,
-                    saved: [{ id: savedId, name: savedName, createdAt: Date.now(), groups }, ...current.saved].slice(0, 20),
-                  },
-                },
-                stationPlans: {
-                  ...(s.stationPlans ?? {}),
-                  [cls.id]: stationPlanFromGroups(cls, groups, "saved", savedId, s.stationPlans?.[cls.id]?.stationNames ?? []),
-                },
-              };
+            patchSettings({
+              saved: [
+                { id: uid("gs"), name: saveName.trim() || `${t.groups.saved} ${settings.saved.length + 1}`, createdAt: Date.now(), groups },
+                ...settings.saved,
+              ].slice(0, 20),
             });
             setSaveName("");
           }}
@@ -323,30 +278,6 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
           </a>
         </div>
         <p className="edu-muted">{t.groups.moveHint || t.groups.lockHint}</p>
-        {unplaced.length ? (
-          <div className="edu-unplaced">
-            <strong>{t.groups.unplaced}</strong>
-            <p className="edu-muted">{t.groups.unplacedHint}</p>
-            <div className="edu-row">
-              {unplaced.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="edu-chip"
-                  draggable
-                  data-selected={pick.includes(s.id)}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData("text/plain", s.id);
-                    setPick([s.id]);
-                  }}
-                  onClick={() => setPick([s.id])}
-                >
-                  {s.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
         {groups.length === 0 ? (
           <div className="edu-empty-clay">
             <img src="/illustrations/groups.jpg" alt="" width={140} height={140} />
@@ -365,31 +296,20 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
                 event.preventDefault();
                 const id = event.dataTransfer.getData("text/plain");
                 if (!id) return;
-                persistGroups(uniqueGroups(moveStudent(groups, id, i)), groups);
+                persistGroups(moveStudent(groups, id, i), groups);
                 setPick([]);
               }}
               onClick={() => {
                 if (pick.length === 1 && !g.includes(pick[0])) {
-                  persistGroups(uniqueGroups(moveStudent(groups, pick[0], i)), groups);
+                  persistGroups(moveStudent(groups, pick[0], i), groups);
                   setPick([]);
                 }
               }}
             >
               <div className="edu-row">
-                <label className="edu-group-name">
-                  <span className="sr-only">{t.groups.rename}</span>
-                  <input
-                    value={settings.names?.[i] ?? ""}
-                    placeholder={groupTitle(i)}
-                    aria-label={t.groups.rename}
-                    onClick={(event) => event.stopPropagation()}
-                    onChange={(event) => {
-                      const names = Array.from({ length: groups.length }, (_, index) => settings.names?.[index] ?? "");
-                      names[i] = event.target.value;
-                      patchSettings({ names });
-                    }}
-                  />
-                </label>
+                <strong>
+                  {t.groups.group} {i + 1}
+                </strong>
                 <button
                   type="button"
                   className="edu-iconbtn"
@@ -439,7 +359,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
           ))}
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
 }
 

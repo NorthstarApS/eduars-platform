@@ -11,10 +11,7 @@ import {
   type TimerKind,
 } from "../../lib/classroom/timer";
 import { I18N_LANGS, messages } from "../../lib/classroom/i18n";
-import { fingerprintGroups, groupsForStations, namedTeams, planHasNames, stationPlanFromGroups } from "../../lib/classroom/stations";
-import type { StationPlan } from "../../lib/classroom/storage";
 import { setMode, useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 function defaultStationNames(timer: Record<string, string>) {
   return [timer.stationReading, timer.stationWriting, timer.stationMath, timer.stationPlay];
@@ -65,16 +62,9 @@ export function TimerStudio() {
   const tabs: TimerKind[] = ["countdown", "stations", "schedule", "stopwatch", "random", "interval"];
   return (
     <div className="edu-main edu-timer-page">
-      <div className="edu-tabs">
+      <div className="edu-tabs" role="tablist">
         {tabs.map((k) => (
-          <button
-            key={k}
-            className="edu-pill"
-            type="button"
-            aria-pressed={kind === k}
-            aria-label={t.timer[k]}
-            onClick={() => setKind(k)}
-          >
+          <button key={k} className="edu-pill" role="tab" aria-selected={kind === k} type="button" onClick={() => setKind(k)}>
             {t.timer[k]}
           </button>
         ))}
@@ -125,7 +115,7 @@ function Countdown({ speakLang }: { speakLang: string }) {
   }, [done, speakLang, t.timer.done, voice]);
 
   return (
-    <ToolSplit>
+    <div className="edu-split">
       <aside className="edu-panel">
         <label className="edu-field">
           {t.timer.minutes}
@@ -160,7 +150,7 @@ function Countdown({ speakLang }: { speakLang: string }) {
           {t.timer.speakShift}
         </label>
       </aside>
-      <section className="edu-stage edu-clay-stage edu-countdown-stage">
+      <section className="edu-stage edu-clay-stage">
         <img className="edu-timer-hero" src="/illustrations/timer.jpg" alt="" width={88} height={88} />
         {restored ? <p className="edu-muted">{t.timer.restored}</p> : null}
         <Clock
@@ -235,16 +225,13 @@ function Countdown({ speakLang }: { speakLang: string }) {
           </button>
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
 }
 
 function Stations({ names }: { names: string[] }) {
-  const { t, cls, state, setState, ready } = useClassroom();
-  const resolved = cls ? groupsForStations(state, cls.id) : { groups: [] as string[][], source: "groups" as const, savedId: null };
-  const classGroups = resolved.groups;
-  const savedPlan = cls ? state.stationPlans?.[cls.id] : undefined;
-  const groupKey = fingerprintGroups(classGroups);
+  const { t, cls, state } = useClassroom();
+  const classGroups = cls ? (state.groups[cls.id] ?? []) : [];
   const [count, setCount] = useState(4);
   const [stMin, setStMin] = useState(0);
   const [stSec, setStSec] = useState(10);
@@ -254,52 +241,14 @@ function Stations({ names }: { names: string[] }) {
   useEffect(() => {
     setStationNames((cur) => (isDefaultStationNames(cur) ? defaultStationNames(t.timer) : cur));
   }, [t.timer.stationReading, t.timer.stationWriting, t.timer.stationMath, t.timer.stationPlay]);
-  const [teams, setTeams] = useState(() => Array.from({ length: 4 }, () => [] as string[]));
-  const [teamDrafts, setTeamDrafts] = useState(() => Array.from({ length: 4 }, () => ""));
-  const applying = useRef(false);
-
-  function applyTeams(nextCount: number, nextTeams: string[][], nextStationNames?: string[]) {
-    applying.current = true;
-    setCount(nextCount);
-    setTeams(nextTeams);
-    setTeamDrafts(nextTeams.map((team) => team.join(", ")));
-    if (nextStationNames?.length) setStationNames(nextStationNames);
-    queueMicrotask(() => {
-      applying.current = false;
-    });
-  }
-
-  function persistPlan(plan: StationPlan) {
-    if (!cls) return;
-    setState((s) => {
-      const prev = s.stationPlans?.[cls.id];
-      if (prev && JSON.stringify(prev) === JSON.stringify(plan)) return s;
-      return { ...s, stationPlans: { ...(s.stationPlans ?? {}), [cls.id]: plan } };
-    });
-  }
-
-  function applySavedGroups() {
-    if (!cls || !classGroups.length) return;
-    const plan = stationPlanFromGroups(cls, classGroups, resolved.source, resolved.savedId, stationNames);
-    applyTeams(plan.count, plan.teamNames, plan.stationNames.length ? plan.stationNames : undefined);
-    persistPlan(plan);
-  }
-
-  useEffect(() => {
-    if (!ready || !cls) return;
-    const plan = savedPlan;
-    const groupsChanged = Boolean(classGroups.length) && plan?.fingerprint !== groupKey;
-    if (planHasNames(plan) && !groupsChanged) {
-      const restoredNames = plan!.teamIds.some((team) => team.length)
-        ? namedTeams(cls, plan!.teamIds)
-        : plan!.teamNames;
-      applyTeams(plan!.count, restoredNames, plan!.stationNames.length ? plan!.stationNames : undefined);
-      return;
-    }
-    if (classGroups.length) {
-      applySavedGroups();
-    }
-  }, [ready, cls?.id, groupKey, savedPlan?.fingerprint, savedPlan?.source]);
+  const [teams, setTeams] = useState(() =>
+    names.length ? chunk(names, Math.max(1, Math.ceil(names.length / 4))) : Array.from({ length: 4 }, () => [] as string[]),
+  );
+  const [teamDrafts, setTeamDrafts] = useState(() =>
+    (names.length ? chunk(names, Math.max(1, Math.ceil(names.length / 4))) : Array.from({ length: 4 }, () => [] as string[])).map((team) =>
+      team.join(", "),
+    ),
+  );
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [pausedMs, setPausedMs] = useState(0);
   const [pauseMark, setPauseMark] = useState<number | null>(null);
@@ -327,7 +276,7 @@ function Stations({ names }: { names: string[] }) {
   }, [snap.inTransition, t.timer.shift, voice]);
 
   return (
-    <ToolSplit className="edu-timer-studio">
+    <div className="edu-split edu-timer-studio">
       <aside className="edu-panel">
         <h2>{t.timer.stations}</h2>
         <label className="edu-field">
@@ -362,24 +311,7 @@ function Stations({ names }: { names: string[] }) {
             <input
               key={i}
               value={stationNames[i] ?? ""}
-              onChange={(e) => {
-                const value = e.target.value;
-                setStationNames((n) => {
-                  const next = n.map((x, j) => (j === i ? value : x)).concat(n.length <= i ? [value] : []);
-                  if (cls) {
-                    persistPlan({
-                      count,
-                      teamIds: savedPlan?.teamIds ?? classGroups,
-                      teamNames: teams,
-                      stationNames: next,
-                      source: savedPlan?.source ?? (classGroups.length ? resolved.source : "manual"),
-                      savedId: savedPlan?.savedId ?? resolved.savedId,
-                      fingerprint: savedPlan?.fingerprint ?? groupKey,
-                    });
-                  }
-                  return next;
-                });
-              }}
+              onChange={(e) => setStationNames((n) => n.map((x, j) => (j === i ? e.target.value : x)).concat(n.length <= i ? [e.target.value] : []))}
             />
           ))}
         </label>
@@ -402,21 +334,6 @@ function Stations({ names }: { names: string[] }) {
                     .split(",")
                     .map((part) => part.trim())
                     .filter(Boolean);
-                  if (cls && !applying.current) {
-                    persistPlan({
-                      count,
-                      teamIds: next.map((team) =>
-                        team
-                          .map((name) => cls.students.find((student) => student.name === name)?.id ?? "")
-                          .filter(Boolean),
-                      ),
-                      teamNames: next,
-                      stationNames,
-                      source: "manual",
-                      savedId: savedPlan?.savedId ?? resolved.savedId,
-                      fingerprint: groupKey,
-                    });
-                  }
                   return next;
                 });
               }}
@@ -429,7 +346,15 @@ function Stations({ names }: { names: string[] }) {
             className="edu-btn"
             type="button"
             onClick={() => {
-              applySavedGroups();
+              if (!cls) return;
+              const named = classGroups.map((group) =>
+                group.map((id) => cls.students.find((s) => s.id === id)?.name ?? "").filter(Boolean),
+              );
+              const nextCount = Math.min(8, Math.max(1, named.length));
+              const padded = Array.from({ length: nextCount }, (_, i) => named[i] ?? []);
+              setCount(nextCount);
+              setTeams(padded);
+              setTeamDrafts(padded.map((team) => team.join(", ")));
             }}
           >
             {t.timer.useGroups}
@@ -453,14 +378,7 @@ function Stations({ names }: { names: string[] }) {
             totalMs={Math.max(1, snap.inTransition ? (trMin * 60 + trSec) * 1000 : (stMin * 60 + stSec) * 1000)}
           />
           <div className="edu-station-grid">
-            {snap.assignments.map((a, i) => {
-              const nextRound = snap.done ? snap.round : Math.min(snap.rounds, snap.round + 1);
-              const nextTeam = stationTeamAt(teams, count, nextRound, i);
-              const currentNames = (a.team || "")
-                .split(",")
-                .map((name) => name.trim())
-                .filter(Boolean);
-              return (
+            {snap.assignments.map((a, i) => (
               <article
                 key={a.station}
                 className="edu-station-card"
@@ -469,47 +387,21 @@ function Stations({ names }: { names: string[] }) {
               >
                 <span className="edu-station-index">{i + 1}</span>
                 <strong>{a.station}</strong>
-                <p className="edu-kicker">{t.timer.currentTeam}</p>
                 <p className="edu-station-team">
-                  {currentNames.length
-                    ? currentNames.map((name) => (
+                  {(a.team || "—")
+                    .split(",")
+                    .map((name) => name.trim())
+                    .filter(Boolean)
+                    .map((name) => (
                       <span key={name} className="edu-chip">
                         {name}
                       </span>
-                    ))
-                    : "—"}
-                </p>
-                <p className="edu-kicker">{snap.done ? t.timer.done : t.timer.nextTeam}</p>
-                <p className="edu-station-team edu-station-next">
-                  {snap.done
-                    ? "—"
-                    : nextTeam.length
-                      ? nextTeam.map((name) => (
-                        <span key={name} className="edu-chip">
-                          {name}
-                        </span>
-                      ))
-                      : "—"}
+                    ))}
                 </p>
               </article>
-              );
-            })}
+            ))}
           </div>
         </div>
-        {names.filter((name) => !teams.slice(0, count).flat().includes(name)).length ? (
-          <div className="edu-station-unplaced">
-            <p className="edu-kicker">{t.groups.unplaced}</p>
-            <p className="edu-station-team">
-              {names
-                .filter((name) => !teams.slice(0, count).flat().includes(name))
-                .map((name) => (
-                  <span key={name} className="edu-chip">
-                    {name}
-                  </span>
-                ))}
-            </p>
-          </div>
-        ) : null}
         <div className="edu-actions">
           <button
             className="edu-btn edu-btn-primary"
@@ -551,14 +443,8 @@ function Stations({ names }: { names: string[] }) {
           </button>
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
-}
-
-function stationTeamAt(teams: string[][], count: number, round: number, stationIndex: number) {
-  const n = Math.max(1, count);
-  if (!teams.length) return [] as string[];
-  return teams[(stationIndex - ((round - 1) % n) + n * 4) % teams.length] ?? [];
 }
 
 function chunk<T>(arr: T[], size: number): T[][] {
@@ -580,7 +466,7 @@ function Schedule() {
   const now = useNow(running);
   const snap = scheduleSnapshot(blocks, startedAt, pauseMark ?? now, pausedMs);
   return (
-    <ToolSplit className="edu-timer-studio">
+    <div className="edu-split edu-timer-studio">
       <aside className="edu-panel">
         {blocks.map((b, i) => (
           <div key={b.id} className="edu-field">
@@ -637,7 +523,7 @@ function Schedule() {
           </button>
         </div>
       </section>
-    </ToolSplit>
+    </div>
   );
 }
 

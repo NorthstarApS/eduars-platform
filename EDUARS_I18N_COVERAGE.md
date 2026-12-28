@@ -42,8 +42,10 @@ Tysk, svensk og norsk er **ikke** færdige oversættelser. `translationComplete(
 | Ugeplan | 13/13 | 13/13 | 13/13 |
 | Øvrige | 80/80 | 80/80 | 80/80 |
 
-Pakkedækningen for de, sv og nb er fuld. Sprogene kaldes ikke færdige, før en browsergennemgang på staging heller ikke finder danske brødtekster. Mangelbanneret bliver stående, så længe `translationComplete()` er falsk.
+Pakkedækningen for de, sv og nb er fuld. Sprogene kaldes ikke færdige, før en browsergennemgang heller ikke finder danske brødtekster. Mangelbanneret bliver stående, så længe `translationComplete()` er falsk.
 
-Skriveværkstedets standardopgave vises nu på det valgte sprog. Den gemte danske standardtekst ændres ikke.
+Skriveværkstedets standardopgave vises på det valgte sprog. Den gemte danske standardtekst ændres ikke.
+
+Denne måling gælder den isolerede kopi `/Users/torbenschmidt/Developer/eduars-platform-i18n`. Staging er ikke deployet herfra.
 
 Engelsk har stadig 107 målte fallbacks, især brain break, pladsplan, boghylde, video og navnehjul. Engelsk er uden for denne sprogrunde.

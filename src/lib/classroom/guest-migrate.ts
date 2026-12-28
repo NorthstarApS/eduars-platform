@@ -353,7 +353,6 @@ export function applyGuestMigration(
       groups: { ...account.groups },
       groupRules: { ...account.groupRules },
       groupSettings: { ...account.groupSettings },
-      stationPlans: { ...(account.stationPlans ?? {}) },
       absent: { ...account.absent },
       normalPages: {
         ...(account.normalPages ?? emptyNormalPages()),
@@ -409,13 +408,6 @@ export function applyGuestMigration(
     }
     if (guest.groups[cls.id]) {
       next.groups[remapped.record.id] = guest.groups[cls.id].map((group) => group.map((id) => studentMap.get(id) ?? id).filter((id) => remapped.record.students.some((s) => s.id === id)));
-    }
-    if (guest.stationPlans?.[cls.id]) {
-      const plan = guest.stationPlans[cls.id];
-      next.stationPlans[remapped.record.id] = {
-        ...plan,
-        teamIds: (plan.teamIds ?? []).map((team) => team.map((id) => studentMap.get(id) ?? id).filter((id) => remapped.record.students.some((s) => s.id === id))),
-      };
     }
     if (guest.groupRules[cls.id]) {
       next.groupRules[remapped.record.id] = guest.groupRules[cls.id]

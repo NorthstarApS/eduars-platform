@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { uid } from "../../lib/classroom/id";
 import { assignWithRules, evaluateSeating, normalizeSeating } from "../../lib/classroom/seating";
 import type { Desk } from "../../lib/classroom/storage";
 import { useClassroom } from "../classroom/state";
-import { ToolSplit } from "../classroom/ToolSplit";
 
 function shownSeatingMessage(message: string, seating: Record<string, string>) {
   if (message === "Reglen kræver, at de to elever sidder ved naboborde.") return seating.failTogether;
@@ -16,40 +15,12 @@ function shownSeatingMessage(message: string, seating: Record<string, string>) {
 export function SeatingTool() {
   const { t, cls, present, state, setState, ready } = useClassroom();
   const [assign, setAssign] = useState<string | null>(null);
-  const [selectedDesk, setSelectedDesk] = useState<string | null>(null);
   const [ruleA, setRuleA] = useState("");
   const [ruleB, setRuleB] = useState("");
   const [ruleKind, setRuleKind] = useState<"together" | "apart">("together");
   const [note, setNote] = useState<string | null>(null);
   const dragged = useRef(false);
   const seatingRef = useRef<ReturnType<typeof normalizeSeating> | null>(null);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!cls || !selectedDesk) return;
-      const current = normalizeSeating(state.seating[cls.id]);
-      const lockedIds = new Set(current.lockedDeskIds ?? []);
-      if (lockedIds.has(selectedDesk)) return;
-      const dx = event.key === "ArrowLeft" ? -16 : event.key === "ArrowRight" ? 16 : 0;
-      const dy = event.key === "ArrowUp" ? -16 : event.key === "ArrowDown" ? 16 : 0;
-      if (!dx && !dy) return;
-      event.preventDefault();
-      setState((s) => {
-        const seatingNow = normalizeSeating(s.seating[cls.id]);
-        return {
-          ...s,
-          seating: {
-            ...s.seating,
-            [cls.id]: {
-              ...seatingNow,
-              desks: seatingNow.desks.map((d) => (d.id === selectedDesk ? { ...d, x: Math.max(8, d.x + dx), y: Math.max(72, d.y + dy) } : d)),
-            },
-          },
-        };
-      });
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [cls, selectedDesk, setState, state.seating]);
   if (!ready) return <p className="edu-main">{t.live.loading}</p>;
   if (!cls) {
     return (
@@ -75,24 +46,6 @@ export function SeatingTool() {
     });
   }
 
-  function placeStudent(deskId: string, studentId: string) {
-    save({
-      desks: seating.desks.map((d) => {
-        if (d.studentId === studentId) return { ...d, studentId: null };
-        if (d.id === deskId) return { ...d, studentId };
-        return d;
-      }),
-    });
-    setAssign(null);
-  }
-
-  function nudgeDesk(dx: number, dy: number) {
-    if (!selectedDesk || locked.has(selectedDesk)) return;
-    save({
-      desks: seating.desks.map((d) => (d.id === selectedDesk ? { ...d, x: Math.max(8, d.x + dx), y: Math.max(72, d.y + dy) } : d)),
-    });
-  }
-
   function makeGrid() {
     const desks: Desk[] = [];
     for (let r = 0; r < seating.rows; r++) {
@@ -104,8 +57,8 @@ export function SeatingTool() {
   }
 
   return (
-    <ToolSplit className="edu-main edu-seating-page">
-      <aside className="edu-panel">
+    <div className="edu-main edu-split edu-seating-page">
+      <aside className="edu-panel keep">
         <label className="edu-field">
           {t.seating.cols}
           <input type="number" min={1} max={10} value={seating.cols} onChange={(e) => save({ cols: Number(e.target.value) })} />
@@ -190,33 +143,13 @@ export function SeatingTool() {
         {note ? <p role="status">{note}</p> : null}
         {!evaluateSeating(seating).ok ? <p role="status">{shownSeatingMessage((evaluateSeating(seating) as { message: string }).message, t.seating)}</p> : null}
         <h3>{t.seating.unassigned}</h3>
-        <p className="edu-muted">{t.seating.moveHint}</p>
         {present
           .filter((s) => !used.has(s.id))
           .map((s) => (
-            <button
-              key={s.id}
-              className="edu-chip"
-              type="button"
-              draggable
-              data-selected={assign === s.id}
-              onDragStart={(event) => {
-                event.dataTransfer.setData("text/plain", s.id);
-                setAssign(s.id);
-              }}
-              onClick={() => setAssign(s.id)}
-            >
+            <button key={s.id} className="edu-chip" type="button" data-selected={assign === s.id} onClick={() => setAssign(s.id)}>
               {s.name}
             </button>
           ))}
-        {selectedDesk ? (
-          <div className="edu-row">
-            <button className="edu-btn" type="button" onClick={() => nudgeDesk(-16, 0)}>{t.seating.moveLeft}</button>
-            <button className="edu-btn" type="button" onClick={() => nudgeDesk(16, 0)}>{t.seating.moveRight}</button>
-            <button className="edu-btn" type="button" onClick={() => nudgeDesk(0, -16)}>{t.seating.moveUp}</button>
-            <button className="edu-btn" type="button" onClick={() => nudgeDesk(0, 16)}>{t.seating.moveDown}</button>
-          </div>
-        ) : null}
         <button className="edu-btn" type="button" onClick={() => window.print()}>
           {t.print}
         </button>
@@ -230,9 +163,6 @@ export function SeatingTool() {
         </h1>
         <div className="edu-seating-board" aria-hidden="true">
           {t.tools.tavle.name}
-        </div>
-        <div className="edu-teacher-desk" aria-hidden="true">
-          {t.seating.teacherDesk}
         </div>
         {seating.desks.length === 0 ? (
           <div className="edu-empty-clay">
@@ -249,22 +179,8 @@ export function SeatingTool() {
             type="button"
             className="edu-desk"
             data-locked={locked.has(desk.id)}
-            data-selected={selectedDesk === desk.id}
-            data-occupied={desk.studentId ? "true" : "false"}
-            style={{
-              left: desk.x,
-              top: desk.y,
-              zIndex: selectedDesk === desk.id ? 40 : desk.studentId ? 20 : 1,
-            }}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (locked.has(desk.id)) return;
-              const studentId = event.dataTransfer.getData("text/plain");
-              if (studentId) placeStudent(desk.id, studentId);
-            }}
+            style={{ left: desk.x, top: desk.y }}
             onClick={() => {
-              setSelectedDesk(desk.id);
               if (locked.has(desk.id)) return;
               if (dragged.current) {
                 dragged.current = false;
@@ -274,7 +190,14 @@ export function SeatingTool() {
                 if (desk.studentId) save({ desks: seating.desks.map((d) => (d.id === desk.id ? { ...d, studentId: null } : d)) });
                 return;
               }
-              placeStudent(desk.id, assign);
+              save({
+                desks: seating.desks.map((d) => {
+                  if (d.studentId === assign) return { ...d, studentId: null };
+                  if (d.id === desk.id) return { ...d, studentId: assign };
+                  return d;
+                }),
+              });
+              setAssign(null);
             }}
             onDoubleClick={() => {
               const next = new Set(locked);
@@ -283,7 +206,6 @@ export function SeatingTool() {
               save({ lockedDeskIds: [...next] });
             }}
             onPointerDown={(e) => {
-              setSelectedDesk(desk.id);
               if (locked.has(desk.id)) return;
               dragged.current = false;
               const originX = e.clientX;
@@ -304,16 +226,8 @@ export function SeatingTool() {
               window.addEventListener("pointerup", up);
             }}
           >
-            <span
-              className="edu-desk-top"
-              draggable={Boolean(desk.studentId) && !locked.has(desk.id)}
-              onDragStart={(event) => {
-                if (!desk.studentId) return;
-                event.dataTransfer.setData("text/plain", desk.studentId);
-                setAssign(desk.studentId);
-              }}
-            >
-              {present.find((s) => s.id === desk.studentId)?.name ?? cls.students.find((s) => s.id === desk.studentId)?.name ?? "—"}
+            <span className="edu-desk-top">
+              {present.find((s) => s.id === desk.studentId)?.name ?? "—"}
               {locked.has(desk.id) ? ` · ${t.seating.locked}` : ""}
             </span>
             <span className="edu-desk-chair" aria-hidden="true">
@@ -330,17 +244,13 @@ export function SeatingTool() {
             onClick={() => {
               const last = [...seating.desks].reverse().find((d) => !locked.has(d.id));
               if (!last) return;
-              save({
-                desks: seating.desks
-                  .filter((d) => d.id !== last.id)
-                  .map((d) => d),
-              });
+              save({ desks: seating.desks.filter((d) => d.id !== last.id) });
             }}
           >
             {t.seating.removeDesk}
           </button>
         ) : null}
       </section>
-    </ToolSplit>
+    </div>
   );
 }

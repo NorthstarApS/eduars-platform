@@ -10,7 +10,6 @@ import { marksFor, progress } from "../src/lib/classroom/typing.ts";
 import { parseYouTubeId, pauseNear } from "../src/lib/classroom/video.ts";
 import { I18N_LANGS, i18nCoverage, messages } from "../src/lib/classroom/i18n.ts";
 import { emptyState, mergeGuestWorkspace, stripInventedStarter } from "../src/lib/classroom/storage.ts";
-import { fingerprintGroups, groupsForStations, stationPlanFromGroups } from "../src/lib/classroom/stations.ts";
 import {
   applyGuestMigration,
   defaultResolutions,
@@ -476,43 +475,6 @@ test("guest migration can import a selected subset and rename", () => {
     merged.classes.map((item) => item.name).sort(),
     ["Gæstehold", "Konto"],
   );
-});
-
-test("stations resolve saved groups instead of inventing class pairs", () => {
-  const state = emptyState("da");
-  const cls = {
-    id: "c1",
-    name: "KTOOLS",
-    students: [
-      { id: "a", name: "Alma Kontrol" },
-      { id: "b", name: "Bertil Kontrol" },
-      { id: "c", name: "Carla Kontrol" },
-      { id: "d", name: "Dina Kontrol" },
-      { id: "e", name: "Emil Kontrol" },
-      { id: "f", name: "Freja Kontrol" },
-    ],
-  };
-  state.classes = [cls];
-  state.groups[cls.id] = [["f", "d"], ["e", "c"], ["b"], ["a"]];
-  state.groupSettings[cls.id] = {
-    mode: "count",
-    size: 4,
-    count: 4,
-    locks: {},
-    avoidRepeats: false,
-    history: [],
-    previousPairs: [],
-    saved: [{ id: "gs1", name: "Hold KONTROL", createdAt: 1, groups: state.groups[cls.id] }],
-  };
-  const resolved = groupsForStations(state, cls.id);
-  assert.deepEqual(resolved.groups, [["f", "d"], ["e", "c"], ["b"], ["a"]]);
-  const plan = stationPlanFromGroups(cls, resolved.groups, "saved", "gs1");
-  assert.deepEqual(plan.teamNames, [["Freja Kontrol", "Dina Kontrol"], ["Emil Kontrol", "Carla Kontrol"], ["Bertil Kontrol"], ["Alma Kontrol"]]);
-  assert.equal(plan.fingerprint, fingerprintGroups(resolved.groups));
-  state.groups[cls.id] = [];
-  const fromSaved = groupsForStations(state, cls.id);
-  assert.equal(fromSaved.source, "saved");
-  assert.deepEqual(fromSaved.groups[0], ["f", "d"]);
 });
 
 test("guest references must stay inside the guest payload", () => {
