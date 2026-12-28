@@ -1,35 +1,60 @@
-/* Eduars design tokens — fase 1, 28. december 2026.
-   Farverne er ejerens udgangspunkt. Kontrast er tjekket mod WCAG AA for brødtekst. */
+/* Eduars Design System Tokens — Phase 2 (28. december 2026)
+   Skandinavisk "Ler-klassen" identitet: varm alabast, dyb blæk, Eduars violet, terracotta, salvie og okkerguld.
+   Alle tekst/baggrund-kombinationer opfylder WCAG 2.2 AA (>= 4.5:1 for brødtekst, >= 3:1 for store elementer). */
 
 :root {
-  --edu-purple: #6945d6;
+  /* Brand & semantic palette */
+  --edu-purple: #5e3dd1;
+  --edu-purple-hover: #4b2eb8;
   --edu-purple-deep: #392475;
-  --edu-gold: #ffca45;
-  --edu-ink: #242238;
-  --edu-lavender: #dcd4fa;
-  --edu-mint: #cdefe2;
-  --edu-sky: #d4e9fa;
-  --edu-peach: #ffdcd0;
-  --edu-cream: #fff1c7;
-  --edu-pink: #f4d9eb;
-  --edu-mist: #f6f7fc;
-  --edu-white: #ffffff;
+  --edu-purple-soft: #eee9fc;
+  --edu-gold: #e8aa20;
+  --edu-gold-soft: #fdf3d7;
+  --edu-terracotta: #d45d3a;
+  --edu-terracotta-soft: #fce8e1;
+  --edu-sage: #246c50;
+  --edu-sage-soft: #e2f3ec;
 
-  --edu-muted: #4a4660;
-  --edu-line: #d9d4ea;
+  /* Neutrals & surfaces */
+  --edu-ink: #221c35;
+  --edu-ink-soft: #3a3450;
+  --edu-muted: #524b6b;
+  --edu-canvas: #faf8f5;
+  --edu-surface: #ffffff;
+  --edu-surface-subtle: #f4f1eb;
+  --edu-surface-tint: #f6f4fb;
+  --edu-mist: #f7f5f2;
+  --edu-white: #ffffff;
+  --edu-line: #e2ddd4;
+  --edu-line-strong: #cdc6ba;
+
+  /* Tactile tool pastel stages (calibrated for >= 7:1 contrast with --edu-ink) */
+  --edu-lavender: #e9e4fb;
+  --edu-mint: #daf1e7;
+  --edu-sky: #dcecf9;
+  --edu-peach: #fce3da;
+  --edu-cream: #fbf0cf;
+  --edu-pink: #f7e1ef;
+
+  /* Status & focus */
   --edu-focus: #392475;
   --edu-danger: #9b1c3a;
   --edu-ok: #1f6b46;
 
-  --edu-font: "Plus Jakarta Sans", "Segoe UI", sans-serif;
-  --edu-fs-xs: 0.82rem;
-  --edu-fs-sm: 0.95rem;
-  --edu-fs-md: 1.05rem;
-  --edu-fs-lg: 1.35rem;
-  --edu-fs-xl: 1.85rem;
-  --edu-fs-2xl: clamp(2.1rem, 3.4vw, 3.1rem);
+  /* Typography */
+  --edu-font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --edu-fs-2xs: 0.75rem;
+  --edu-fs-xs: 0.84rem;
+  --edu-fs-sm: 0.94rem;
+  --edu-fs-md: 1.02rem;
+  --edu-fs-lg: 1.25rem;
+  --edu-fs-xl: 1.65rem;
+  --edu-fs-2xl: clamp(1.95rem, 3vw, 2.75rem);
   --edu-fs-display: clamp(3.2rem, 8vw, 6.4rem);
+  --edu-lh-tight: 1.15;
+  --edu-lh-base: 1.5;
 
+  /* Spacing scale */
   --edu-space-1: 4px;
   --edu-space-2: 8px;
   --edu-space-3: 12px;
@@ -39,57 +64,85 @@
   --edu-space-7: 48px;
   --edu-space-8: 64px;
 
+  /* Radii */
+  --edu-radius-xs: 8px;
   --edu-radius-sm: 12px;
-  --edu-radius-md: 18px;
-  --edu-radius-lg: 24px;
-  --edu-radius-xl: 32px;
+  --edu-radius-md: 16px;
+  --edu-radius-lg: 22px;
+  --edu-radius-xl: 28px;
   --edu-radius-pill: 999px;
 
-  --edu-shadow-sm: 0 8px 20px rgba(36, 34, 56, 0.08);
-  --edu-shadow-md: 0 16px 36px rgba(57, 36, 117, 0.1);
-  --edu-shadow-lg: 0 24px 48px rgba(36, 34, 56, 0.14);
+  /* Elevation */
+  --edu-shadow-xs: 0 1px 2px rgba(34, 28, 53, 0.05);
+  --edu-shadow-sm: 0 4px 12px rgba(34, 28, 53, 0.06), 0 1px 2px rgba(34, 28, 53, 0.04);
+  --edu-shadow-md: 0 10px 26px rgba(34, 28, 53, 0.08), 0 2px 6px rgba(34, 28, 53, 0.04);
+  --edu-shadow-lg: 0 18px 40px rgba(34, 28, 53, 0.11), 0 4px 10px rgba(34, 28, 53, 0.05);
 
+  /* Motion */
+  --edu-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --edu-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --edu-dur-fast: 140ms;
+  --edu-dur-med: 220ms;
+
+  /* Layout & touch */
   --edu-touch: 44px;
   --edu-touch-lg: 52px;
-  --edu-header: 84px;
+  --edu-header: 76px;
   --edu-focus-ring: 3px;
+  --edu-container-max: 1440px;
 
+  /* Theme aliases */
   --edu-accent: var(--edu-purple);
   --edu-accent-2: var(--edu-gold);
-  --edu-bg: var(--edu-mist);
-  --edu-card: var(--edu-white);
+  --edu-bg: var(--edu-canvas);
+  --edu-card: var(--edu-surface);
   --edu-radius: var(--edu-radius-lg);
-  --edu-shadow: var(--edu-shadow-md);
+  --edu-shadow: var(--edu-shadow-sm);
 }
 
 [data-theme="playful"] {
-  --edu-bg:
-    radial-gradient(1100px 480px at 8% -8%, #ffdcd0 0%, transparent 52%),
-    radial-gradient(900px 420px at 100% 0%, #dcd4fa 0%, transparent 48%),
-    #f6f7fc;
+  --edu-bg: #fbf8f3;
   --edu-card: #ffffff;
-  --edu-radius: 28px;
-  --edu-title: 2.55rem;
-  --edu-illu: 168px;
+  --edu-radius: 26px;
+  --edu-title: 2.35rem;
+  --edu-illu: 148px;
 }
+
 [data-theme="studio"] {
-  --edu-bg: linear-gradient(180deg, #f6f7fc 0%, #eef0f8 100%);
+  --edu-bg: #faf8f5;
   --edu-card: #ffffff;
-  --edu-radius: 22px;
-  --edu-title: 2.2rem;
-  --edu-illu: 156px;
+  --edu-radius: 20px;
+  --edu-title: 2.1rem;
+  --edu-illu: 136px;
 }
+
 [data-theme="focus"] {
-  --edu-bg: #f6f7fc;
+  --edu-bg: #f3f5f8;
   --edu-card: #ffffff;
   --edu-radius: 14px;
   --edu-title: 1.85rem;
   --edu-illu: 112px;
-  --edu-ink: #242238;
-  --edu-muted: #3d3a52;
+  --edu-ink: #191626;
+  --edu-muted: #3c3752;
+  --edu-line: #cfd5df;
 }
 
 .edu-app :focus-visible {
   outline: var(--edu-focus-ring) solid var(--edu-focus);
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --edu-dur-fast: 0ms;
+    --edu-dur-med: 0ms;
+  }
+  .edu-app *,
+  .edu-app *::before,
+  .edu-app *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
