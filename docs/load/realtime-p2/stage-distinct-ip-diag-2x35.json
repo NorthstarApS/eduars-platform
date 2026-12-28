@@ -1,0 +1,215 @@
+{
+  "label": "distinct-ip-diag",
+  "ipMode": "distinct-ip-per-class (X-Forwarded-For, trust proxy on test instance)",
+  "pacedRetryEnabled": false,
+  "classes": 2,
+  "studentsPerClass": 35,
+  "stageSeconds": 45,
+  "startedAt": "2026-12-28T23:20:54.749Z",
+  "setup": {
+    "roomsOpened": 2,
+    "openRoomsMs": 85,
+    "joinPhaseMs": 182,
+    "joinPhaseCapMs": 20000
+  },
+  "durationsMs": {
+    "openRooms": 85,
+    "simultaneousJoinBurst": 182,
+    "pacedJoinRetry": 0,
+    "steadyState": 47159,
+    "reconnect": 688,
+    "total": 49111
+  },
+  "studentsJoinedTotal": 70,
+  "simultaneousJoins": {
+    "requests": 70,
+    "status429": 0,
+    "errors": 0,
+    "errorRatePct": 0,
+    "rate429Pct": 0,
+    "p50": 124.7,
+    "p95": 170.2,
+    "p99": 176.4,
+    "byKind": {
+      "live.join": {
+        "requests": 70,
+        "status429": 0,
+        "errors": 0,
+        "errorRatePct": 0,
+        "rate429Pct": 0,
+        "p50": 124.7,
+        "p95": 170.2,
+        "p99": 176.4
+      }
+    },
+    "wallMs": 182,
+    "joined": 70,
+    "attempted": 70
+  },
+  "pacedJoinRetry": null,
+  "steadyState": {
+    "requests": 3677,
+    "status429": 0,
+    "errors": 0,
+    "errorRatePct": 0,
+    "rate429Pct": 0,
+    "p50": 2.3,
+    "p95": 6.2,
+    "p99": 35.7,
+    "byKind": {
+      "fn.pollLiveRoom(teacher)": {
+        "requests": 100,
+        "status429": 0,
+        "errors": 0,
+        "errorRatePct": 0,
+        "rate429Pct": 0,
+        "p50": 2.6,
+        "p95": 5.8,
+        "p99": 13
+      },
+      "fn.pollLiveRoom(student)": {
+        "requests": 3499,
+        "status429": 0,
+        "errors": 0,
+        "errorRatePct": 0,
+        "rate429Pct": 0,
+        "p50": 2.3,
+        "p95": 5.5,
+        "p99": 8
+      },
+      "fn.postLiveEvent": {
+        "requests": 70,
+        "status429": 0,
+        "errors": 0,
+        "errorRatePct": 0,
+        "rate429Pct": 0,
+        "p50": 17.7,
+        "p95": 103.9,
+        "p99": 255.3
+      },
+      "fn.patchLiveRoom(teacher)": {
+        "requests": 8,
+        "status429": 0,
+        "errors": 0,
+        "errorRatePct": 0,
+        "rate429Pct": 0,
+        "p50": 91.8,
+        "p95": 182.4,
+        "p99": 182.4
+      }
+    },
+    "requestsPerSec": 78
+  },
+  "system": {
+    "seconds": 47,
+    "appCpuPctOfOneCore": 12.8,
+    "pgCpuPctOfOneCore": 0,
+    "appRssMbMax": 186,
+    "pgRssMbBackends": 255,
+    "load1Start": 7.66,
+    "load1End": 4.66,
+    "memAvailMbMin": 21696,
+    "dbTransactions": 6744,
+    "dbTransactionsPerSec": 143.2,
+    "dbBlockAccesses": 141833,
+    "dbConnectionsMax": 12,
+    "dbConnectionsAllDbsEnd": 16
+  },
+  "deliveryTeacherToStudent": {
+    "observations": 210,
+    "bySeq": {
+      "1": {
+        "n": 70,
+        "p50": 546,
+        "p95": 875
+      },
+      "2": {
+        "n": 35,
+        "p50": 561,
+        "p95": 802
+      },
+      "3": {
+        "n": 70,
+        "p50": 10914,
+        "p95": 11637
+      },
+      "4": {
+        "n": 35,
+        "p50": 479,
+        "p95": 813
+      }
+    },
+    "byClass": {
+      "0": {
+        "n": 105,
+        "p50": 792,
+        "p95": 11635
+      },
+      "1": {
+        "n": 105,
+        "p50": 464,
+        "p95": 815
+      }
+    },
+    "p50": 572,
+    "p95": 11556,
+    "p99": 11638,
+    "max": 11718,
+    "teacherActions": 8
+  },
+  "events": {
+    "posted": 70,
+    "dbVoteEvents": 70,
+    "lost": 0,
+    "duplicates": 0
+  },
+  "isolation": {
+    "violations": 0,
+    "pollsChecked": 3599
+  },
+  "reconnect": {
+    "requests": 70,
+    "status429": 0,
+    "errors": 0,
+    "errorRatePct": 0,
+    "rate429Pct": 0,
+    "p50": 362.3,
+    "p95": 644.4,
+    "p99": 685.5,
+    "byKind": {
+      "live.join": {
+        "requests": 70,
+        "status429": 0,
+        "errors": 0,
+        "errorRatePct": 0,
+        "rate429Pct": 0,
+        "p50": 362.3,
+        "p95": 644.4,
+        "p99": 685.5
+      }
+    },
+    "attempted": 70,
+    "sameStudentId": 70,
+    "studentsBefore": 70,
+    "studentsAfter": 70,
+    "duplicatedStudents": 0
+  },
+  "perRoom": [
+    {
+      "code": "4H67QP",
+      "studentsInDb": 35,
+      "votesInDb": 35,
+      "lost": 0,
+      "duplicates": 0
+    },
+    {
+      "code": "YTPYCF",
+      "studentsInDb": 35,
+      "votesInDb": 35,
+      "lost": 0,
+      "duplicates": 0
+    }
+  ],
+  "safetyStop": null,
+  "wallMs": 49112
+}

@@ -1,0 +1,1453 @@
+[
+  {
+    "label": "distinct-ip",
+    "ipMode": "distinct-ip-per-class (X-Forwarded-For, trust proxy on test instance)",
+    "pacedRetryEnabled": false,
+    "classes": 1,
+    "studentsPerClass": 35,
+    "stageSeconds": 60,
+    "startedAt": "2026-12-28T23:12:55.870Z",
+    "setup": {
+      "roomsOpened": 1,
+      "openRoomsMs": 53,
+      "joinPhaseMs": 254,
+      "joinPhaseCapMs": 20000
+    },
+    "durationsMs": {
+      "openRooms": 53,
+      "simultaneousJoinBurst": 254,
+      "pacedJoinRetry": 0,
+      "steadyState": 61691,
+      "reconnect": 452,
+      "total": 63383
+    },
+    "studentsJoinedTotal": 35,
+    "simultaneousJoins": {
+      "requests": 35,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 155,
+      "p95": 241.6,
+      "p99": 245.2,
+      "byKind": {
+        "live.join": {
+          "requests": 35,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 155,
+          "p95": 241.6,
+          "p99": 245.2
+        }
+      },
+      "wallMs": 254,
+      "joined": 35,
+      "attempted": 35
+    },
+    "pacedJoinRetry": null,
+    "steadyState": {
+      "requests": 2437,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 3.3,
+      "p95": 5.3,
+      "p99": 18.3,
+      "byKind": {
+        "fn.pollLiveRoom(teacher)": {
+          "requests": 67,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 3.9,
+          "p95": 5.6,
+          "p99": 11.8
+        },
+        "fn.pollLiveRoom(student)": {
+          "requests": 2330,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 3.2,
+          "p95": 5,
+          "p99": 6.8
+        },
+        "fn.postLiveEvent": {
+          "requests": 35,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 20.3,
+          "p95": 66,
+          "p99": 85.5
+        },
+        "fn.patchLiveRoom(teacher)": {
+          "requests": 5,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 58.1,
+          "p95": 77.9,
+          "p99": 77.9
+        }
+      },
+      "requestsPerSec": 39.5
+    },
+    "system": {
+      "seconds": 62,
+      "appCpuPctOfOneCore": 9.6,
+      "pgCpuPctOfOneCore": 0,
+      "appRssMbMax": 118,
+      "pgRssMbBackends": 0,
+      "load1Start": 10.39,
+      "load1End": 12.91,
+      "memAvailMbMin": 21877,
+      "dbTransactions": 4143,
+      "dbTransactionsPerSec": 67.2,
+      "dbBlockAccesses": 84823,
+      "dbConnectionsMax": 12,
+      "dbConnectionsAllDbsEnd": 6
+    },
+    "deliveryTeacherToStudent": {
+      "observations": 175,
+      "p50": 510,
+      "p95": 828,
+      "p99": 855,
+      "max": 888,
+      "teacherActions": 5
+    },
+    "events": {
+      "posted": 35,
+      "dbVoteEvents": 35,
+      "lost": 0,
+      "duplicates": 0
+    },
+    "isolation": {
+      "violations": 0,
+      "pollsChecked": 2397
+    },
+    "reconnect": {
+      "requests": 35,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 267.6,
+      "p95": 433.3,
+      "p99": 448.6,
+      "byKind": {
+        "live.join": {
+          "requests": 35,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 267.6,
+          "p95": 433.3,
+          "p99": 448.6
+        }
+      },
+      "attempted": 35,
+      "sameStudentId": 35,
+      "studentsBefore": 35,
+      "studentsAfter": 35,
+      "duplicatedStudents": 0
+    },
+    "perRoom": [
+      {
+        "code": "L5FBAV",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      }
+    ],
+    "safetyStop": null,
+    "wallMs": 63383
+  },
+  {
+    "label": "distinct-ip",
+    "ipMode": "distinct-ip-per-class (X-Forwarded-For, trust proxy on test instance)",
+    "pacedRetryEnabled": false,
+    "classes": 2,
+    "studentsPerClass": 35,
+    "stageSeconds": 60,
+    "startedAt": "2026-12-28T23:14:04.316Z",
+    "setup": {
+      "roomsOpened": 2,
+      "openRoomsMs": 69,
+      "joinPhaseMs": 359,
+      "joinPhaseCapMs": 20000
+    },
+    "durationsMs": {
+      "openRooms": 69,
+      "simultaneousJoinBurst": 359,
+      "pacedJoinRetry": 0,
+      "steadyState": 61481,
+      "reconnect": 503,
+      "total": 63490
+    },
+    "studentsJoinedTotal": 70,
+    "simultaneousJoins": {
+      "requests": 70,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 230.1,
+      "p95": 340.8,
+      "p99": 348.5,
+      "byKind": {
+        "live.join": {
+          "requests": 70,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 230.1,
+          "p95": 340.8,
+          "p99": 348.5
+        }
+      },
+      "wallMs": 359,
+      "joined": 70,
+      "attempted": 70
+    },
+    "pacedJoinRetry": null,
+    "steadyState": {
+      "requests": 4878,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 2,
+      "p95": 4.4,
+      "p99": 16,
+      "byKind": {
+        "fn.pollLiveRoom(teacher)": {
+          "requests": 134,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 1.8,
+          "p95": 3.7,
+          "p99": 5
+        },
+        "fn.pollLiveRoom(student)": {
+          "requests": 4664,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 2,
+          "p95": 4.2,
+          "p99": 5.5
+        },
+        "fn.postLiveEvent": {
+          "requests": 70,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 16.2,
+          "p95": 49.2,
+          "p99": 74.8
+        },
+        "fn.patchLiveRoom(teacher)": {
+          "requests": 10,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 39.8,
+          "p95": 58.3,
+          "p99": 58.3
+        }
+      },
+      "requestsPerSec": 79.3
+    },
+    "system": {
+      "seconds": 61,
+      "appCpuPctOfOneCore": 11.5,
+      "pgCpuPctOfOneCore": 0,
+      "appRssMbMax": 119,
+      "pgRssMbBackends": 222,
+      "load1Start": 12.19,
+      "load1End": 7.17,
+      "memAvailMbMin": 22036,
+      "dbTransactions": 4523,
+      "dbTransactionsPerSec": 73.6,
+      "dbBlockAccesses": 120768,
+      "dbConnectionsMax": 12,
+      "dbConnectionsAllDbsEnd": 12
+    },
+    "deliveryTeacherToStudent": {
+      "observations": 315,
+      "p50": 751,
+      "p95": 11584,
+      "p99": 11627,
+      "max": 11642,
+      "teacherActions": 10
+    },
+    "events": {
+      "posted": 70,
+      "dbVoteEvents": 70,
+      "lost": 0,
+      "duplicates": 0
+    },
+    "isolation": {
+      "violations": 0,
+      "pollsChecked": 4798
+    },
+    "reconnect": {
+      "requests": 70,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 289.6,
+      "p95": 482.6,
+      "p99": 498.6,
+      "byKind": {
+        "live.join": {
+          "requests": 70,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 289.6,
+          "p95": 482.6,
+          "p99": 498.6
+        }
+      },
+      "attempted": 70,
+      "sameStudentId": 70,
+      "studentsBefore": 70,
+      "studentsAfter": 70,
+      "duplicatedStudents": 0
+    },
+    "perRoom": [
+      {
+        "code": "7MUHFD",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "33BJAX",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      }
+    ],
+    "safetyStop": null,
+    "wallMs": 63491
+  },
+  {
+    "label": "distinct-ip",
+    "ipMode": "distinct-ip-per-class (X-Forwarded-For, trust proxy on test instance)",
+    "pacedRetryEnabled": false,
+    "classes": 10,
+    "studentsPerClass": 35,
+    "stageSeconds": 60,
+    "startedAt": "2026-12-28T23:15:12.863Z",
+    "setup": {
+      "roomsOpened": 10,
+      "openRoomsMs": 90,
+      "joinPhaseMs": 827,
+      "joinPhaseCapMs": 20000
+    },
+    "durationsMs": {
+      "openRooms": 90,
+      "simultaneousJoinBurst": 827,
+      "pacedJoinRetry": 0,
+      "steadyState": 61623,
+      "reconnect": 1378,
+      "total": 66400
+    },
+    "studentsJoinedTotal": 350,
+    "simultaneousJoins": {
+      "requests": 350,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 557.6,
+      "p95": 788.8,
+      "p99": 811.5,
+      "byKind": {
+        "live.join": {
+          "requests": 350,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 557.6,
+          "p95": 788.8,
+          "p99": 811.5
+        }
+      },
+      "wallMs": 827,
+      "joined": 350,
+      "attempted": 350
+    },
+    "pacedJoinRetry": null,
+    "steadyState": {
+      "requests": 24359,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 3.1,
+      "p95": 14.2,
+      "p99": 24.7,
+      "byKind": {
+        "fn.pollLiveRoom(teacher)": {
+          "requests": 670,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 3.4,
+          "p95": 12.9,
+          "p99": 17.4
+        },
+        "fn.pollLiveRoom(student)": {
+          "requests": 23289,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 3,
+          "p95": 13.6,
+          "p99": 23
+        },
+        "fn.postLiveEvent": {
+          "requests": 350,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 9.7,
+          "p95": 28.6,
+          "p99": 49.2
+        },
+        "fn.patchLiveRoom(teacher)": {
+          "requests": 50,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 72.7,
+          "p95": 157.2,
+          "p99": 163.6
+        }
+      },
+      "requestsPerSec": 395.3
+    },
+    "system": {
+      "seconds": 62,
+      "appCpuPctOfOneCore": 37,
+      "pgCpuPctOfOneCore": 0,
+      "appRssMbMax": 127,
+      "pgRssMbBackends": 237,
+      "load1Start": 6.45,
+      "load1End": 12.51,
+      "memAvailMbMin": 20809,
+      "dbTransactions": 5997,
+      "dbTransactionsPerSec": 97.4,
+      "dbBlockAccesses": 381982,
+      "dbConnectionsMax": 12,
+      "dbConnectionsAllDbsEnd": 16
+    },
+    "deliveryTeacherToStudent": {
+      "observations": 1369,
+      "p50": 11030,
+      "p95": 11598,
+      "p99": 11685,
+      "max": 11736,
+      "teacherActions": 50
+    },
+    "events": {
+      "posted": 350,
+      "dbVoteEvents": 350,
+      "lost": 0,
+      "duplicates": 0
+    },
+    "isolation": {
+      "violations": 0,
+      "pollsChecked": 23959
+    },
+    "reconnect": {
+      "requests": 350,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 863.2,
+      "p95": 1308.2,
+      "p99": 1356.5,
+      "byKind": {
+        "live.join": {
+          "requests": 350,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 863.2,
+          "p95": 1308.2,
+          "p99": 1356.5
+        }
+      },
+      "attempted": 350,
+      "sameStudentId": 350,
+      "studentsBefore": 350,
+      "studentsAfter": 350,
+      "duplicatedStudents": 0
+    },
+    "perRoom": [
+      {
+        "code": "7P3NKF",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "A9JJ8N",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "Y8KMMN",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "LTTNJR",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "5XRYSA",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "T5XHAN",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "QWD396",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "BXFBXY",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "GS9YNL",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "VH7ZCJ",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      }
+    ],
+    "safetyStop": null,
+    "wallMs": 66401
+  },
+  {
+    "label": "distinct-ip",
+    "ipMode": "distinct-ip-per-class (X-Forwarded-For, trust proxy on test instance)",
+    "pacedRetryEnabled": false,
+    "classes": 25,
+    "studentsPerClass": 35,
+    "stageSeconds": 60,
+    "startedAt": "2026-12-28T23:16:24.311Z",
+    "setup": {
+      "roomsOpened": 25,
+      "openRoomsMs": 124,
+      "joinPhaseMs": 1780,
+      "joinPhaseCapMs": 20000
+    },
+    "durationsMs": {
+      "openRooms": 124,
+      "simultaneousJoinBurst": 1780,
+      "pacedJoinRetry": 0,
+      "steadyState": 61535,
+      "reconnect": 2533,
+      "total": 69141
+    },
+    "studentsJoinedTotal": 875,
+    "simultaneousJoins": {
+      "requests": 875,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 996.5,
+      "p95": 1683.2,
+      "p99": 1743.6,
+      "byKind": {
+        "live.join": {
+          "requests": 875,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 996.5,
+          "p95": 1683.2,
+          "p99": 1743.6
+        }
+      },
+      "wallMs": 1780,
+      "joined": 875,
+      "attempted": 875
+    },
+    "pacedJoinRetry": null,
+    "steadyState": {
+      "requests": 60922,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 5,
+      "p95": 31.5,
+      "p99": 98.3,
+      "byKind": {
+        "fn.pollLiveRoom(teacher)": {
+          "requests": 1675,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 4.3,
+          "p95": 42.6,
+          "p99": 69.4
+        },
+        "fn.pollLiveRoom(student)": {
+          "requests": 58247,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 4.9,
+          "p95": 27.8,
+          "p99": 53.3
+        },
+        "fn.postLiveEvent": {
+          "requests": 875,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 96.9,
+          "p95": 757.4,
+          "p99": 1006.9
+        },
+        "fn.patchLiveRoom(teacher)": {
+          "requests": 125,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 146.2,
+          "p95": 416.1,
+          "p99": 424.8
+        }
+      },
+      "requestsPerSec": 990
+    },
+    "system": {
+      "seconds": 61,
+      "appCpuPctOfOneCore": 63.7,
+      "pgCpuPctOfOneCore": 0,
+      "appRssMbMax": 185,
+      "pgRssMbBackends": 271,
+      "load1Start": 13.66,
+      "load1End": 12.06,
+      "memAvailMbMin": 21043,
+      "dbTransactions": 8053,
+      "dbTransactionsPerSec": 131,
+      "dbBlockAccesses": 698649,
+      "dbConnectionsMax": 12,
+      "dbConnectionsAllDbsEnd": 16
+    },
+    "deliveryTeacherToStudent": {
+      "observations": 3305,
+      "p50": 10287,
+      "p95": 11541,
+      "p99": 11666,
+      "max": 11735,
+      "teacherActions": 125
+    },
+    "events": {
+      "posted": 875,
+      "dbVoteEvents": 875,
+      "lost": 0,
+      "duplicates": 0
+    },
+    "isolation": {
+      "violations": 0,
+      "pollsChecked": 59922
+    },
+    "reconnect": {
+      "requests": 875,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 1492.3,
+      "p95": 2415.2,
+      "p99": 2484.1,
+      "byKind": {
+        "live.join": {
+          "requests": 875,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 1492.3,
+          "p95": 2415.2,
+          "p99": 2484.1
+        }
+      },
+      "attempted": 875,
+      "sameStudentId": 875,
+      "studentsBefore": 875,
+      "studentsAfter": 875,
+      "duplicatedStudents": 0
+    },
+    "perRoom": [
+      {
+        "code": "CR3XDN",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "4P2AWZ",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "QNTTK8",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "EVZRZB",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "YCCQ2N",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "7BEKZ9",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "5VWD9K",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "TMTTJ9",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "Q5D9WF",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "GV4RLN",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "JL346T",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "3SRRH5",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "DQFA3K",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "QE5FQW",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "LUEKPL",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "9UGQ3C",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "X7AU95",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "MA6295",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "8TT9T6",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "4WL25E",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "27B7LH",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "ZP4W8J",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "S2TAD3",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "DBBP8V",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "5TT7P9",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      }
+    ],
+    "safetyStop": null,
+    "wallMs": 69143
+  },
+  {
+    "label": "distinct-ip",
+    "ipMode": "distinct-ip-per-class (X-Forwarded-For, trust proxy on test instance)",
+    "pacedRetryEnabled": false,
+    "classes": 50,
+    "studentsPerClass": 35,
+    "stageSeconds": 60,
+    "startedAt": "2026-12-28T23:17:38.493Z",
+    "setup": {
+      "roomsOpened": 50,
+      "openRoomsMs": 130,
+      "joinPhaseMs": 2501,
+      "joinPhaseCapMs": 20000
+    },
+    "durationsMs": {
+      "openRooms": 130,
+      "simultaneousJoinBurst": 2501,
+      "pacedJoinRetry": 0,
+      "steadyState": 61469,
+      "reconnect": 988,
+      "total": 75873
+    },
+    "studentsJoinedTotal": 1750,
+    "simultaneousJoins": {
+      "requests": 1750,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 1573.8,
+      "p95": 2377.8,
+      "p99": 2442.1,
+      "byKind": {
+        "live.join": {
+          "requests": 1750,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 1573.8,
+          "p95": 2377.8,
+          "p99": 2442.1
+        }
+      },
+      "wallMs": 2501,
+      "joined": 1750,
+      "attempted": 1750
+    },
+    "pacedJoinRetry": null,
+    "steadyState": {
+      "requests": 99570,
+      "status429": 0,
+      "errors": 0,
+      "errorRatePct": 0,
+      "rate429Pct": 0,
+      "p50": 264.7,
+      "p95": 745.1,
+      "p99": 3158.3,
+      "byKind": {
+        "fn.pollLiveRoom(teacher)": {
+          "requests": 2288,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 241.4,
+          "p95": 756.4,
+          "p99": 1119.2
+        },
+        "fn.pollLiveRoom(student)": {
+          "requests": 95282,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 253.5,
+          "p95": 712.9,
+          "p99": 931.2
+        },
+        "fn.postLiveEvent": {
+          "requests": 1750,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 2550.6,
+          "p95": 13482.5,
+          "p99": 16170.1
+        },
+        "fn.patchLiveRoom(teacher)": {
+          "requests": 250,
+          "status429": 0,
+          "errors": 0,
+          "errorRatePct": 0,
+          "rate429Pct": 0,
+          "p50": 1174,
+          "p95": 13344.4,
+          "p99": 13885.2
+        }
+      },
+      "requestsPerSec": 1619.8
+    },
+    "system": {
+      "seconds": 61,
+      "appCpuPctOfOneCore": 100.8,
+      "pgCpuPctOfOneCore": 19.4,
+      "appRssMbMax": 301,
+      "pgRssMbBackends": 340,
+      "load1Start": 10.81,
+      "load1End": 13.37,
+      "memAvailMbMin": 21366,
+      "dbTransactions": 17145,
+      "dbTransactionsPerSec": 280.3,
+      "dbBlockAccesses": 1298117,
+      "dbConnectionsMax": 12,
+      "dbConnectionsAllDbsEnd": 16
+    },
+    "deliveryTeacherToStudent": {
+      "observations": 7030,
+      "p50": 1471,
+      "p95": 5781,
+      "p99": 7794,
+      "max": 8438,
+      "teacherActions": 250
+    },
+    "events": {
+      "posted": 1750,
+      "dbVoteEvents": 1750,
+      "lost": 0,
+      "duplicates": 0
+    },
+    "isolation": {
+      "violations": 0,
+      "pollsChecked": 97570
+    },
+    "reconnect": {
+      "requests": 1750,
+      "status429": 0,
+      "errors": 1581,
+      "errorRatePct": 90.34,
+      "rate429Pct": 0,
+      "p50": 321.8,
+      "p95": 586,
+      "p99": 833,
+      "byKind": {
+        "live.join": {
+          "requests": 1750,
+          "status429": 0,
+          "errors": 1581,
+          "errorRatePct": 90.34,
+          "rate429Pct": 0,
+          "p50": 321.8,
+          "p95": 586,
+          "p99": 833
+        }
+      },
+      "attempted": 1750,
+      "sameStudentId": 169,
+      "studentsBefore": 1750,
+      "studentsAfter": 1750,
+      "duplicatedStudents": 0
+    },
+    "perRoom": [
+      {
+        "code": "Q7HPMG",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "YQJHBD",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "TNBS6R",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "XL5BLT",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "3X8FJJ",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "SJLXNW",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "NPHB5D",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "PPVBL7",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "8KN6NL",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "9UXS94",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "2WV2LR",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "J9RZAH",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "66GSR6",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "JR32AL",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "7CGUBN",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "R2Y7QX",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "2W5Y59",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "5D2PYC",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "X9UY2X",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "DQZRHQ",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "BNPE7T",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "5MN28B",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "CD3NHV",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "SYAATS",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "JYKUD2",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "LPKNF4",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "XPGV57",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "VZW75W",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "VTKTC4",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "AR2WWK",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "C3VKES",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "QGB8Z3",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "EQVSCS",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "AZ88LD",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "7NLM2U",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "GN6R84",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "UQGFP3",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "6QR338",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "BHTABB",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "WXLYY4",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "6PNY7Y",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "CQRVXJ",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "W3ZD6M",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "HL3ZP6",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "MJYHJX",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "5UPAF9",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "HMDA5F",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "YSGFJT",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "YHJUP8",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      },
+      {
+        "code": "PKFYHG",
+        "studentsInDb": 35,
+        "votesInDb": 35,
+        "lost": 0,
+        "duplicates": 0
+      }
+    ],
+    "safetyStop": null,
+    "wallMs": 75882
+  }
+]
