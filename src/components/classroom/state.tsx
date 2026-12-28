@@ -80,6 +80,10 @@ type Ctx = {
 
 const ClassroomCtx = createContext<Ctx | null>(null);
 
+export function applyUrlLocale(state: ClassroomState, urlLang: UiLang): ClassroomState {
+  return state.uiLang === urlLang ? state : { ...state, uiLang: urlLang };
+}
+
 export function ClassroomProvider({
   children,
   initialLang,
@@ -169,8 +173,7 @@ export function ClassroomProvider({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const loaded = loadState();
-      if (!loaded.uiLang) loaded.uiLang = initialLang;
+      const loaded = applyUrlLocale(loadState(), initialLang);
       try {
         const session = await getPlatformSession();
         if (session.user) {
@@ -209,7 +212,7 @@ export function ClassroomProvider({
                 busy: false,
                 cancelled: false,
               });
-              setRaw(guest);
+              setRaw(applyUrlLocale(guest, initialLang));
               setSaveStatus("pending");
               setReady(true);
               return;
@@ -223,14 +226,14 @@ export function ClassroomProvider({
               };
               conflictHold.current = true;
               setWorkspaceConflict(refreshedConflict);
-              setRaw(existingConflict.localState);
+              setRaw(applyUrlLocale(existingConflict.localState, initialLang));
               saveState(existingConflict.localState);
               setClassroomOwner(session.user.id);
               setSaveStatus("conflict");
               setReady(true);
               return;
             }
-            const hydrated = remote.hasSnapshot ? parsed : parsed?.classes ? parsed : loaded;
+            const hydrated = applyUrlLocale(remote.hasSnapshot ? parsed : parsed?.classes ? parsed : loaded, initialLang);
             const next = stripInventedStarter(
               migrateBrowserExtras(
                 normalizeClassroomState({
@@ -258,7 +261,7 @@ export function ClassroomProvider({
       }
       if (!cancelled) {
         const owner = classroomOwner();
-        const guestSafe = stripInventedStarter(!owner || owner === "guest" ? loaded : emptyState(initialLang));
+        const guestSafe = applyUrlLocale(stripInventedStarter(!owner || owner === "guest" ? loaded : emptyState(initialLang)), initialLang);
         setRaw(guestSafe);
         setClassroomOwner("guest");
         setReady(true);
@@ -467,6 +470,9 @@ export function ClassroomProvider({
     setDiscardedLocalBackup(null);
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") document.documentElement.lang = state.uiLang;
+  }, [state.uiLang]);
   const t = messages(state.uiLang);
   const cls = activeClass(state);
   const present = presentStudents(state);
