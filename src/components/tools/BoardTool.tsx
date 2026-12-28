@@ -548,6 +548,15 @@ function BoardToolInner({
             <div className="edu-row edu-dnd-bar">
               <button
                 type="button"
+                className="edu-btn edu-btn-primary"
+                data-palette-toggle="1"
+                aria-expanded={paletteOpen}
+                onClick={() => setPaletteOpen((open) => !open)}
+              >
+                + {t.board.widgets}
+              </button>
+              <button
+                type="button"
                 className="edu-dnd-tool-btn"
                 disabled={!history.canUndo}
                 onClick={() => {
@@ -670,6 +679,17 @@ function BoardToolInner({
         </>
       ) : null}
 
+      {editing ? (
+        <div className="edu-board-dnd-strip">
+          <div className="edu-dnd-bar">
+            <button type="button" className="edu-btn edu-btn-primary" data-palette-toggle="1" aria-expanded={paletteOpen} onClick={() => setPaletteOpen((open) => !open)}>+ {t.board.widgets}</button>
+            <button type="button" className="edu-dnd-tool-btn" disabled={!history.canUndo} onClick={() => { if (history.undo()) announce(dnd.boardUndoApplied); }} aria-label={dnd.undo} title={dnd.undo + " (Ctrl+Z)"}><Undo2 size={15} aria-hidden="true" /><span>{dnd.undo}</span></button>
+            <button type="button" className="edu-dnd-tool-btn" disabled={!history.canRedo} onClick={() => { if (history.redo()) announce(dnd.boardRedoApplied); }} aria-label={dnd.redo} title={dnd.redo + " (Ctrl+Shift+Z)"}><Redo2 size={15} aria-hidden="true" /><span>{dnd.redo}</span></button>
+            <button type="button" className="edu-dnd-tool-btn" aria-pressed={snapEnabled} aria-label={dnd.snapToggle} onClick={() => setSnapEnabled((v) => !v)}><Magnet size={15} aria-hidden="true" /><span>{snapEnabled ? dnd.snapOn : dnd.snapOff}</span></button>
+          </div>
+          <span className="edu-muted" style={{ fontSize: "0.82rem" }}>{dnd.boardKeyboardHint}</span>
+        </div>
+      ) : null}
       <div className="edu-board-wrap">
         <div
           className="edu-board-stage"
@@ -1191,7 +1211,7 @@ function WidgetView({
       <WidgetInner widget={widget} t={t} present={present} onChange={readOnly ? () => undefined : onChange} readOnly={readOnly} />
       {selected && !readOnly ? (
         <>
-          <div className="edu-widget-chrome" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="edu-widget-chrome" style={widget.y < 44 ? { top: 6, right: 6, left: "auto" } : undefined} onPointerDown={(e) => e.stopPropagation()}>
             <DragHandle label={dnd.dragHandle} size={14} onPointerDown={startMove} />
             <button
               type="button"

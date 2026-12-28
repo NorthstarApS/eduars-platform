@@ -53,25 +53,30 @@ export function useUndoRedo<T>({
   resetKey?: string;
 }) {
   const [stacks, setStacks] = useState<{ past: T[]; future: T[] }>({ past: [], future: [] });
+  const stacksRef = useRef(stacks);
+  stacksRef.current = stacks;
   const currentRef = useRef(current);
   currentRef.current = current;
   const onApplyRef = useRef(onApply);
   onApplyRef.current = onApply;
 
   useEffect(() => {
-    setStacks({ past: [], future: [] });
+    const empty = { past: [] as T[], future: [] as T[] };
+    stacksRef.current = empty;
+    setStacks(empty);
   }, [resetKey]);
 
   const record = useCallback(
     (snapshotBeforeChange?: T) => {
       const snap = snapshotBeforeChange !== undefined ? snapshotBeforeChange : currentRef.current;
-      setStacks((prev) => {
-        const nextPast = [...prev.past, snap];
-        return {
-          past: nextPast.length > maxDepth ? nextPast.slice(nextPast.length - maxDepth) : nextPast,
-          future: [],
-        };
-      });
+      const prev = stacksRef.current;
+      const nextPast = [...prev.past, snap];
+      const next = {
+        past: nextPast.length > maxDepth ? nextPast.slice(nextPast.length - maxDepth) : nextPast,
+        future: [] as T[],
+      };
+      stacksRef.current = next;
+      setStacks(next);
     },
     [maxDepth],
   );
@@ -85,43 +90,37 @@ export function useUndoRedo<T>({
   );
 
   const undo = useCallback((): boolean => {
-    let applied: T | null = null;
-    setStacks((prev) => {
-      if (prev.past.length === 0) return prev;
-      const previous = prev.past[prev.past.length - 1];
-      applied = previous;
-      return {
-        past: prev.past.slice(0, -1),
-        future: [currentRef.current, ...prev.future].slice(0, maxDepth),
-      };
-    });
-    if (applied !== null) {
-      onApplyRef.current(applied);
-      return true;
-    }
-    return false;
+    const prev = stacksRef.current;
+    if (prev.past.length === 0) return false;
+    const previous = prev.past[prev.past.length - 1];
+    const next = {
+      past: prev.past.slice(0, -1),
+      future: [currentRef.current, ...prev.future].slice(0, maxDepth),
+    };
+    stacksRef.current = next;
+    setStacks(next);
+    onApplyRef.current(previous);
+    return true;
   }, [maxDepth]);
 
   const redo = useCallback((): boolean => {
-    let applied: T | null = null;
-    setStacks((prev) => {
-      if (prev.future.length === 0) return prev;
-      const [next, ...rest] = prev.future;
-      applied = next;
-      return {
-        past: [...prev.past, currentRef.current].slice(-maxDepth),
-        future: rest,
-      };
-    });
-    if (applied !== null) {
-      onApplyRef.current(applied);
-      return true;
-    }
-    return false;
+    const prev = stacksRef.current;
+    if (prev.future.length === 0) return false;
+    const [nextVal, ...rest] = prev.future;
+    const next = {
+      past: [...prev.past, currentRef.current].slice(-maxDepth),
+      future: rest,
+    };
+    stacksRef.current = next;
+    setStacks(next);
+    onApplyRef.current(nextVal);
+    return true;
   }, [maxDepth]);
 
   const clear = useCallback(() => {
-    setStacks({ past: [], future: [] });
+    const empty = { past: [] as T[], future: [] as T[] };
+    stacksRef.current = empty;
+    setStacks(empty);
   }, []);
 
   useEffect(() => {
@@ -132,12 +131,12 @@ export function useUndoRedo<T>({
       if (!mod) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) {
-        if (stacks.past.length > 0) {
+        if (stacksRef.current.past.length > 0) {
           event.preventDefault();
           undo();
         }
       } else if ((key === "z" && event.shiftKey) || key === "y") {
-        if (stacks.future.length > 0) {
+        if (stacksRef.current.future.length > 0) {
           event.preventDefault();
           redo();
         }
@@ -145,7 +144,7 @@ export function useUndoRedo<T>({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled, redo, stacks.future.length, stacks.past.length, undo]);
+  }, [enabled, redo, undo]);
 
   return {
     record,

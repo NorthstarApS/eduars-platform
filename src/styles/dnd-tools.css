@@ -586,3 +586,118 @@
     font-size: 1.15rem;
   }
 }
+
+/* Floating docked widget palette so teachers can drag directly onto the visible board canvas */
+.edu-board-palette[data-open="false"] {
+  display: none;
+}
+
+.edu-board-palette[data-open="true"] {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 85;
+  width: min(940px, calc(100vw - 32px));
+  max-height: 42vh;
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  border-radius: var(--edu-radius-lg, 22px);
+  background: var(--edu-surface, #ffffff);
+  border: 1.5px solid var(--edu-line-strong, #cdc6ba);
+  box-shadow: var(--edu-shadow-lg, 0 18px 40px rgba(34, 28, 53, 0.2));
+}
+
+.edu-board-palette .edu-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.edu-board-palette .edu-palette-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.edu-board-palette .edu-palette-star {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+/* Keep Seating Tool sidebar and floor cleanly side-by-side on desktop/whiteboard */
+@media (min-width: 1024px) {
+  .edu-split.edu-seating-page {
+    display: grid;
+    grid-template-columns: minmax(300px, 350px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .edu-split.edu-seating-page > aside.edu-panel {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 108px);
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .edu-split.edu-seating-page > .edu-settings-toggle {
+    display: none !important;
+  }
+  .edu-split.edu-seating-page > aside.edu-panel {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .edu-split.edu-seating-page > .edu-seating-floor-v2 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* Always-visible compact Board DnD action strip above the canvas */
+.edu-board-dnd-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: var(--edu-radius-md, 16px);
+  background: var(--edu-surface, #ffffff);
+  border: 1px solid var(--edu-line, #e2ddd4);
+  box-shadow: var(--edu-shadow-xs, 0 1px 2px rgba(34, 28, 53, 0.05));
+}
+
+/* Classroom Mode seating: crisp lock badge and non-truncating student names */
+.edu-seating-floor-v2[data-classroom-view="true"] .edu-desk-card {
+  width: 138px;
+  padding: 6px 6px;
+}
+
+.edu-seating-floor-v2[data-classroom-view="true"] .edu-desk-student-btn {
+  font-size: clamp(0.98rem, 1.15vw, 1.25rem);
+  padding: 4px 6px;
+}
+
+.edu-desk-lock-badge {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  color: #7a5400;
+  pointer-events: none;
+}

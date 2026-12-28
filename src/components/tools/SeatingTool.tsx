@@ -902,6 +902,7 @@ function SeatingDeskCard({
         startDeskDrag(e);
       }}
     >
+      {readOnly && isLocked ? <span className="edu-desk-lock-badge" title={lockedLabel} aria-label={lockedLabel}><Lock size={13} aria-hidden="true" /></span> : null}
       {!readOnly ? (
         <div className="edu-desk-head">
           <DragHandle
@@ -960,7 +961,7 @@ function SeatingDeskCard({
         }}
       >
         {studentName ?? "—"}
-        {isLocked && readOnly ? ` · ${lockedLabel}` : ""}
+        
       </button>
     </div>
   );

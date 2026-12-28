@@ -176,7 +176,7 @@ test("P2 Persistence (PostgreSQL): board widget geometry, favorites, recent and 
   const wsId = await ensurePersonalWorkspace(uid);
   try {
     const base = emptyState("da");
-    const classId = "cls_dnd_1";
+    const classId = `cls_dnd_${stamp}`;
     const state: ClassroomState = {
       ...base,
       classes: [
@@ -184,8 +184,8 @@ test("P2 Persistence (PostgreSQL): board widget geometry, favorites, recent and 
           id: classId,
           name: "6.B",
           students: [
-            { id: "s1", name: "Alma" },
-            { id: "s2", name: "Birk" },
+            { id: `s1_${stamp}`, name: "Alma" },
+            { id: `s2_${stamp}`, name: "Birk" },
           ],
         },
       ],
@@ -194,30 +194,30 @@ test("P2 Persistence (PostgreSQL): board widget geometry, favorites, recent and 
       boardWidgetRecent: ["dice", "timer"],
       boards: [
         {
-          id: "b_dnd_1",
+          id: `b_dnd_${stamp}`,
           title: "Morgentavle",
           active: 0,
           pages: [
             {
-              id: "p_1",
+              id: `p_${stamp}`,
               background: "chalk",
               widgets: [
-                { id: "w_1", type: "timer", x: 160, y: 128, w: 416, h: 256, z: 2, data: { ms: 300000, endsAt: null } },
+                { id: `w_${stamp}`, type: "timer", x: 160, y: 128, w: 416, h: 256, z: 2, data: { ms: 300000, endsAt: null } },
               ],
             },
           ],
         },
       ],
-      activeBoardId: "b_dnd_1",
+      activeBoardId: `b_dnd_${stamp}`,
       seating: {
         [classId]: {
           cols: 4,
           rows: 3,
           desks: [
-            { id: "d1", x: 64, y: 112, studentId: "s2" },
-            { id: "d2", x: 224, y: 112, studentId: "s1" },
+            { id: `d1_${stamp}`, x: 64, y: 112, studentId: `s2_${stamp}` },
+            { id: `d2_${stamp}`, x: 224, y: 112, studentId: `s1_${stamp}` },
           ],
-          lockedDeskIds: ["d1"],
+          lockedDeskIds: [`d1_${stamp}`],
           rules: [],
           layouts: [],
           activeLayoutId: null,
@@ -238,8 +238,8 @@ test("P2 Persistence (PostgreSQL): board widget geometry, favorites, recent and 
     assert.deepEqual(loaded.state.boardWidgetRecent, ["dice", "timer"]);
     assert.equal(loaded.state.boards[0]?.pages[0]?.widgets[0]?.x, 160);
     assert.equal(loaded.state.boards[0]?.pages[0]?.widgets[0]?.w, 416);
-    assert.equal(loaded.state.seating[classId]?.desks[0]?.studentId, "s2");
-    assert.deepEqual(loaded.state.seating[classId]?.lockedDeskIds, ["d1"]);
+    assert.equal(loaded.state.seating[classId]?.desks[0]?.studentId, `s2_${stamp}`);
+    assert.deepEqual(loaded.state.seating[classId]?.lockedDeskIds, [`d1_${stamp}`]);
   } finally {
     await query('delete from "user" where id = $1', [uid]);
   }
