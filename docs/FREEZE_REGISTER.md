@@ -52,3 +52,13 @@ Dette register er den autoritative kilde til frosne builds, releasekandidater og
 | **Deploymentmiljø** | Tidligere `evo` staging (`127.0.0.1:4188`) |
 | **Dato** | 28. december 2026 (før kl. 20:19 CET) |
 | **Godkendelsesstatus** | `SUPERSEDED` — erstattet af `BxDdgWFU` |
+
+## Build: `rc1-2026-12-28-99f3f52`
+
+- **Branch:** `release/2026-12-28-rc1`
+- **Commit-ID:** `99f3f5275cfe70586c4bdb35bf86339e4dc778dd`
+- **Fuld `.output` Build-hash (SHA-256, 239 filer):** `6b41477c52a5fa119e897259f44042a8292d113ebab5ec58fa633fad87982362`
+- **Miljø:** `evo` (`10.0.0.10`), `127.0.0.1:4288`, database `eduars_rc1` (migration `001`–`006`)
+- **Automatiske tests:** PASS (66/66)
+- **Playwright Browser-QA:** PASS (7/7); reel Brevo-mail `BLOCKED`; `de`/`sv`/`nb` `UNVERIFIED`
+- **Godkendelsesstatus:** `PENDING_INDEPENDENT_QA`

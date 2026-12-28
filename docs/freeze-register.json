@@ -33,6 +33,37 @@
         "verifiedOnThisBuild": "Niveau 1 paa alle hovedmoduler (niveau 2-4 UNVERIFIED; niveau 5-6 FAILED)"
       },
       "approvalStatus": "NOT_RELEASE_READY"
+    },
+    {
+      "buildId": "rc1-2026-12-28-99f3f52",
+      "artifact": ".output (full client+server; client /assets/index-D64Y5w7K.js, server server/index.mjs)",
+      "buildHashSha256": "6b41477c52a5fa119e897259f44042a8292d113ebab5ec58fa633fad87982362",
+      "clientEntrySha256": "64c114b2259a226243bc7c6e74f98dbfcf38342359313f9f074d69de278d85ee",
+      "serverEntrySha256": "be232e2ef7d4e868ebedebe205ab00c5a57a030d4e8be9fc16be24b73fa1b98f",
+      "gitBranch": "release/2026-12-28-rc1",
+      "commitId": "99f3f5275cfe70586c4bdb35bf86339e4dc778dd",
+      "environment": "evo (10.0.0.10) /mnt/ai-data2/eduars/qa/rc-2026-12-28/app 127.0.0.1:4288",
+      "date": "2026-12-28T22:22:00+01:00",
+      "databaseVersion": "PostgreSQL 16.16 (eduars_rc1, migration 001-006)",
+      "knownIssues": [
+        "P0.3: Reel Brevo-afsendelse BLOCKED (afventer separat EDUARS_BREVO_API_KEY, DNS paa eduars.com og godkendt testmodtager)",
+        "P1.4: de/sv/nb oversaettelser er UNVERIFIED (mangelbanner aktivt); /sv-se/ og /nb-no/ ruter ikke oprettet"
+      ],
+      "exclusions": [
+        "archive/design DESIGN_HANDOFF.md",
+        "archive/tools afvist workspace.server.ts-aendring",
+        "Teacher Remote, institutionsadministration, Stripe/betalinger, dyb Numio-integration"
+      ],
+      "qaResults": {
+        "automatedTests": "PASS (66/66, 2026-12-28)",
+        "playwrightBrowserQa": "PASS (7/7: locale, CTA contrast, mobile topbar/class create, login, conflict dialog+merge, fresh-session tool persistence, live-room+hashed token)",
+        "realBrevoDelivery": "BLOCKED",
+        "editorialI18nDeSvNb": "UNVERIFIED"
+      },
+      "maturityLevels": {
+        "verifiedOnThisBuild": "P0 + P1 verificeret paa isoleret RC1; afventer uafhaengig QA-godkendelse"
+      },
+      "approvalStatus": "PENDING_INDEPENDENT_QA"
     }
   ]
 }
