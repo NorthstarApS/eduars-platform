@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS organization_invites;
+DROP INDEX IF EXISTS idx_product_grants_order;
+ALTER TABLE webhook_receipts DROP COLUMN IF EXISTS outcome;
+ALTER TABLE product_grants DROP COLUMN IF EXISTS source_event_id;
+ALTER TABLE product_grants DROP COLUMN IF EXISTS order_ref;
+DROP INDEX IF EXISTS idx_mail_outbox_pending;
+DROP INDEX IF EXISTS idx_mail_outbox_dedupe;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS recipient_known;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS payload_encrypted;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS expires_at;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS next_attempt_at;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS dedupe_hash;

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { accountTexts, authErrorText, langFromLocale } from "../../../lib/account-texts";
 import { authClient } from "../../../lib/auth-client";
 import { exportTeacherData, getPlatformSession } from "../../../lib/platform-api";
 import { localePath, type Locale } from "../../../lib/site";
@@ -11,23 +12,18 @@ export const Route = createFileRoute("/$locale/konto/")({
   component: AccountPage,
 });
 
-function langFromLocale(locale: string): UiLang {
-  if (locale.startsWith("en")) return "en";
-  if (locale.startsWith("de")) return "de";
-  if (locale.startsWith("sv")) return "sv";
-  if (locale.startsWith("nb") || locale.startsWith("no")) return "nb";
-  return "da";
-}
-
 function AccountPage() {
   const { locale } = Route.useParams();
   const [uiLang, setUiLang] = useState<UiLang>(langFromLocale(locale));
   const t = messages(uiLang).auth;
+  const a = accountTexts(uiLang);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [mode, setMode] = useState<"login" | "register" | "magic" | "reset">("login");
   const [message, setMessage] = useState<string | null>(null);
+  const [canResend, setCanResend] = useState(false);
+  const [memberMessage, setMemberMessage] = useState<string | null>(null);
   const [verifyUrl, setVerifyUrl] = useState<string | null>(null);
   const [session, setSession] = useState<Awaited<ReturnType<typeof getPlatformSession>> | null>(null);
   const [ready, setReady] = useState(false);
@@ -60,10 +56,29 @@ function AccountPage() {
     }
   }
 
+  /** Test environments only: the endpoint is closed in production and only answers for example.test. */
+  async function showLocalLink() {
+    const preview = await fetch(`/api/mail/preview?email=${encodeURIComponent(email)}`);
+    if (preview.ok) setVerifyUrl(((await preview.json()) as { verifyUrl?: string | null }).verifyUrl ?? null);
+  }
+
+  useEffect(() => {
+    // Mail links return here with a result in the query string.
+    const params = new URLSearchParams(window.location.search);
+    const texts = accountTexts(langFromLocale(locale));
+    if (params.has("error")) setMessage(texts.linkExpired);
+    else if (params.has("bekraeftet")) setMessage(texts.verified);
+    if (params.has("nulstil")) setMode("reset");
+    if (params.size) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [locale]);
+
   useEffect(() => {
     setUiLang(langFromLocale(locale));
     void refresh();
   }, [locale]);
+
+  const accountUrl = localePath(locale as Locale, "/konto/");
+  const verifiedUrl = `${accountUrl}?bekraeftet=1`;
 
   if (!ready) {
     return (
@@ -167,11 +182,12 @@ function AccountPage() {
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  await fetch("/api/orgs", {
+                  const res = await fetch("/api/orgs", {
                     method: "POST",
                     headers: { "content-type": "application/json" },
                     body: JSON.stringify({ action: "add-member", orgId: schoolOrg.id, email: memberEmail }),
                   });
+                  setMemberMessage(res.ok ? a.memberAdded : a.memberFailed);
                   setMemberEmail("");
                   await refresh();
                 }}
@@ -180,6 +196,7 @@ function AccountPage() {
                 <button className="btn" type="submit">
                   {t.addTeacher}
                 </button>
+                {memberMessage ? <p role="status">{memberMessage}</p> : null}
               </form>
               <form
                 onSubmit={async (e) => {
@@ -237,27 +254,22 @@ function AccountPage() {
           e.preventDefault();
           setMessage(null);
           setVerifyUrl(null);
+          setCanResend(false);
           if (mode === "register") {
-            const res = await authClient.signUp.email({ email, password, name: name || "Lærer" });
-            if (res.error) {
-              setMessage(res.error.message ?? t.registerFail);
-            } else {
-              setMessage(t.registerOk);
-              const preview = await fetch(`/api/mail/preview?email=${encodeURIComponent(email)}`);
-              if (preview.ok) {
-                const data = (await preview.json()) as { verifyUrl?: string | null };
-                setVerifyUrl(data.verifyUrl ?? null);
-              }
-            }
+            const res = await authClient.signUp.email({ email, password, name: name || "Lærer", callbackURL: verifiedUrl });
+            setMessage(res.error ? authErrorText(res.error, a) : t.registerOk);
+            if (!res.error) await showLocalLink();
           } else if (mode === "login") {
             const res = await authClient.signIn.email({ email, password });
-            setMessage(res.error ? res.error.message ?? t.loginFail : t.loginOk);
-          } else if (mode === "magic") {
-            const res = await authClient.signIn.magicLink({ email, callbackURL: localePath(locale as Locale, "/konto/") });
-            setMessage(res.error ? res.error.message ?? t.magicFail : t.magicOk);
+            setMessage(res.error ? authErrorText(res.error, a) : t.loginOk);
+            setCanResend(res.error?.code === "EMAIL_NOT_VERIFIED");
           } else {
-            const res = await authClient.requestPasswordReset({ email, redirectTo: localePath(locale as Locale, "/konto/") });
-            setMessage(res.error ? res.error.message ?? t.resetFail : t.resetOk);
+            const res =
+              mode === "magic"
+                ? await authClient.signIn.magicLink({ email, callbackURL: accountUrl })
+                : await authClient.requestPasswordReset({ email, redirectTo: accountUrl });
+            setMessage(res.error ? authErrorText(res.error, a) : a.mailSent);
+            if (!res.error) await showLocalLink();
           }
           await refresh();
         }}
@@ -282,9 +294,23 @@ function AccountPage() {
           {t.continue}
         </button>
         {message ? <p role="status">{message}</p> : null}
+        {canResend ? (
+          <button
+            className="btn quiet"
+            type="button"
+            onClick={async () => {
+              setCanResend(false);
+              const res = await authClient.sendVerificationEmail({ email, callbackURL: verifiedUrl });
+              setMessage(res.error ? authErrorText(res.error, a) : a.mailSent);
+              if (!res.error) await showLocalLink();
+            }}
+          >
+            {a.resend}
+          </button>
+        ) : null}
         {verifyUrl ? (
           <p>
-            <a href={verifyUrl}>{t.verifyLink}</a>
+            <a href={verifyUrl}>{mode === "register" || mode === "login" ? t.verifyLink : a.localLink}</a>
           </p>
         ) : null}
       </form>

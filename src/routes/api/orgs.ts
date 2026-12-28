@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUser } from "../../server/session.server";
 import { addMemberByEmail, createSchoolOrg, listOrgsFor, listShared, shareResource } from "../../server/org.server";
+import { checkRateLimit, rateLimitResponse } from "../../server/rate-limit.server";
 
 export const Route = createFileRoute("/api/orgs")({
   server: {
@@ -35,6 +36,8 @@ export const Route = createFileRoute("/api/orgs")({
             return Response.json({ ok: true, id });
           }
           if (body.action === "add-member") {
+            const rl = checkRateLimit("orgs.add-member", user.id, { max: 30, windowMs: 60 * 60_000 });
+            if (!rl.allowed) return rateLimitResponse(rl);
             const result = await addMemberByEmail(user.id, String(body.orgId ?? ""), String(body.email ?? ""));
             return Response.json(result, { status: result.ok ? 200 : 403 });
           }

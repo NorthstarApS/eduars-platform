@@ -26,6 +26,7 @@ import { Route as LocaleKlasseToolRouteImport } from './routes/$locale/klasse/$t
 import { Route as LocaleKlasseBibliotekRouteImport } from './routes/$locale/klasse/bibliotek'
 import { Route as LocaleKlasseVisRouteImport } from './routes/$locale/klasse/vis'
 import { Route as LocaleKontoIndexRouteImport } from './routes/$locale/konto/index'
+import { Route as LocaleKontoNulstilRouteImport } from './routes/$locale/konto/nulstil'
 import { Route as LocaleVaerktoejerIndexRouteImport } from './routes/$locale/vaerktoejer/index'
 import { Route as LocaleVaerktoejerSlugRouteImport } from './routes/$locale/vaerktoejer/$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -122,6 +123,11 @@ const LocaleKontoIndexRoute = LocaleKontoIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LocaleKontoRoute,
 } as any)
+const LocaleKontoNulstilRoute = LocaleKontoNulstilRouteImport.update({
+  id: '/nulstil',
+  path: '/nulstil',
+  getParentRoute: () => LocaleKontoRoute,
+} as any)
 const LocaleVaerktoejerIndexRoute = LocaleVaerktoejerIndexRouteImport.update({
   id: '/vaerktoejer/',
   path: '/vaerktoejer/',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
+  '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
+  '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
+  '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
     | '/$locale/klasse/vis'
+    | '/$locale/konto/nulstil'
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
     | '/$locale/klasse/vis'
+    | '/$locale/konto/nulstil'
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
     | '/$locale/klasse/vis'
+    | '/$locale/konto/nulstil'
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
@@ -484,6 +496,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleKontoIndexRouteImport
       parentRoute: typeof LocaleKontoRoute
     }
+    '/$locale/konto/nulstil': {
+      id: '/$locale/konto/nulstil'
+      path: '/nulstil'
+      fullPath: '/$locale/konto/nulstil'
+      preLoaderRoute: typeof LocaleKontoNulstilRouteImport
+      parentRoute: typeof LocaleKontoRoute
+    }
     '/$locale/vaerktoejer/': {
       id: '/$locale/vaerktoejer/'
       path: '/vaerktoejer'
@@ -576,10 +595,12 @@ const LocaleKlasseRouteWithChildren = LocaleKlasseRoute._addFileChildren(
 )
 
 interface LocaleKontoRouteChildren {
+  LocaleKontoNulstilRoute: typeof LocaleKontoNulstilRoute
   LocaleKontoIndexRoute: typeof LocaleKontoIndexRoute
 }
 
 const LocaleKontoRouteChildren: LocaleKontoRouteChildren = {
+  LocaleKontoNulstilRoute: LocaleKontoNulstilRoute,
   LocaleKontoIndexRoute: LocaleKontoIndexRoute,
 }
 
