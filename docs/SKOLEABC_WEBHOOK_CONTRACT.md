@@ -14,7 +14,7 @@
 | `email` | Valgfri | Køberens e-mail. Bruges kun, når `orderId` mangler |
 | `occurredAt` | Tidspunkt | Gemmes, men styrer ikke behandlingen |
 
-Tekstfelter må være på højst 200 tegn og hele beskeden på højst 64 KB. Signaturen er uændret: HMAC-SHA256 af `<timestamp>.<rå body>` i `x-eduars-signature`, med tidspunktet i millisekunder i `x-eduars-timestamp`.
+Signaturen er uændret: HMAC-SHA256 af `<timestamp>.<rå body>` i `x-eduars-signature`, med tidspunktet i millisekunder i `x-eduars-timestamp`.
 
 ## Sådan findes købet ved en refundering
 
@@ -24,24 +24,28 @@ Tekstfelter må være på højst 200 tegn og hele beskeden på højst 64 KB. Sig
 
 Et `orderId` uden match falder ikke tilbage til e-mail.
 
-## Svar
+## Svar og opfølgning
+
+Svaret til afsenderen er uændret: `{ ok, duplicate }`, og ved køb også `claimToken`. Ved 5xx er intet gemt, og hændelsen skal sendes igen.
+
+Resultatet af en refundering gemmes i `webhook_receipts.outcome`:
 
 | `outcome` | Betydning |
 |---|---|
-| `granted` | Købet er registreret. Svaret indeholder `claimToken` |
 | `revoked` | Det matchende køb er lukket |
 | `already-revoked` | Købet var lukket i forvejen |
-| `unmatched` | Intet sikkert match. Kræver manuel opfølgning |
-| `refunded-before-purchase` | Refunderingen kom før købet. Der gives ingen adgang |
-
-Status er 200 for alle rækker ovenfor. Gensendes hændelsen, svares der `duplicate: true`; er købet ikke indløst endnu, kommer samme `claimToken` igen. Ugyldig signatur giver 401, ugyldigt indhold 400. Ved 5xx er intet gemt, og hændelsen skal sendes igen.
-
-Find hændelser til manuel opfølgning:
+| `unmatched` | Intet sikkert match. Kræver manuel opfølgning og skrives også i serverloggen |
 
 ```sql
 select received_at, payload from webhook_receipts
 where source = 'skoleabc' and outcome = 'unmatched' order by received_at;
 ```
+
+## Kendte begrænsninger (uændret adfærd)
+
+- Kommer refunderingen før købet, bliver den `unmatched`, og købet giver stadig adgang.
+- Går svaret på et køb tabt, får afsenderen ikke `claimToken` igen ved gensendelse.
+- Hændelsens felter valideres ikke ud over signaturen.
 
 ## Ældre køb
 

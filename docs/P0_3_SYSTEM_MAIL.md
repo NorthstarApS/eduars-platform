@@ -68,21 +68,34 @@ Genforsøg kører i serverprocessen hvert 30. sekund, når transporten er `brevo
 
 ## 7. Hvor ligger linket?
 
-- `mail_outbox.body`, fejltekster og logs får aldrig linket. Logs indeholder heller ikke modtageren.
+- `mail_outbox.body`, fejltekster og logs får aldrig linket. E-mailadresser, tokens og nøgler maskeres i fejltekster og logs.
+- Alle mailfejl skrives også i serverloggen som `[mail] id=… template=… status=…: …`, så de ses, selv når databasen er nede.
 - Mens en Brevo-mail venter, ligger indholdet krypteret (AES-256-GCM, nøgle afledt af `BETTER_AUTH_SECRET`) i `payload_encrypted`. Det slettes, når mailen er afsluttet.
-- Testtransporten skriver hele mailen til en fil i `EDUARS_MAIL_OUTBOX`, som kun ejeren kan læse (`0600`). `/api/mail/preview` læser filen. QA, der før læste linket i databasen, skal bruge filen eller preview.
+- Testtransporten skriver hele mailen til en fil i `EDUARS_MAIL_OUTBOX`, som kun ejeren kan læse (`0600`). Filen skrives aldrig på et rigtigt produktionssite: Med `EDUARS_ENV=production`, eller `NODE_ENV=production` og en `BETTER_AUTH_URL`, der ikke er loopback, bliver mailen `failed` med `local-transport-not-allowed-in-production`. `/api/mail/preview` læser filen og er desuden lukket i production. QA, der før læste linket i databasen, skal bruge filen eller preview.
 
 ## 8. DNS-forslag for eduars.com (intet er ændret)
 
-Slået op 28. december 2026 af den session, der bestilte opgaven. Brevos hjælpeside om domæner svarede 403, så alle krav fra Brevo er **ikke verificeret**. Brug de værdier, som Eduars' egen Brevo-konto viser.
+Nuværende poster er slået op 28. december 2026 af den session, der bestilte opgaven.
 
-| Post | Nu | Forslag | Status |
+| Post | Nu | Forslag | Brevos krav |
 |---|---|---|---|
-| Brevo-kode (TXT) | Ikke undersøgt | Værdien fra Eduars' Brevo-konto | Ikke verificeret |
-| DKIM | Ikke undersøgt | Navne og værdier fra Eduars' Brevo-konto | Ikke verificeret |
-| SPF (TXT) | `v=spf1 a mx include:_spf.google.com ~all` | Behold den ene post. Kræver Brevo en `include`, skal den ind i **samme** post før `~all` | Kravet er ikke verificeret |
-| DMARC | `p=none`, `rua=mailto:dmarc@zebiza.com` | Behold `p=none`, indtil rapporterne viser, at Google og Brevo består. Stram derefter gradvist | Forslag |
-| DMARC-rapporter | `eduars.com._report._dmarc.zebiza.com` blev ikke fundet | Enten en TXT-post dér med `v=DMARC1`, eller en `rua`-adresse på eduars.com | Forslag. Den første ændrer zebiza.com og kræver eget GO |
+| Brevo-kode, TXT på `@` | Ikke undersøgt | Værdien fra Eduars' Brevo-konto | Bekræftet i API-dokumentationen (`brevo_code`) |
+| DKIM | Ikke undersøgt | Navn, type og værdi fra Eduars' Brevo-konto | Bekræftet, at posten kræves (`dkim_record`). Værdien kendes først i kontoen |
+| DMARC, `_dmarc` | `p=none`, `rua=mailto:dmarc@zebiza.com` | Behold posten. Stram først, når rapporterne viser, at Google og Brevo består | Bekræftet, at posten kræves (`dmarc_record`). Mindstekravet er ikke verificeret |
+| SPF, TXT på `@` | `v=spf1 a mx include:_spf.google.com ~all` | Uændret, medmindre Brevo-kontoen beder om andet | **Ikke verificeret.** SPF nævnes ikke i de læste sider |
+
+Kilde: `developers.brevo.com/reference/createdomain` og `/getdomainconfiguration`. Hjælpesiden på `help.brevo.com` svarede selv 403; det var ikke hooken, der afviste opslaget.
+
+**Hvis Brevo-kontoen beder om SPF**, ændres den eksisterende post. Den samlede post bliver så:
+
+```text
+v=spf1 a mx include:_spf.google.com include:<værdi fra Brevo> ~all
+```
+
+**DMARC-risiko:** Rapporterne sendes til zebiza.com, men `eduars.com._report._dmarc.zebiza.com` blev ikke fundet. Så må modtagende mailservere ignorere rapportadressen, og vi kan ikke se, om mails fejler. Løs det på én af to måder:
+
+1. Skift `rua` til en postkasse på eduars.com. Anbefales, fordi kun eduars.com ændres.
+2. Opret TXT-posten `eduars.com._report._dmarc.zebiza.com` med værdien `v=DMARC1`. Det ændrer zebiza.com og kræver eget GO.
 
 - Opret aldrig en ekstra SPF-post. To poster gør SPF ugyldig, også for Google-mail.
 - Poster i Cloudflare til mail skal være "DNS only".
