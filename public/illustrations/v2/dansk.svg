@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="dansk-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dansk-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#df5438"/><stop offset="100%" stop-color="#b33822"/></linearGradient>
+    <linearGradient id="dansk-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6d9ce3"/><stop offset="100%" stop-color="#3c66b0"/></linearGradient>
+    <linearGradient id="dansk-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#58b895"/><stop offset="100%" stop-color="#246c50"/></linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#dansk-sh)"/>
+  <rect x="56" y="24" width="48" height="34" rx="9" fill="url(#dansk-1)"/>
+    <text x="80" y="49" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#fff">Æ</text>
+    <rect x="52" y="60" width="48" height="34" rx="9" fill="url(#dansk-2)"/>
+    <text x="76" y="85" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#fff">Ø</text>
+    <rect x="60" y="96" width="48" height="34" rx="9" fill="url(#dansk-3)"/>
+    <text x="84" y="121" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#fff">Å</text>
+</svg>

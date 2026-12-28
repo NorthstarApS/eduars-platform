@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="pladsplan-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pladsplan-wood" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e5b37e"/>
+      <stop offset="100%" stop-color="#bc7d45"/>
+    </linearGradient>
+    <linearGradient id="pladsplan-chair" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6d9ce3"/>
+      <stop offset="100%" stop-color="#3c66b0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#pladsplan-sh)"/>
+  <rect x="64" y="34" width="42" height="24" rx="8" fill="url(#pladsplan-chair)"/>
+    <rect x="70" y="56" width="6" height="22" rx="3" fill="#2d2447"/>
+    <rect x="94" y="56" width="6" height="22" rx="3" fill="#2d2447"/>
+    <rect x="44" y="88" width="8" height="42" rx="4" fill="#2d2447"/>
+    <rect x="108" y="88" width="8" height="42" rx="4" fill="#2d2447"/>
+    <rect x="34" y="72" width="92" height="22" rx="9" fill="url(#pladsplan-wood)"/>
+    <rect x="38" y="75" width="84" height="6" rx="3" fill="#fff" opacity="0.32"/>
+    <rect x="52" y="61" width="32" height="12" rx="4" fill="#389874"/>
+    <rect x="56" y="64" width="24" height="4" rx="2" fill="#e2f3ec"/>
+    <rect x="94" y="65" width="20" height="7" rx="3" fill="#e8aa20"/>
+</svg>

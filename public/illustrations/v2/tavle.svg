@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="tavle-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tavle-wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e3ad76"/><stop offset="100%" stop-color="#b5763e"/>
+    </linearGradient>
+    <linearGradient id="tavle-board" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4e349c"/><stop offset="100%" stop-color="#311e68"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#tavle-sh)"/>
+  <path d="M56 104 L42 136 M104 104 L118 136 M80 28 V130" stroke="#b5763e" stroke-width="8" stroke-linecap="round"/>
+    <rect x="28" y="38" width="104" height="72" rx="12" fill="url(#tavle-wood)"/>
+    <rect x="36" y="46" width="88" height="56" rx="7" fill="url(#tavle-board)"/>
+    <path d="M48 64 H88 M48 76 H74 M48 88 H82" stroke="#fffaf0" stroke-width="4.5" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="106" cy="68" r="10" fill="#e8aa20"/>
+    <rect x="94" y="96" width="18" height="6" rx="3" fill="#f7e1ef"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="geografi-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="geografi-sea" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#7eb8f2"/><stop offset="100%" stop-color="#3a74ba"/></radialGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#geografi-sh)"/>
+  <path d="M46 128 H114" stroke="#b5763e" stroke-width="10" stroke-linecap="round"/>
+    <path d="M80 112 V128" stroke="#b5763e" stroke-width="8"/>
+    <path d="M52 44 A44 44 0 0 1 114 106" stroke="#c98f5b" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <circle cx="80" cy="74" r="38" fill="url(#geografi-sea)"/>
+    <path d="M60 54 C68 48 82 52 84 62 C86 70 72 74 66 78 C58 82 54 62 60 54 Z" fill="#58b895"/>
+    <path d="M90 74 C100 72 110 80 106 92 C102 100 88 96 86 88 Z" fill="#58b895"/>
+    <circle cx="66" cy="58" r="6" fill="#fff" opacity="0.28"/>
+</svg>

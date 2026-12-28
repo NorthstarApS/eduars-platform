@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="taleliste-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="taleliste-p" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6d9ce3"/><stop offset="100%" stop-color="#3c66b0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#taleliste-sh)"/>
+  <circle cx="58" cy="64" r="18" fill="url(#taleliste-p)"/>
+    <path d="M32 126 C32 98 42 86 58 86 C74 86 84 98 84 126 Z" fill="url(#taleliste-p)"/>
+    <rect x="80" y="34" width="54" height="38" rx="14" fill="#f7c84d"/>
+    <path d="M90 70 L82 82 L102 72 Z" fill="#f7c84d"/>
+    <circle cx="96" cy="53" r="4" fill="#2d2447"/>
+    <circle cx="108" cy="53" r="4" fill="#2d2447"/>
+    <circle cx="120" cy="53" r="4" fill="#2d2447"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="brainbreak-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="brainbreak-g1" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#f59ab9"/>
+      <stop offset="100%" stop-color="#d45886"/>
+    </radialGradient>
+    <linearGradient id="brainbreak-bolt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd55c"/>
+      <stop offset="100%" stop-color="#e89a18"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#brainbreak-sh)"/>
+  <path d="M62 115 C54 128 50 132 45 133" stroke="#2d2447" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M98 115 C106 128 112 132 117 131" stroke="#2d2447" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M44 74 C34 74 32 90 42 96 C38 108 50 118 64 116 C70 120 80 120 80 114 C80 120 90 120 96 116 C110 118 122 108 118 96 C128 90 126 74 116 74 C122 60 110 46 96 50 C90 42 70 42 64 50 C50 46 38 60 44 74 Z" fill="url(#brainbreak-g1)"/>
+    <path d="M80 50 V114" stroke="#b83f6d" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <path d="M56 66 C64 62 68 70 62 76" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    <path d="M104 66 C96 62 92 70 98 76" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    <circle cx="67" cy="84" r="3.5" fill="#2d2447"/>
+    <circle cx="93" cy="84" r="3.5" fill="#2d2447"/>
+    <path d="M72 95 Q80 103 88 95" stroke="#2d2447" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <path d="M122 24 L112 42 H122 L115 56 L134 36 H123 Z" fill="url(#brainbreak-bolt)"/>
+    <circle cx="34" cy="40" r="5" fill="#6a48db" opacity="0.75"/>
+    <circle cx="26" cy="54" r="3" fill="#e8aa20"/>
+</svg>
