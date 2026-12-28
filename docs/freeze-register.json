@@ -63,7 +63,26 @@
       "maturityLevels": {
         "verifiedOnThisBuild": "P0 + P1 verificeret paa isoleret RC1; afventer uafhaengig QA-godkendelse"
       },
-      "approvalStatus": "PENDING_INDEPENDENT_QA"
+      "approvalStatus": "REJECTED_FOR_RELEASE",
+      "independentQa": {
+        "verdict": "REJECTED_FOR_RELEASE — FIXES REQUIRED",
+        "qaBranch": "qa/rc1-independent",
+        "qaCommit": "9a3a5643bdfbbe1faf884a4b479f6d4db2f60a80",
+        "reportCopy": "docs/qa/INDEPENDENT_QA_RC1_2026-12-28.md",
+        "environment": "evo 127.0.0.1:4291, database eduars_qa_indep_rc1, NODE_ENV=production, EDUARS_MAIL_TRANSPORT=local",
+        "defects": [
+          "Board widget favourites not shown in UI and not restored after clearing browser data (BoardTool.tsx reads only localStorage)",
+          "Desktop topbar overlaps at 1440 px and clips at 1024 px with a 60-character email",
+          "Topbar shows Synkroniseringsfejl during a save conflict (ClassroomShell.tsx)",
+          "Saved station plan without team names is not hydrated into the UI after clearing browser data (TimerStudio.tsx)",
+          "Conflict dialog falls back to English for de/sv/nb; recovery banner formats time without the app locale"
+        ],
+        "blockedOrUnverified": {
+          "realBrevoDelivery": "BLOCKED",
+          "editorialI18nDeSvNb": "UNVERIFIED"
+        },
+        "note": "RC1 remains frozen and unchanged. Fixes land in develop and require a new release candidate with new independent QA."
+      }
     }
   ]
 }

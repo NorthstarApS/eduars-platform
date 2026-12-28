@@ -51,6 +51,22 @@ export function stationPlanFromGroups(
   };
 }
 
+/**
+ * A saved station plan is restored whenever it exists and the class groups have not
+ * changed since it was saved — also when the plan has no team names (e.g. a class
+ * without groups where the teacher only renamed stations). Returns the plan to apply,
+ * or null when the UI should fall back to the current class groups.
+ */
+export function savedStationPlanToRestore(
+  plan: StationPlan | undefined,
+  classGroups: string[][],
+  groupKey: string,
+): StationPlan | null {
+  if (!plan) return null;
+  const groupsChanged = Boolean(classGroups.length) && plan.fingerprint !== groupKey;
+  return groupsChanged ? null : plan;
+}
+
 export function planHasNames(plan: StationPlan | undefined): boolean {
   return Boolean(plan?.teamNames?.some((team) => team.length) || plan?.teamIds?.some((team) => team.length));
 }

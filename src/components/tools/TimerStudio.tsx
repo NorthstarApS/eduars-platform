@@ -11,7 +11,7 @@ import {
   type TimerKind,
 } from "../../lib/classroom/timer";
 import { I18N_LANGS, messages } from "../../lib/classroom/i18n";
-import { fingerprintGroups, groupsForStations, namedTeams, planHasNames, stationPlanFromGroups } from "../../lib/classroom/stations";
+import { fingerprintGroups, groupsForStations, namedTeams, savedStationPlanToRestore, stationPlanFromGroups } from "../../lib/classroom/stations";
 import type { StationPlan } from "../../lib/classroom/storage";
 import { setMode, useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
@@ -287,13 +287,12 @@ function Stations({ names }: { names: string[] }) {
 
   useEffect(() => {
     if (!ready || !cls) return;
-    const plan = savedPlan;
-    const groupsChanged = Boolean(classGroups.length) && plan?.fingerprint !== groupKey;
-    if (planHasNames(plan) && !groupsChanged) {
-      const restoredNames = plan!.teamIds.some((team) => team.length)
-        ? namedTeams(cls, plan!.teamIds)
-        : plan!.teamNames;
-      applyTeams(plan!.count, restoredNames, plan!.stationNames.length ? plan!.stationNames : undefined);
+    const plan = savedStationPlanToRestore(savedPlan, classGroups, groupKey);
+    if (plan) {
+      const restoredNames = plan.teamIds.some((team) => team.length)
+        ? namedTeams(cls, plan.teamIds)
+        : plan.teamNames;
+      applyTeams(plan.count, restoredNames, plan.stationNames.length ? plan.stationNames : undefined);
       return;
     }
     if (classGroups.length) {
