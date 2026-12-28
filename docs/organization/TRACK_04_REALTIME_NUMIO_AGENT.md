@@ -39,6 +39,7 @@ Undersøg den nuværende pollingarkitektur og gennemfør belastningstests i isol
 - Fælles entitlement-arkitektur (med Spor 1).
 - Numio Arcade som del af Eduars' undervisningsunivers.
 - Første leverance: konkret plan for dyb Numio-integration (første milepæl, sektion 18).
+- Plan (leveret, kun planlægning): [NUMIO_INTEGRATION_PLAN.md](../architecture/NUMIO_INTEGRATION_PLAN.md) — etapeopdelt plan for dyb Numio-integration med anbefalet første snit (gem og genåbn Numio-dokumenter).
 
 ## Acceptkriterier
 
