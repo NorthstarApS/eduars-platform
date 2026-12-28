@@ -61,10 +61,9 @@ function AccountPage() {
   }
 
   useEffect(() => {
-    const stored = loadState().uiLang;
-    if (stored) setUiLang(stored);
+    setUiLang(langFromLocale(locale));
     void refresh();
-  }, []);
+  }, [locale]);
 
   if (!ready) {
     return (

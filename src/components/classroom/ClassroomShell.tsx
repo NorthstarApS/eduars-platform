@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { toolById, type ToolId } from "../../lib/classroom/registry";
-import { LANGS, THEMES, type UiLang } from "../../lib/classroom/themes";
+import { LANGS, THEMES, uiLangToLocale, type UiLang } from "../../lib/classroom/themes";
 import { localePath, type Locale } from "../../lib/site";
 import { translationComplete } from "../../lib/classroom/i18n";
 import { headerDate, setLang, setMode, setTheme, upsertClass, useClassroom } from "./state";
@@ -141,7 +141,17 @@ export function ClassroomShell({
             </label>
             <label className="edu-pill keep edu-lang-pill">
               <span className="sr-only">{t.language}</span>
-              <select value={state.uiLang} aria-label={t.language} onChange={(e) => setLang(setState, e.target.value as UiLang)}>
+              <select value={state.uiLang} aria-label={t.language} onChange={(e) => {
+                const nextLang = e.target.value as UiLang;
+                setLang(setState, nextLang);
+                const targetLocale = uiLangToLocale(nextLang);
+                if (targetLocale && targetLocale !== locale && typeof window !== "undefined") {
+                  const nextPath = window.location.pathname.replace(new RegExp("^/" + locale + "(?=/|$)"), "/" + targetLocale);
+                  if (nextPath !== window.location.pathname) {
+                    window.location.assign(nextPath + window.location.search + window.location.hash);
+                  }
+                }
+              }}>
                 {LANGS.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.label}

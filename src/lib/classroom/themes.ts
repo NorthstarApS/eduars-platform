@@ -23,3 +23,10 @@ export function localeToUiLang(locale: string): UiLang {
   if (locale.startsWith("nb") || locale.startsWith("no")) return "nb";
   return "da";
 }
+
+export function uiLangToLocale(lang: UiLang): "da-dk" | "en-gb" | "de-de" | null {
+  if (lang === "da") return "da-dk";
+  if (lang === "en") return "en-gb";
+  if (lang === "de") return "de-de";
+  return null;
+}
