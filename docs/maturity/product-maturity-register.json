@@ -59,13 +59,13 @@
       "track": "Spor 1 — Eduars Platform Engineer",
       "level": 2,
       "level_label": "2",
-      "qa_status": "UNVERIFIED_ON_DEVELOP",
-      "missing": "Uafhængig QA på aktuel develop/RC-build for niveau 3–6; lokaliseret fejltekst for ubekræftet login (F8).",
-      "source": "Udviklertests (69/69 unit + 12/12 isoleret E2E på 051988a); P0.2-hærdning (ingen fallback-secret, rate limiting). Tidligere BxDdgWFU-kontrol arves IKKE.",
-      "defects": "Uafhængig QA på aktuel develop/RC-build for niveau 3–6; lokaliseret fejltekst for ubekræftet login (F8).",
+      "qa_status": "DEVELOPER_TESTED",
+      "missing": "Uafhængig QA på ny build for niveau 3–6; EDUARS_TRUST_PROXY skal sættes og prøves bag den rigtige proxy.",
+      "source": "Udviklertest på feature/claude-platform-system-mail: bekræftelse, nulstilling, lukning af gamle sessioner, kontogrænser og IP-regler i node:test samt browserrejse mod isoleret production-build.",
+      "defects": "Uafhængig QA på ny build for niveau 3–6; EDUARS_TRUST_PROXY skal sættes og prøves bag den rigtige proxy.",
       "last_test": "28. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
-      "next_task": "Afvent uafhængig QA på RC1 og luk F8 (lokaliseret auth-fejltekst)."
+      "next_task": "Uafhængig QA af bekræftelse og nulstilling på næste build."
     },
     {
       "id": "onboarding",
@@ -269,13 +269,13 @@
       "track": "Spor 1 — Eduars Platform Engineer",
       "level": 1,
       "level_label": "1",
-      "qa_status": "BLOCKED",
-      "missing": "Separat Eduars Brevo API-nøgle, SPF/DKIM på eduars.com og godkendt testmodtager.",
-      "source": "Simuleret Brevo-transport og lokal mail_outbox verificeret i unit tests og 4388-test; rigtig levering ikke testet.",
-      "defects": "Separat Eduars Brevo API-nøgle, SPF/DKIM på eduars.com og godkendt testmodtager.",
+      "qa_status": "DEVELOPER_TESTED",
+      "missing": "Rigtig levering er blokeret: separat Eduars Brevo API-nøgle, DNS på eduars.com og godkendt testmodtager.",
+      "source": "Udviklertest på feature/claude-platform-system-mail: genforsøg, dubletter, grænser, kryptering og maskering mod simuleret Brevo; bekræftelse og nulstilling i browser med lokal testtransport. Rigtig levering er ikke testet.",
+      "defects": "Rigtig levering er blokeret: separat Eduars Brevo API-nøgle, DNS på eduars.com og godkendt testmodtager.",
       "last_test": "28. december 2026 (udviklertest — ikke uafhængig QA)",
-      "qa": "Blokeret (afventer eksternt input).",
-      "next_task": "Afventer ejerens Brevo-nøgle, DNS og testmodtager."
+      "qa": "Ikke uafhængigt QA-godkendt på denne build.",
+      "next_task": "Ejeren opretter Brevo-konto, godkender DNS og vælger testmodtager."
     },
     {
       "id": "i18n",
@@ -324,13 +324,13 @@
       "track": "Spor 1 — Eduars Platform Engineer",
       "level": 1,
       "level_label": "1",
-      "qa_status": "UNVERIFIED_ON_DEVELOP",
-      "missing": "Entitlement-udløbsrejse, admin-UX, isoleret SkoleABC-claim E2E og uafhængig QA.",
-      "source": "Endpoints og webhook-signaturtests eksisterer; ikke verificeret som fuld brugerrejse.",
-      "defects": "Entitlement-udløbsrejse, admin-UX, isoleret SkoleABC-claim E2E og uafhængig QA.",
+      "qa_status": "DEVELOPER_TESTED",
+      "missing": "orderId fra SkoleABC-afsenderen, entitlement-udløbsrejse, admin-UX og uafhængig QA.",
+      "source": "Udviklertest på feature/claude-platform-system-mail med syntetiske data: refundering pr. ordre, samtidig indløsning og neutral invitation i node:test; køb, indløsning og refundering over HTTP.",
+      "defects": "orderId fra SkoleABC-afsenderen, entitlement-udløbsrejse, admin-UX og uafhængig QA.",
       "last_test": "28. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
-      "next_task": "Tilføj automatiserede rejsetests under Spor 1 — Eduars Platform Engineer."
+      "next_task": "Afklar orderId hos SkoleABC-afsenderen (kræver ejerens GO)."
     },
     {
       "id": "numio_integration",
