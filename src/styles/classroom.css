@@ -3036,3 +3036,31 @@
   }
 }
 
+
+/* P1.2: explicit link/button contrast protection against global anchor cascade */
+.edu-app a.edu-btn,
+.edu-app a.edu-btn:visited,
+.edu-app a.edu-pill,
+.edu-app a.edu-pill:visited {
+  color: var(--edu-ink);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.edu-app .edu-btn-primary,
+.edu-app a.edu-btn-primary,
+.edu-app a.edu-btn-primary:visited,
+.edu-app button.edu-btn-primary {
+  background: var(--edu-purple);
+  color: #ffffff;
+  border-color: transparent;
+  text-decoration: none;
+}
+.edu-app .edu-btn-primary:hover,
+.edu-app a.edu-btn-primary:hover,
+.edu-app button.edu-btn-primary:hover {
+  background: var(--edu-purple-deep);
+  color: #ffffff;
+  text-decoration: none;
+}
