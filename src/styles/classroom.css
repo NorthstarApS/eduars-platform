@@ -3064,3 +3064,53 @@
   color: #ffffff;
   text-decoration: none;
 }
+
+/* P1.3: mobile topbar & always-visible class creation */
+@media (max-width: 700px) {
+  .edu-top {
+    padding: 10px 12px;
+    gap: 8px;
+    min-height: 0;
+  }
+  .edu-crumb {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    gap: 8px;
+  }
+  .edu-brand-word {
+    font-size: 1.15rem;
+  }
+  .edu-top-right {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .edu-top-right .edu-class-pill {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .edu-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-left: 0;
+  }
+  .edu-top-panel[data-open="true"] {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 0 4px;
+    border-top: 1px solid var(--edu-line);
+  }
+}
