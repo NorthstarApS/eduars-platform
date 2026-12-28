@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { optionalEnv } from "./env.server";
 
 export type RateLimitOptions = {
@@ -16,17 +17,24 @@ export type TrustProxyMode = false | true | "cloudflare";
 
 type BucketEntry = {
   timestamps: number[];
-  lastSeen: number;
+  /** Per entry, so a check on a short window never drops a bucket with a longer one. */
+  expiresAt: number;
 };
 
 const store = new Map<string, BucketEntry>();
 let lastGc = 0;
 
-function gc(now: number, maxWindowMs: number) {
-  if (now - lastGc < 30_000 && store.size < 2000) return;
-  lastGc = now;
-  for (const [key, entry] of store) {
-    if (now - entry.lastSeen > maxWindowMs) store.delete(key);
+const MAX_ENTRIES = 50_000;
+
+function gc(now: number) {
+  if (now - lastGc >= 30_000 || (store.size > MAX_ENTRIES && now - lastGc >= 1000)) {
+    lastGc = now;
+    for (const [key, entry] of store) if (now >= entry.expiresAt) store.delete(key);
+  }
+  // Hard memory ceiling: drop the oldest buckets first.
+  for (const key of store.keys()) {
+    if (store.size <= MAX_ENTRIES) break;
+    store.delete(key);
   }
 }
 
@@ -49,11 +57,11 @@ export function clientIpFromRequest(
 
   if (trustProxy === "cloudflare") {
     const cfIp = request.headers.get("cf-connecting-ip")?.trim();
-    if (cfIp) return cfIp;
+    if (cfIp && isIP(cfIp)) return cfIp;
   }
 
   const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
+  if (real && isIP(real)) return real;
 
   const xff = request.headers.get("x-forwarded-for");
   if (xff) {
@@ -63,7 +71,7 @@ export function clientIpFromRequest(
       .map((s) => s.trim())
       .filter(Boolean);
     const rightmost = parts[parts.length - 1];
-    if (rightmost) return rightmost;
+    if (rightmost && isIP(rightmost)) return rightmost;
   }
 
   return "direct";
@@ -75,16 +83,16 @@ export function checkRateLimit(
   options: RateLimitOptions,
   now = Date.now(),
 ): RateLimitResult {
-  gc(now, Math.max(options.windowMs, 60_000));
+  gc(now);
   const id = `${bucket}:${key}`;
   const cutoff = now - options.windowMs;
   let entry = store.get(id);
   if (!entry) {
-    entry = { timestamps: [], lastSeen: now };
+    entry = { timestamps: [], expiresAt: 0 };
     store.set(id, entry);
   }
   entry.timestamps = entry.timestamps.filter((t) => t > cutoff);
-  entry.lastSeen = now;
+  entry.expiresAt = now + options.windowMs;
 
   if (entry.timestamps.length >= options.max) {
     const oldest = entry.timestamps[0] ?? now;
