@@ -1,7 +1,7 @@
 # SkoleABC → Eduars: kontrakt for købshændelser
 
 **Dato:** 28. december 2026
-**Gælder:** `POST /api/skoleabc/webhook`. Kun Eduars-siden er ændret. SkoleABC-checkout og afsenderen er ikke rørt.
+**Gælder:** `POST /api/skoleabc/webhook`. SkoleABC-checkout er ikke rørt. Et udkast til afsenderen, som ikke er installeret, ligger i `integrations/skoleabc-woocommerce/`.
 
 ## Hændelsen
 
@@ -12,7 +12,7 @@
 | `productCode` | Påkrævet | Produktets kode |
 | `orderId` | **Bør altid sendes** (tekst) | Ordrenummeret. Skal være det samme ved køb og refundering |
 | `email` | Valgfri | Køberens e-mail. Bruges kun, når `orderId` mangler |
-| `occurredAt` | Tidspunkt | Gemmes, men styrer ikke behandlingen |
+| `occurredAt` | Påkrævet, ISO 8601 i UTC | Hvornår købet eller refunderingen skete. Afgør, om en refundering, der kom først, gælder købet |
 
 Signaturen er uændret: HMAC-SHA256 af `<timestamp>.<rå body>` i `x-eduars-signature`, med tidspunktet i millisekunder i `x-eduars-timestamp`.
 
@@ -24,9 +24,33 @@ Signaturen er uændret: HMAC-SHA256 af `<timestamp>.<rå body>` i `x-eduars-sign
 
 Et `orderId` uden match falder ikke tilbage til e-mail.
 
+## Refundering før købet
+
+Når et køb med `orderId` modtages, ser Eduars efter en refundering eller annullering af samme produkt og ordre, som er modtaget tidligere, men har samme eller senere `occurredAt`. Findes den, registreres købet som lukket, og der gives ingen kode. Kan et af tidspunkterne ikke læses, lukkes købet også.
+
+Et nyt køb på samme ordre med senere `occurredAt` og nyt `id` giver adgang. Afsenderen skal sende en ordres hændelser i rækkefølge: En refundering, der modtages efter et nyere køb på samme ordre, lukker også det nyere køb.
+
+Uden `orderId` virker denne beskyttelse ikke.
+
 ## Svar og opfølgning
 
-Svaret til afsenderen er uændret: `{ ok, duplicate }`, og ved køb også `claimToken`. Ved 5xx er intet gemt, og hændelsen skal sendes igen.
+| Situation | Svar (200) |
+|---|---|
+| Nyt køb | `{ ok: true, duplicate: false, claimToken }` |
+| Samme køb sendt igen | `{ ok: true, duplicate: true, claimToken }` med **samme** kode |
+| Køb, der er refunderet eller annulleret, også ved gensendelse | `{ ok: true, duplicate, revoked: true }` uden kode |
+| Refundering eller annullering | `{ ok: true, duplicate }` |
+| Ukendt type | `{ ok: false, error: "unknown-event" }` |
+
+Forkert signatur giver 401, og for mange kald giver 429. Ved 429 og 5xx er intet gemt, og hændelsen skal sendes igen med samme `id`, men med nyt tidspunkt og ny signatur.
+
+## Indløsningskoden
+
+Koden er `claim_` + HMAC-SHA256 af hændelsens `id` med webhook-hemmeligheden (256 bit). Eduars gemmer kun dens SHA-256. Derfor kan den gives igen, uden at den står i databasen.
+
+- Køb fra før denne ændring har en tilfældig kode, der stadig kan indløses. Den kan ikke gives igen; gensendelse svarer `{ ok: true, duplicate: true }`.
+- Skiftes hemmeligheden, kan ældre koder stadig indløses, men ikke gives igen.
+- **Lækker hemmeligheden, kan koder til uindløste køb beregnes ud fra hændelsernes id.** Skift den, og annullér uindløste køb.
 
 Resultatet af en refundering gemmes i `webhook_receipts.outcome`:
 
@@ -41,16 +65,15 @@ select received_at, payload from webhook_receipts
 where source = 'skoleabc' and outcome = 'unmatched' order by received_at;
 ```
 
-## Kendte begrænsninger (uændret adfærd)
+## Kendte begrænsninger
 
-- Kommer refunderingen før købet, bliver den `unmatched`, og købet giver stadig adgang.
-- Går svaret på et køb tabt, får afsenderen ikke `claimToken` igen ved gensendelse.
 - Hændelsens felter valideres ikke ud over signaturen.
+- Siden har ingen formular, hvor køberen kan indtaste koden. Kun `POST /api/skoleabc/claim` findes.
 
 ## Ældre køb
 
 Køb fra før migration 007 har hverken ordrenummer eller link til hændelsen. En refundering af dem bliver altid `unmatched` og skal håndteres manuelt.
 
-## Mangler hos afsenderen
+## Afsenderen
 
-Det er ikke undersøgt, om SkoleABC sender `orderId`. Det kræver en ændring i afsenderen og ejerens særskilte GO.
+Der er ikke fundet en eksisterende afsender. Webhooks i WooCommerce-databasen er ikke kontrolleret. Ejeren har godkendt, at `orderId` sendes, og at der bygges et udkast. Installation kræver et særskilt GO.
