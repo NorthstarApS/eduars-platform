@@ -112,7 +112,9 @@ async function projectState(
     }
     const groups = state.groups?.[cls.id];
     const rules = state.groupRules?.[cls.id] ?? [];
-    const settings = state.groupSettings?.[cls.id] ?? {};
+    const rawSettings = state.groupSettings?.[cls.id] ?? {};
+    // P0.4: stationPlans live in workspace_snapshots.state and must never mutate group_sets.settings
+    const { stationPlan: _sp, stationPlans: _sps, ...settings } = rawSettings as Record<string, unknown>;
     if (groups || rules.length || Object.keys(settings).length) {
       await q("insert into group_sets (class_id, payload, rules, settings) values ($1,$2,$3,$4)", [
         cls.id,
