@@ -1,0 +1,120 @@
+import { useEffect, useRef, useState } from "react";
+import { ColorWheel, useReducedMotion, WHEEL_PALETTE } from "../classroom/Wheel";
+import { useClassroom } from "../classroom/state";
+
+export function NameWheelTool() {
+  const { t, present, cls, state, setState, ready } = useClassroom();
+  const reduced = useReducedMotion();
+  const [exclude, setExclude] = useState(true);
+  const [drawn, setDrawn] = useState<string[]>([]);
+  const [current, setCurrent] = useState<string | null>(null);
+  const [face, setFace] = useState(present);
+  const spinFace = useRef(present);
+  const remaining = exclude ? present.filter((s) => !drawn.includes(s.id)) : present;
+  const presentKey = present.map((s) => s.id).join("|");
+
+  function persistDrawn(next: string[]) {
+    if (!cls) return;
+    setState((s) => ({ ...s, wheelDrawn: { ...(s.wheelDrawn ?? {}), [cls.id]: next } }));
+  }
+
+  useEffect(() => {
+    if (!ready) return;
+    const saved = (cls ? state.wheelDrawn?.[cls.id] : []) ?? [];
+    const valid = saved.filter((id) => present.some((s) => s.id === id));
+    const nextFace = exclude ? present.filter((s) => !valid.includes(s.id)) : present;
+    setDrawn(valid);
+    setCurrent(null);
+    setFace(nextFace.length ? nextFace : present);
+    spinFace.current = nextFace.length ? nextFace : present;
+  }, [ready, cls?.id, presentKey]);
+
+  if (!present.length) {
+    return (
+      <div className="edu-main">
+        <section className="edu-panel edu-empty-clay" style={{ ["--card-tint" as string]: "#dcd4fa" }}>
+          <img src="/illustrations/wheel.jpg" alt="" width={140} height={140} />
+          <h1>{t.tools.navnehjul.name}</h1>
+          <p>{t.wheel.empty || t.dash.emptyWheel}</p>
+        </section>
+      </div>
+    );
+  }
+  return (
+    <div className="edu-main edu-brain-layout edu-wheel-stage edu-wheel-page">
+      <div className="edu-wheel-cluster">
+      <ColorWheel
+        labels={face.map((s) => s.name)}
+        reduced={reduced}
+        spinLabel={t.wheel.spin}
+        prepareSpin={() => {
+          const next = remaining.length ? remaining : [];
+          spinFace.current = next;
+          setFace(next);
+          return next.map((s) => s.name);
+        }}
+        onPick={(i) => {
+          const person = spinFace.current[i];
+          if (!person) return;
+          setCurrent(person.name);
+          setDrawn((d) => {
+            const next = d.includes(person.id) ? d : [...d, person.id];
+            persistDrawn(next);
+            return next;
+          });
+        }}
+      />
+      {face.length > 8 ? (
+        <ol className="edu-wheel-names" aria-label={t.tools.navnehjul.name}>
+          {face.map((s, i) => (
+            <li key={s.id} style={{ ["--slice-tint" as string]: WHEEL_PALETTE[i % WHEEL_PALETTE.length] }}>
+              <span className="edu-wheel-num">{i + 1}</span>
+              <span>{s.name}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      </div>
+      <section className="edu-stage edu-wheel-result">
+        <p className="edu-kicker">{t.tools.navnehjul.name}</p>
+        <label className="edu-row">
+          <input type="checkbox" checked={exclude} onChange={(e) => setExclude(e.target.checked)} />
+          {t.wheel.exclude}
+        </label>
+        {current ? (
+          <h2 className="edu-wheel-pick">{current}</h2>
+        ) : (
+          <div className="edu-empty-clay">
+            <img src="/illustrations/wheel.jpg" alt="" width={120} height={120} />
+            <p className="edu-muted">{t.wheel.spin}</p>
+          </div>
+        )}
+        <p className="edu-wheel-count">
+          {drawn.length} / {present.length}
+        </p>
+        {drawn.length ? (
+          <div className="edu-wheel-drawn">
+            {drawn.map((id) => (
+              <span key={id} className="edu-chip">
+                {present.find((s) => s.id === id)?.name ?? id}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <button
+          className="edu-btn"
+          type="button"
+          onClick={() => {
+            setDrawn([]);
+            persistDrawn([]);
+            setCurrent(null);
+            setFace(present);
+            spinFace.current = present;
+          }}
+        >
+          {t.wheel.reset}
+        </button>
+      </section>
+    </div>
+  );
+}

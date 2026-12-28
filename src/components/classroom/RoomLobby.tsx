@@ -1,0 +1,211 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { closeLiveRoom, openLiveRoom, pollLiveRoom, resumeLiveRoom } from "../../lib/classroom/room-api";
+import type { JsonValue, PublicRoom, RoomKind } from "../../lib/classroom/rooms";
+import { useClassroom } from "./state";
+import { QrCode } from "./QrCode";
+import { StudentSim } from "./StudentSim";
+
+type LiveHandle = { code: string; teacherToken: string };
+
+export function RoomLobby({
+  kind,
+  payload,
+  onRoom,
+  children,
+  autoStart,
+  compact,
+}: {
+  kind: RoomKind;
+  payload: Record<string, JsonValue>;
+  onRoom?: (room: PublicRoom | null, handle: LiveHandle | null) => void;
+  children?: ReactNode;
+  autoStart?: boolean;
+  compact?: boolean;
+}) {
+  const { t, state } = useClassroom();
+  const [handle, setHandle] = useState<LiveHandle | null>(null);
+  const [room, setRoom] = useState<PublicRoom | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const joinUrl = handle ? `${origin}/deltag/${handle.code}/?lang=${state.uiLang}` : "";
+  const onRoomRef = useRef(onRoom);
+  onRoomRef.current = onRoom;
+  const payloadRef = useRef(payload);
+  payloadRef.current = payload;
+  const startedRef = useRef(false);
+  const storageKey = `eduars.live.${kind}`;
+
+  function remember(next: LiveHandle | null) {
+    try {
+      if (next) {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+        sessionStorage.setItem(storageKey, JSON.stringify(next));
+      } else {
+        localStorage.removeItem(storageKey);
+        sessionStorage.removeItem(storageKey);
+      }
+    } catch {
+      /* private mode */
+    }
+  }
+
+  function readSaved(): LiveHandle | null {
+    try {
+      const raw = localStorage.getItem(storageKey) ?? sessionStorage.getItem(storageKey);
+      if (!raw) return null;
+      const saved = JSON.parse(raw) as LiveHandle;
+      if (!saved?.code || !saved?.teacherToken) return null;
+      return saved;
+    } catch {
+      return null;
+    }
+  }
+
+  useEffect(() => {
+    if (handle || startedRef.current) return;
+    startedRef.current = true;
+    let cancelled = false;
+    (async () => {
+      const saved = readSaved();
+      if (saved) {
+        const polled = await pollLiveRoom({ data: { code: saved.code } });
+        if (!cancelled && polled.ok) {
+          remember(saved);
+          setHandle(saved);
+          setRoom(polled.room);
+          onRoomRef.current?.(polled.room, saved);
+          return;
+        }
+        remember(null);
+      }
+      try {
+        const remote = await resumeLiveRoom({ data: { kind } });
+        if (!cancelled && remote.ok) {
+          const next = { code: remote.code, teacherToken: remote.teacherToken };
+          remember(next);
+          setHandle(next);
+          setRoom(remote.room);
+          onRoomRef.current?.(remote.room, next);
+          return;
+        }
+      } catch {
+        /* local server resume is optional */
+      }
+      if (!autoStart || cancelled) return;
+      setBusy(true);
+      try {
+        const res = await openLiveRoom({ data: { kind, payload: payloadRef.current } });
+        if (cancelled) return;
+        const next = { code: res.code, teacherToken: res.teacherToken };
+        remember(next);
+        setHandle(next);
+        setRoom(res.room);
+        onRoomRef.current?.(res.room, next);
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      startedRef.current = false;
+    };
+  }, [autoStart, handle, kind, storageKey]);
+
+  useEffect(() => {
+    if (!handle) return;
+    let stop = false;
+    const tick = async () => {
+      const res = await pollLiveRoom({ data: { code: handle.code } });
+      if (stop) return;
+      if (res.ok) {
+        setRoom(res.room);
+        onRoomRef.current?.(res.room, handle);
+      } else {
+        setRoom(null);
+        onRoomRef.current?.(null, null);
+      }
+    };
+    void tick();
+    const id = window.setInterval(() => void tick(), 900);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [handle]);
+
+  return (
+    <div className={`edu-panel edu-live-lobby${compact ? " edu-live-lobby-compact" : ""}`}>
+      {!handle ? (
+        <button
+          className="edu-btn edu-btn-primary"
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const res = await openLiveRoom({ data: { kind, payload } });
+              const next = { code: res.code, teacherToken: res.teacherToken };
+              remember(next);
+              setHandle(next);
+              setRoom(res.room);
+              onRoom?.(res.room, next);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {t.live.openRoom}
+        </button>
+      ) : (
+        <>
+          <p className="edu-join-code" aria-label={t.joinCode}>
+            {handle.code}
+          </p>
+          <QrCode text={joinUrl} label={`${t.live.showQr} ${handle.code}`} />
+          <p className="edu-muted edu-join-url">{joinUrl}</p>
+          <p className="edu-muted">{t.live.persistHint}</p>
+          <div className="edu-row">
+            <button
+              className="edu-btn"
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(joinUrl);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+              }}
+            >
+              {copied ? t.live.copied : t.live.copyLink}
+            </button>
+            <button
+              className="edu-btn"
+              type="button"
+              onClick={async () => {
+                await closeLiveRoom({ data: { code: handle.code, teacherToken: handle.teacherToken } });
+                remember(null);
+                setHandle(null);
+                setRoom(null);
+                onRoom?.(null, null);
+              }}
+            >
+              {t.live.closeRoom}
+            </button>
+          </div>
+          <h3>
+            {t.live.studentsHere} ({room?.students.length ?? 0})
+          </h3>
+          <ul className="edu-student-list">
+            {(room?.students ?? []).map((s) => (
+              <li key={s.id} className="edu-chip" data-connected={s.connected === false ? "no" : "yes"}>
+                {s.name}
+                {s.connected === false ? ` · ${t.live.disconnected}` : ""}
+              </li>
+            ))}
+          </ul>
+          <StudentSim code={handle.code} />
+          {children}
+        </>
+      )}
+    </div>
+  );
+}

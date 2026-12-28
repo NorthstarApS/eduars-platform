@@ -1,0 +1,68 @@
+{
+  "base": "http://127.0.0.1:4188",
+  "stamp": 1798482378046,
+  "build": "index-BL15tVem.js",
+  "checks": {
+    "guest-data-location": {
+      "ok": true,
+      "evidence": "{\"local\":[\"eduars.classroom.owner\",\"eduars.classroom.v1\"],\"session\":[\"tsr-scroll-restoration-v1_3\"],\"owner\":\"guest\",\"classroom\":true,\"pending\":false,\"classroomHasGuest\":true}"
+    },
+    "new-account-dialog": {
+      "ok": true,
+      "evidence": "status=Ikke gemt — vælg først; materialer=true"
+    },
+    "new-account-saved": {
+      "ok": true,
+      "evidence": "{\"classNames\":[\"GAEST-1798482378046\"],\"boardTitles\":[\"Tavle-GAEST-1798482378046\"],\"lessonTitles\":[\"Lektion-GAEST-1798482378046\"]}"
+    },
+    "new-account-pending-cleared": {
+      "ok": true,
+      "evidence": "{\"local\":[\"eduars.classroom.owner\",\"eduars.classroom.v1\"],\"session\":[\"tsr-scroll-restoration-v1_3\"],\"owner\":\"9rgsdL5yk7e0fi1JSGSeBkFaZ69KWykM\",\"classroom\":true,\"pending\":false,\"classroomHasGuest\":true}"
+    },
+    "existing-dialog-materials": {
+      "ok": true,
+      "evidence": "Gæstens materialer er ikke gemt på kontoen\n\nDu har arbejdet uden login. Materialerne ligger kun i denne browser, indtil serveren har bekræftet. Kontoens egne klasser og tavler bliver ikke overskrevet. Intet gæstearbejde slettes, før gemningen er bekræftet.\n\nAllerede på kontoen: Klasser: KONTO-1798482378046 · Tavler: Tavle-KONTO-1798482378046\n\nGæstens materialer\n\nKlasser\n GAESTB-1798482378046 · 2 e"
+    },
+    "name-conflict-visible": {
+      "ok": true,
+      "evidence": "konfliktknap synlig"
+    },
+    "cancel-keeps-guest": {
+      "ok": true,
+      "evidence": "{\"cancelledStore\":{\"local\":[\"eduars.classroom.owner\",\"eduars.guest.pending.v1\",\"eduars.classroom.v1\"],\"session\":[\"tsr-scroll-restoration-v1_3\"],\"owner\":\"QnCmwqCMgtHn3UzCd2MUoLd2f9BoYACf\",\"classroom\":true,\"pending\":true,\"classroomHasGuest\":false},\"classNames\":[\"KONTO-1798482378046\"]}"
+    },
+    "network-fail-keeps-guest": {
+      "ok": true,
+      "evidence": "{\"local\":[\"eduars.classroom.owner\",\"eduars.guest.pending.v1\",\"eduars.classroom.v1\"],\"session\":[\"tsr-scroll-restoration-v1_3\"],\"owner\":\"QnCmwqCMgtHn3UzCd2MUoLd2f9BoYACf\",\"classroom\":true,\"pending\":true,\"classroomHasGuest\":false}"
+    },
+    "retry-keep-both": {
+      "ok": true,
+      "evidence": "{\"classNames\":[\"KONTO-1798482378046\",\"GAESTB-1798482378046\"],\"boardTitles\":[\"Tavle-KONTO-1798482378046\",\"Tavle-KONTO-1798482378046 (gæst)\"]}"
+    },
+    "keep-both-boards": {
+      "ok": true,
+      "evidence": "[\"Tavle-KONTO-1798482378046\",\"Tavle-KONTO-1798482378046 (gæst)\"]"
+    },
+    "double-submit": {
+      "ok": true,
+      "evidence": "[\"KONTODBL-1798482378046\",\"GAESTDBL-1798482378046\"]"
+    },
+    "browser-close-pending": {
+      "ok": true,
+      "evidence": "{\"pendingBeforeClose\":{\"local\":[\"eduars.classroom.owner\",\"eduars.guest.pending.v1\",\"eduars.classroom.v1\"],\"session\":[\"tsr-scroll-restoration-v1_3\"],\"owner\":\"guest\",\"classroom\":true,\"pending\":true,\"classroomHasGuest\":true},\"reopenVisible\":true}"
+    },
+    "select-save": {
+      "ok": true,
+      "evidence": "[\"KONTOLUK-1798482378046\",\"GAESTLUK-1798482378046\"]"
+    },
+    "rename": {
+      "ok": true,
+      "evidence": "[\"KONTONAVN-1798482378046\",\"OMDOBT-1798482378046\"]"
+    },
+    "reject-foreign-or-dangling": {
+      "ok": true,
+      "evidence": "status=400 body={\"ok\":false,\"error\":\"invalid-references\",\"details\":[\"page-class-missing\"]}"
+    }
+  },
+  "failed": []
+}

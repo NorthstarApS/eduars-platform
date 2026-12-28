@@ -1,0 +1,8 @@
+{
+  "objs": [
+    {"t":"circle","m":[10,8],"r":3,"c":"blau","w":1},
+    {"t":"seg","a":[7,8],"b":[13,8],"c":"rot","w":1},
+    {"t":"pt","p":[10,8],"c":"ink","w":1}
+  ],
+  "S": {"tool":"pen","color":"blau","w":1,"bg":"karo","finger":true,"dims":true,"geo":false,"lin":false,"comp":true}
+}

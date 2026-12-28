@@ -1,0 +1,12 @@
+{
+  "objs": [],
+  "S": {"tool":"hand","color":"blau","w":1,"bg":"koord","finger":true,"dims":true},
+  "fns": [
+    {"e":"x^2-4","c":"blau","on":true},
+    {"e":"","c":"rot","on":false},
+    {"e":"","c":"gruen","on":false},
+    {"e":"","c":"orange","on":false},
+    {"e":"","c":"violett","on":false},
+    {"e":"","c":"ink","on":false}
+  ]
+}

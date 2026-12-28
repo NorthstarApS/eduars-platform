@@ -1,0 +1,240 @@
+import { createServerFn } from "@tanstack/react-start";
+import {
+  closeOwnerRooms,
+  closeRoom,
+  createRoom,
+  getRoom,
+  latestRoomForOwner,
+  roomByTeacherToken,
+  joinStudent,
+  joinManyStudents,
+  leaveStudent,
+  postEvent,
+  postManyEvents,
+  simulateClassAnswers,
+  publicRoom,
+  setPayload,
+  type RoomKind,
+} from "./rooms";
+
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
+function asKind(v: unknown): RoomKind {
+  if (
+    v === "quiz" ||
+    v === "wall" ||
+    v === "typing" ||
+    v === "video" ||
+    v === "lesson" ||
+    v === "poll" ||
+    v === "cloud" ||
+    v === "exit"
+  ) {
+    return v;
+  }
+  throw new Error("bad-kind");
+}
+
+function asObj(v: unknown): Record<string, JsonValue> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return v as Record<string, JsonValue>;
+}
+
+async function disk() {
+  return import("./rooms-disk.server");
+}
+
+async function ready() {
+  const store = await disk();
+  store.hydrateRoomsFromDisk();
+  try {
+    const live = await import("../../server/live.server");
+    await live.hydrateRoomsFromPostgres();
+  } catch {
+    /* database may be unavailable in isolated engine tests */
+  }
+  return store;
+}
+
+async function persistAll(store: Awaited<ReturnType<typeof disk>>) {
+  store.persistRoomsToDisk();
+  try {
+    const live = await import("../../server/live.server");
+    await live.persistRoomsToPostgres();
+  } catch {
+    /* keep disk persist if database is down */
+  }
+}
+
+export const openLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { kind: RoomKind; payload?: Record<string, JsonValue> }) => ({
+    kind: asKind(d.kind),
+    payload: asObj(d.payload),
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    let ownerUserId: string | null = null;
+    try {
+      const { currentSession } = await import("../../server/session.server");
+      const session = await currentSession();
+      ownerUserId = session?.user?.id ?? null;
+    } catch {
+      ownerUserId = null;
+    }
+    if (ownerUserId) closeOwnerRooms(data.kind, ownerUserId);
+    const room = createRoom(data.kind, data.payload, ownerUserId);
+    await persistAll(store);
+    return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
+  });
+
+export const joinLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string; name: string; studentId?: string }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    name: String(d.name ?? ""),
+    studentId: d.studentId ? String(d.studentId) : undefined,
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const result = joinStudent(data.code, data.name, data.studentId);
+    if (result.ok) await persistAll(store);
+    return result;
+  });
+
+export const joinManyLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string; count?: number }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    count: Math.max(1, Math.min(40, Number(d.count ?? 35) || 35)),
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const names = Array.from({ length: data.count }, (_, i) => `Elev ${i + 1}`);
+    const result = joinManyStudents(data.code, names);
+    if (result.ok) await persistAll(store);
+    return result;
+  });
+
+export const leaveLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string; studentId: string }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    studentId: String(d.studentId ?? ""),
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const result = leaveStudent(data.code, data.studentId);
+    if (result.ok) await persistAll(store);
+    return result;
+  });
+
+export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { kind: RoomKind; teacherToken?: string; code?: string }) => ({
+    kind: asKind(d.kind),
+    teacherToken: d.teacherToken ? String(d.teacherToken) : "",
+    code: d.code ? String(d.code).toUpperCase() : "",
+  }))
+  .handler(async ({ data }) => {
+    await ready();
+    if (data.teacherToken) {
+      const room = data.code ? getRoom(data.code) : roomByTeacherToken(data.teacherToken);
+      if (!room || room.kind !== data.kind || room.teacherToken !== data.teacherToken) {
+        return { ok: false as const, error: "missing" as const };
+      }
+      return {
+        ok: true as const,
+        code: room.code,
+        teacherToken: room.teacherToken,
+        room: publicRoom(room),
+      };
+    }
+    try {
+      const { currentSession } = await import("../../server/session.server");
+      const session = await currentSession();
+      if (session?.user?.id) {
+        const room = latestRoomForOwner(data.kind, session.user.id);
+        if (!room) return { ok: false as const, error: "missing" as const };
+        return {
+          ok: true as const,
+          code: room.code,
+          teacherToken: room.teacherToken,
+          room: publicRoom(room),
+        };
+      }
+    } catch {
+      /* unauthenticated resume is denied */
+    }
+    return { ok: false as const, error: "missing" as const };
+  });
+
+export const pollLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string }) => ({ code: String(d.code ?? "").toUpperCase() }))
+  .handler(async ({ data }) => {
+    await ready();
+    const room = getRoom(data.code);
+    if (!room) return { ok: false as const, error: "missing" as const };
+    return { ok: true as const, room: publicRoom(room) };
+  });
+
+export const postLiveEvent = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string; type: string; body?: Record<string, JsonValue>; studentId?: string }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    type: String(d.type ?? ""),
+    body: asObj(d.body),
+    studentId: d.studentId ? String(d.studentId) : undefined,
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const result = postEvent(data.code, data.type, data.body, data.studentId);
+    if (result.ok) await persistAll(store);
+    return result;
+  });
+
+export const simulateLiveAnswers = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string }) => ({ code: String(d.code ?? "").toUpperCase() }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const result = simulateClassAnswers(data.code);
+    if (result.ok) await persistAll(store);
+    return result;
+  });
+
+export const postManyLiveEvents = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string; events: Array<{ type: string; body?: Record<string, JsonValue>; studentId?: string }> }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    events: Array.isArray(d.events)
+      ? d.events.slice(0, 40).map((event) => ({
+          type: String(event.type ?? ""),
+          body: asObj(event.body),
+          studentId: event.studentId ? String(event.studentId) : undefined,
+        }))
+      : [],
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const result = postManyEvents(data.code, data.events);
+    if (result.ok) await persistAll(store);
+    return result;
+  });
+
+export const patchLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string; teacherToken: string; payload: Record<string, JsonValue> }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    teacherToken: String(d.teacherToken ?? ""),
+    payload: asObj(d.payload),
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const result = setPayload(data.code, data.payload, data.teacherToken);
+    if (result.ok) await persistAll(store);
+    return result;
+  });
+
+export const closeLiveRoom = createServerFn({ method: "POST", strict: false })
+  .validator((d: { code: string; teacherToken: string }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    teacherToken: String(d.teacherToken ?? ""),
+  }))
+  .handler(async ({ data }) => {
+    const store = await ready();
+    const result = closeRoom(data.code, data.teacherToken);
+    if (result.ok) await persistAll(store);
+    return result;
+  });

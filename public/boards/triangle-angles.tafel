@@ -1,0 +1,9 @@
+{
+  "objs": [
+    {"t":"poly","pts":[[4,16],[14,16],[10.133,5.377]],"closed":true,"c":"blau","w":1},
+    {"t":"angle","a":[14,16],"s":[4,16],"b":[10.133,5.377],"c":"rot"},
+    {"t":"angle","a":[4,16],"s":[14,16],"b":[10.133,5.377],"c":"rot"},
+    {"t":"angle","a":[4,16],"s":[10.133,5.377],"b":[14,16],"c":"rot"}
+  ],
+  "S": {"tool":"pen","color":"blau","w":1,"bg":"karo","finger":true,"dims":true,"geo":true,"lin":false,"comp":false}
+}

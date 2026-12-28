@@ -1,0 +1,310 @@
+import { roomCode, uid } from "./id";
+
+export type RoomKind = "quiz" | "wall" | "typing" | "video" | "lesson" | "poll" | "cloud" | "exit";
+
+export type RoomStudent = { id: string; name: string; joinedAt: number; connected?: boolean };
+
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
+export type RoomEvent = { at: number; type: string; body: Record<string, JsonValue> };
+
+export type Room = {
+  code: string;
+  kind: RoomKind;
+  createdAt: number;
+  lastActivity: number;
+  teacherToken: string;
+  ownerUserId: string | null;
+  payload: Record<string, JsonValue>;
+  students: RoomStudent[];
+  events: RoomEvent[];
+};
+
+const rooms = new Map<string, Room>();
+
+export const ROOM_MAX_AGE_MS = 1000 * 60 * 180;
+export const ROOM_IDLE_MS = 1000 * 60 * 30;
+
+export function nowMs() {
+  return Date.now();
+}
+
+function gc(now = nowMs()) {
+  for (const [code, room] of rooms) {
+    if (now - room.createdAt > ROOM_MAX_AGE_MS || now - room.lastActivity > ROOM_IDLE_MS) {
+      rooms.delete(code);
+    }
+  }
+}
+
+function touch(room: Room, now = nowMs()) {
+  room.lastActivity = now;
+}
+
+export function putRoom(room: Room) {
+  gc();
+  rooms.set(room.code, room);
+}
+
+export function getRoom(code: string): Room | undefined {
+  gc();
+  const room = rooms.get(code.toUpperCase());
+  if (!room) return undefined;
+  const now = nowMs();
+  if (now - room.createdAt > ROOM_MAX_AGE_MS || now - room.lastActivity > ROOM_IDLE_MS) {
+    rooms.delete(room.code);
+    return undefined;
+  }
+  return room;
+}
+
+export function mutateRoom(code: string, fn: (room: Room) => void): Room | undefined {
+  const room = getRoom(code);
+  if (!room) return undefined;
+  fn(room);
+  touch(room);
+  rooms.set(room.code, room);
+  return room;
+}
+
+export function createRoom(kind: RoomKind, payload: Record<string, JsonValue> = {}, ownerUserId: string | null = null): Room {
+  gc();
+  let code = roomCode(6);
+  while (rooms.has(code)) code = roomCode(6);
+  const now = nowMs();
+  const room: Room = {
+    code,
+    kind,
+    createdAt: now,
+    lastActivity: now,
+    teacherToken: uid("teach"),
+    ownerUserId,
+    payload,
+    students: [],
+    events: [],
+  };
+  rooms.set(code, room);
+  return room;
+}
+
+export function joinStudent(code: string, name: string, studentId?: string) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  const trimmed = name.trim().slice(0, 40);
+  if (!trimmed) return { ok: false as const, error: "need-name" as const };
+  const reconnect = (existing: RoomStudent) => {
+    existing.name = trimmed;
+    existing.connected = true;
+    existing.joinedAt = nowMs();
+    room.events.push({ at: nowMs(), type: "reconnect", body: { id: existing.id, name: existing.name } });
+    trimEvents(room);
+    touch(room);
+    return { ok: true as const, student: existing, room: publicRoom(room) };
+  };
+  if (studentId) {
+    const existing = room.students.find((s) => s.id === studentId);
+    if (existing) return reconnect(existing);
+  }
+  const sameName = room.students.filter((s) => s.name === trimmed);
+  if (sameName.length) return reconnect(sameName[sameName.length - 1]);
+  const student: RoomStudent = { id: studentId || uid("el"), name: trimmed, joinedAt: nowMs(), connected: true };
+  room.students.push(student);
+  room.events.push({ at: nowMs(), type: "join", body: { id: student.id, name: student.name } });
+  trimEvents(room);
+  touch(room);
+  return { ok: true as const, student, room: publicRoom(room) };
+}
+
+export function joinManyStudents(code: string, names: string[]) {
+  const joined = [];
+  for (const name of names) {
+    const result = joinStudent(code, name);
+    if (result.ok) joined.push(result.student);
+  }
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  return { ok: true as const, students: joined, room: publicRoom(room) };
+}
+
+export function leaveStudent(code: string, studentId: string) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  const student = room.students.find((s) => s.id === studentId);
+  if (!student) return { ok: false as const, error: "not-joined" as const };
+  student.connected = false;
+  room.events.push({ at: nowMs(), type: "leave", body: { id: student.id, name: student.name } });
+  trimEvents(room);
+  touch(room);
+  return { ok: true as const, student, room: publicRoom(room) };
+}
+
+export function postEvent(code: string, type: string, body: Record<string, JsonValue>, studentId?: string) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  if (studentId && !room.students.some((s) => s.id === studentId)) {
+    return { ok: false as const, error: "not-joined" as const };
+  }
+  if (studentId && (type === "vote" || type === "answer")) {
+    const qIndex = type === "answer" ? Number(body.qIndex ?? 0) : null;
+    room.events = room.events.filter((event) => {
+      if (event.type !== type || event.body.studentId !== studentId) return true;
+      if (type === "answer") return Number(event.body.qIndex ?? 0) !== qIndex;
+      return false;
+    });
+  }
+  room.events.push({ at: nowMs(), type, body: studentId ? { ...body, studentId } : body });
+  trimEvents(room);
+  touch(room);
+  return { ok: true as const, room: publicRoom(room) };
+}
+
+export function simulateClassAnswers(code: string) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  const activity = room.kind === "lesson" ? String(room.payload.activity ?? "wait") : room.kind;
+  const targets = room.students.filter((student) => student.name.startsWith("Elev "));
+  const events: Array<{ type: string; studentId: string; body: Record<string, JsonValue> }> = [];
+  targets.forEach((student, index) => {
+    if (activity === "quiz") {
+      events.push({ type: "answer", studentId: student.id, body: { option: index % 4, qIndex: Number(room.payload.qIndex ?? 0) } });
+    } else if (activity === "exit") {
+      events.push({ type: "exit", studentId: student.id, body: { text: `${student.name} har forstået opgaven.`, author: student.name } });
+    } else if (activity === "poll") {
+      events.push({ type: "vote", studentId: student.id, body: { option: index % 2 } });
+    } else if (activity === "cloud") {
+      events.push({ type: "word", studentId: student.id, body: { text: "sammen" } });
+    } else if (activity === "wall") {
+      events.push({
+        type: "note",
+        studentId: student.id,
+        body: { id: `${student.id}-note`, text: `${student.name} er med`, color: "#fde68a", author: student.name },
+      });
+    }
+  });
+  const posted = postManyEvents(code, events);
+  if (!posted.ok) return posted;
+  return { ...posted, activity };
+}
+
+export function postManyEvents(code: string, events: Array<{ type: string; body: Record<string, JsonValue>; studentId?: string }>) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  let accepted = 0;
+  for (const event of events) {
+    if (event.studentId && !room.students.some((s) => s.id === event.studentId)) continue;
+    const posted = postEvent(code, event.type, event.body, event.studentId);
+    if (posted.ok) accepted += 1;
+  }
+  trimEvents(room);
+  touch(room);
+  return { ok: true as const, accepted, room: publicRoom(room) };
+}
+
+export function setPayload(code: string, payload: Record<string, JsonValue>, teacherToken: string) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  if (room.teacherToken !== teacherToken) return { ok: false as const, error: "forbidden" as const };
+  room.payload = payload;
+  touch(room);
+  return { ok: true as const, room: publicRoom(room) };
+}
+
+export function closeOwnerRooms(kind: RoomKind, ownerUserId: string) {
+  if (!ownerUserId) return 0;
+  let closed = 0;
+  for (const room of [...rooms.values()]) {
+    if (room.kind === kind && room.ownerUserId === ownerUserId) {
+      rooms.delete(room.code);
+      closed += 1;
+    }
+  }
+  return closed;
+}
+
+export function closeRoom(code: string, teacherToken: string) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  if (room.teacherToken !== teacherToken) return { ok: false as const, error: "forbidden" as const };
+  rooms.delete(room.code);
+  if (room.ownerUserId) closeOwnerRooms(room.kind, room.ownerUserId);
+  return { ok: true as const };
+}
+
+function trimEvents(room: Room) {
+  if (room.events.length > 400) room.events = room.events.slice(-400);
+}
+
+export function publicRoom(room: Room) {
+  return {
+    code: room.code,
+    kind: room.kind,
+    payload: room.payload,
+    students: room.students.map((s) => ({ id: s.id, name: s.name, connected: s.connected !== false })),
+    events: room.events.slice(-200),
+    createdAt: room.createdAt,
+    lastActivity: room.lastActivity,
+  };
+}
+
+export type PublicRoom = ReturnType<typeof publicRoom>;
+
+export function latestRoom(kind: RoomKind): Room | undefined {
+  gc();
+  return [...rooms.values()]
+    .filter((room) => room.kind === kind)
+    .sort((a, b) => b.lastActivity - a.lastActivity)[0];
+}
+
+export function roomByTeacherToken(token: string): Room | undefined {
+  gc();
+  if (!token) return undefined;
+  return [...rooms.values()].find((room) => room.teacherToken === token);
+}
+
+export function latestRoomForOwner(kind: RoomKind, ownerUserId: string): Room | undefined {
+  gc();
+  if (!ownerUserId) return undefined;
+  return [...rooms.values()]
+    .filter((room) => room.kind === kind && room.ownerUserId === ownerUserId)
+    .sort((a, b) => b.lastActivity - a.lastActivity)[0];
+}
+
+export function exportRooms(): Room[] {
+  gc();
+  return [...rooms.values()];
+}
+
+export function importRooms(list: Room[]) {
+  rooms.clear();
+  for (const room of list) {
+    if (room?.code) rooms.set(room.code, { ...room, ownerUserId: room.ownerUserId ?? null });
+  }
+}
+
+export function mergeRooms(list: Room[]) {
+  for (const room of list) {
+    if (!room?.code) continue;
+    const existing = rooms.get(room.code);
+    if (!existing) {
+      rooms.set(room.code, { ...room, ownerUserId: room.ownerUserId ?? null });
+      continue;
+    }
+    rooms.set(room.code, {
+      ...existing,
+      ...room,
+      ownerUserId: room.ownerUserId ?? existing.ownerUserId,
+      teacherToken: room.teacherToken || existing.teacherToken,
+      events: room.events.length >= existing.events.length ? room.events : existing.events,
+      students: room.students.length >= existing.students.length ? room.students : existing.students,
+    });
+  }
+}
+
+export function __resetRoomsForTests() {
+  rooms.clear();
+}
+
+export function __roomCountForTests() {
+  gc();
+  return rooms.size;
+}

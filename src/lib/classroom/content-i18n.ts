@@ -1,0 +1,740 @@
+import type { UiLang } from "./themes";
+import type { BrainBreak } from "./brainbreaks";
+import type { Passage } from "./typing";
+import type { WordClass, WordItem } from "./subjects";
+
+type Pair = { title: string; body: string };
+type PassageCopy = { title: string; text: string };
+
+const BRAIN_COPY: Record<Exclude<UiLang, "da">, Record<string, Pair>> = {
+  en: {
+    "tampen-braender": { title: "You're getting warmer", body: "One person hides a small object. The others walk around. When you are close, the leader says “you're getting warmer”. First to point correctly wins." },
+    "stilleleg": { title: "Freeze game", body: "When the leader says “still”, you freeze. Anyone who moves sits down. Last one standing wins the round." },
+    "kongens-efterfoelger": { title: "Follow the king", body: "The king shows a movement. The class copies. Change king after five movements." },
+    "syv-spring": { title: "Seven jumps", body: "Seven jumps on the spot. Then seven claps. Then seven deep breaths." },
+    "lydkort": { title: "Sound card", body: "Turn your back to your partner. The partner makes three sounds with a pencil case or paper. Guess the order." },
+    "tre-ting-faelles": { title: "Three things in common", body: "Find three things you can both see in the room. Say them in turn without pointing." },
+    "fold-tegn": { title: "Fold drawing", body: "Fold a paper in half. Each draws your half without looking. Unfold and show the class." },
+    "fang-fingeren": { title: "Catch the finger", body: "The index finger rests in the partner’s open hand. When someone says “now”, the hand catches and the finger escapes." },
+    "gaet-en-lyd": { title: "Guess a sound", body: "Turn around. The partner makes one sound. Guess the source. Switch after three sounds." },
+    "vinduesvejr": { title: "Window weather", body: "Look outside. Say three weather words. No repeats in the class." },
+    "skulder-cirkler": { title: "Shoulder circles", body: "Ten slow circles forward, ten back. Quiet." },
+    "stav-navnet": { title: "Spell your name in the air", body: "Write your first name in the air with your index finger. Capital letters." },
+    "klap-rytme": { title: "Clap rhythm", body: "The teacher claps a rhythm. The class answers. Three rounds, harder each time." },
+    "oesten-for": { title: "East of the chair", body: "The teacher says a place word. You point. A wrong point sits for half a minute." },
+    "bogstav-jagt": { title: "Letter hunt", body: "Find five things in the room that start with the letter the teacher says." },
+    "ti-taeer": { title: "Ten toes", body: "Ten toe lifts, ten heel lifts. Quiet shoes." },
+    "spejl-makker": { title: "Mirror partner", body: "One person moves slowly. The other is the mirror. Switch after 30 seconds." },
+    "farve-stop": { title: "Colour stop", body: "When a colour is said, touch something of that colour. Last to touch chooses the next colour." },
+    "aandedraet-firkant": { title: "Square breathing", body: "In 4, hold 4, out 4, hold 4. Four rounds. Eyes may be closed." },
+    "stav-baglaens": { title: "Spell backwards", body: "The teacher says a three-letter word. You spell it backwards in chorus." },
+    "stol-reise": { title: "Chair trip", body: "Stand up, push the chair in, sit down again. Three times at the same pace." },
+    "hviske-linje": { title: "Whisper line", body: "A sentence is whispered along the row. The last person says it aloud. Compare with the original." },
+    "taelle-med-krop": { title: "Count with the body", body: "Count to 20. Jump on even numbers. Stand still on odd numbers." },
+    "mikro-stræk": { title: "Micro stretch", body: "Stretch arms up, down, to the side. Neck slowly. No jerks." },
+    "ord-kæde": { title: "Word chain", body: "The next word must start with the last letter. Theme: school things." },
+    "oje-hvile": { title: "Eye rest", body: "Rub hands warm. Place them over the eyes for 20 seconds. Open slowly." },
+    "taeus-minut": { title: "Minute of silence", body: "No talking. Listen for three sounds from outside. Share them afterwards." },
+    "finger-tabeller": { title: "Finger tables", body: "Show 7+8 with fingers without saying the number. The neighbour guesses." },
+    "rygskriv": { title: "Back writing", body: "Write a letter on the partner’s back. The partner guesses." },
+    "balance-et-ben": { title: "One-leg balance", body: "Right leg 15 seconds, left 15 seconds. Arms out." },
+    "kort-historie": { title: "Three-sentence story", body: "The class builds a story. Each student one sentence. Stop after three rounds." },
+    "vind-stille": { title: "Wind and still", body: "“Wind”: wave. “Still”: freeze. Change pace." },
+    "navn-klap": { title: "Name clap", body: "Say your name, clap the syllables. The next person continues." },
+    "papir-bold": { title: "Paper ball", body: "Slide a crumpled note along the table to the neighbour. Keep it on the table." },
+    "tegn-30": { title: "Draw in 30", body: "Draw what the teacher says in 30 seconds. Show each other without judging." },
+    "vand-pause": { title: "Water pause", body: "Drink water if you have it. Stretch the jaw. Swallow three times with a closed mouth." },
+    "sæt-dig-hvis": { title: "Sit down if", body: "“Sit down if you have read today.” Stand up again. Three new sentences." },
+    "skygge-gang": { title: "Shadow walk", body: "Walk on the spot as if the floor is soft. Then as if it is ice. Then as grass." },
+    "5-4-3-2-1": { title: "Five things", body: "Five things you see, four you hear, three you feel, two you smell, one you like about the room." },
+    "stavelse-hop": { title: "Syllable hop", body: "The teacher says a word. Hop once per syllable." },
+    "kort-debat": { title: "30-second case", body: "One person argues for 30 seconds. The other repeats the core in one sentence." },
+    "blyant-tromme": { title: "Pencil drum", body: "Drum a shared rhythm on the table edge. Stop on “zero”." },
+    "blik-vandret": { title: "Gaze walk", body: "Follow an imagined line around the ceiling. Slowly. Twice." },
+    "omvendt-tal": { title: "Reversed number", body: "The teacher says 47. You say 74 in chorus. Three new numbers." },
+    "hånd-alfabet": { title: "Hand alphabet", body: "Draw A, B and C with the whole arm. Large movements." },
+    "kompis-tak": { title: "Partner thanks", body: "Say one concrete thing the partner did well in the lesson. Switch." },
+    "stol-yoga": { title: "Chair yoga", body: "Roll shoulders, fold hands, stretch up. Feet on the floor." },
+    "lydløs-latter": { title: "Silent laugh", body: "Laugh without sound for 15 seconds. Stop. Breathe out." },
+    "kort-kort": { title: "Short memory", body: "The teacher says four words. You repeat them in reverse order." },
+    "dør-detektiv": { title: "Door detective", body: "How many hinges, handles and glass panes does the door have? Agree in pairs." },
+    "tæppe-tæer": { title: "Toes in the carpet", body: "Imagine a soft carpet. Curl the toes, release. Ten times." },
+    "mini-interview": { title: "Mini interview", body: "One question: “What was hard just before the break?” 45 seconds each." },
+    "klap-tavs": { title: "Clap to silence", body: "Clap with falling volume to a whisper, then silence." },
+    "nord-syd": { title: "North south east west", body: "Point correctly when the compass point is said. Pace increases." },
+    "tegn-følelse": { title: "Draw a feeling", body: "Draw “tired”, “curious” or “ready” with three strokes. Stop." },
+    "sætning-byg": { title: "Sentence build", body: "The teacher gives a verb. You make a sentence of exactly seven words." },
+    "øre-cup": { title: "Ear cup", body: "Hands behind the ears like bowls. Listen for 15 seconds. What changed?" },
+    "finger-labyrint": { title: "Finger maze", body: "Draw a spiral on the table with the finger inward, then outward." },
+    "to-sandt": { title: "Two truths one lie", body: "Say three sentences about your morning. The partner finds the false one." },
+    "rejse-siddende": { title: "Stand-sit", body: "Stand on “go”, sit on “sit”. Mix the two words." },
+    "vokal-kor": { title: "Vowel choir", body: "Sing a-e-i-o-u on one breath. Softly." },
+    "skulder-makker": { title: "Shoulder partner", body: "Hand on your own shoulder, circle. The partner mirrors the pace." },
+    "tal-trin": { title: "Number steps", body: "Count in the 3 times table, one step on the spot per number to 30." },
+    "vindue-farver": { title: "Window colours", body: "Which colours can you see outside? Write three. Compare in pairs." },
+    "hånd-tryk-leg": { title: "Handshake game", body: "Shake hands, let go, shake hands behind the back. Laughing is allowed, noise is not." },
+    "kort-tak": { title: "Short thanks", body: "Think of one person in the room. Say thanks inside. Saying it aloud is optional." },
+    "bog-ryg": { title: "Spine guess", body: "The teacher describes a book spine in the room. First correct point wins the round." },
+    "sit-stand-claps": { title: "Sit-stand clap", body: "Clap, stand, clap, sit. Keep the pulse even." },
+    "næse-ånd": { title: "Nose breath", body: "In through the left nostril (finger on the right), out through the right. Three times. Optional." },
+    "ord-i-luften": { title: "Word in the air", body: "Write “hello” in the air with the nose. Then with the elbow." },
+    "lytte-par": { title: "Listening pair", body: "45 seconds: “What is filling your head?” The other person may only nod." },
+    "blyant-rulle": { title: "Pencil roll", body: "Roll the pencil from one hand to the other. Ten times. Quiet." },
+    "dæmpet-råb": { title: "Muted shout", body: "Say “hooray” with mouth movements without voice. Then once in a whisper." },
+    "kort-stræk-nakke": { title: "Neck clock", body: "Chin to chest, then ear to shoulder. Slowly. Both sides." },
+    "tal-stille": { title: "Silent count", body: "Count inside to 40. Raise a hand when you are done. Wait for everyone." },
+    "skygge-dyr": { title: "Shadow animal", body: "Make an animal with the hands. The neighbour guesses. No sound." },
+    "spørge-bold": { title: "Question ball", body: "Paper ball to a student. Whoever catches asks the next person a short subject question." },
+    "fod-alfabet": { title: "Foot alphabet", body: "Write three letters with the big toe in the shoe. Nobody may see. Share in pairs." },
+    "vind-pust": { title: "Puff of wind", body: "Blow as if you are blowing dust off the table. Three times. Shoulders down." },
+    "kort-mål": { title: "Short goal", body: "Write one goal for the rest of the lesson on a note. Fold it. Keep it yourself." },
+    "dobbelt-klap": { title: "Double clap", body: "Clap-clap-pause. Keep a shared tempo for 20 seconds." },
+    "sæt-navn": { title: "Name line", body: "Stand in alphabetical order by first name. Quiet. Check afterwards." },
+    "øre-venstre": { title: "Left ear", body: "Put the weight on the left foot. Listen only to the left side of the room for 15 seconds." },
+    "tre-stræk": { title: "Three stretches", body: "Arms up, fold forward, twist gently. Once each." },
+    "ord-maleri": { title: "Word painting", body: "Close eyes. The teacher says “forest”. Imagine three details. Share one." },
+    "hånd-varme": { title: "Hand warmth", body: "Rub hands for 10 seconds. Place them on the cheeks. Breathe out." },
+    "mini-stræk-hånd": { title: "Finger stretch", body: "Spread fingers, fist, spread. Ten times. Wrists roll." },
+    "gæt-tal": { title: "Guess the number", body: "The teacher thinks of a number 1–20. Yes/no questions from the class. At most six." },
+    "bord-tromme-stop": { title: "Table drum stop", body: "Drum evenly. When the teacher raises a hand, stop at once." },
+    "kig-væk": { title: "Look away", body: "Look as far away as you can without standing. Blink on purpose three times." },
+    "makker-spejl-ansigt": { title: "Face mirror", body: "Make a quiet face. The partner copies. Switch." },
+    "ryg-ret": { title: "Straight back", body: "Sit on the sit bones, lift the chest, lower the shoulders. Hold 15 seconds." },
+    "lyd-vejr": { title: "Sound weather", body: "Rain: fingers on the table. Thunder: one thump. Sun: open hands. The teacher conducts." },
+    "kort-kviz-krop": { title: "Body yes-no", body: "Questions. Yes = stand. No = sit. Pace." },
+    "tænk-pause": { title: "Think pause", body: "40 seconds without talking and without looking at a screen. Just sit." },
+    "stav-dansk": { title: "Spell aloud", body: "Spell “school” in chorus. Then “break”. Then your town name." },
+    "hånd-hilsen": { title: "Hand greeting", body: "Wave with the right, left, both. Then stop and hands in the lap." },
+    "øre-trekant": { title: "Ear triangle", body: "Listen for something close, something in the middle of the room, something far away." },
+    "tegn-ur": { title: "Draw the clock", body: "Draw a clock that shows the next break. Compare." },
+    "siddende-løb": { title: "Seated run", body: "Run with the feet under the table for 20 seconds. Stop. Feel the pulse." },
+    "hviske-tak": { title: "Whisper thanks", body: "Whisper “thanks for last time” to the neighbour. The neighbour whispers back." },
+    "kort-kort-kort": { title: "Three keywords", body: "Write three keywords from the lesson so far. Close the notebook." },
+    "blæse-fjer": { title: "Blow a feather", body: "Imagine a feather. Keep it in the air with short puffs. 20 seconds." },
+    "skulder-ned": { title: "Shoulders down", body: "Up to the ears, down. Five times. The last time they stay down." },
+    "navn-betydning": { title: "Name meaning", body: "Tell, if you want, what your name means or where it comes from. 30 seconds." },
+    "tegn-pil": { title: "Draw the arrow", body: "Draw an arrow the way you will go after the break: task, outside, or home." },
+    "klap-navn-stav": { title: "Clap the name", body: "Clap the first name. The neighbour claps theirs. Go around the row." },
+    "fod-cirkel": { title: "Foot circle", body: "Ankle circles 8 each way, both feet. Shoes on." },
+    "stilhed-hånd": { title: "Silence hand", body: "The teacher raises a hand. The class follows. When every hand is up, they come down together." },
+    "mikro-mål-par": { title: "Micro goal", body: "Say aloud one small goal for the next ten minutes. The partner repeats it." },
+    "bord-ren": { title: "Clear desk", body: "Clear three things from the desk. Three things stay. Clear surface." },
+    "øjen-vandring-farve": { title: "Colour walk", body: "Find something red, something blue, something green. Point quietly." },
+    "ånd-ud-lang": { title: "Long exhale", body: "In on 3, out on 6. Four times. Shoulders still." },
+    "bogstav-krop": { title: "Letter body", body: "Make the letter O with the arms. Then Y. Then T. Hold three seconds." },
+  },
+  de: {
+    "tampen-braender": { title: "Es brennt", body: "Eine Person versteckt einen kleinen Gegenstand. Die anderen gehen umher. Wer nah ist, hört „es brennt“. Wer zuerst richtig zeigt, gewinnt." },
+    "stilleleg": { title: "Stille-Spiel", body: "Wenn die Leitung „still“ sagt, friert ihr ein. Wer sich bewegt, setzt sich. Wer zuletzt steht, gewinnt die Runde." },
+    "kongens-efterfoelger": { title: "Nachfolger des Königs", body: "Der König zeigt eine Bewegung. Die Klasse kopiert. Nach fünf Bewegungen wechselt der König." },
+    "syv-spring": { title: "Sieben Sprünge", body: "Sieben Sprünge auf der Stelle. Dann sieben Klatscher. Dann sieben tiefe Atemzüge." },
+    "lydkort": { title: "Klangkarte", body: "Dreht dem Partner den Rücken zu. Der Partner macht drei Geräusche mit Federmappe oder Papier. Ratet die Reihenfolge." },
+    "tre-ting-faelles": { title: "Drei gemeinsame Dinge", body: "Findet drei Dinge, die ihr beide im Raum seht. Sagt sie abwechselnd, ohne zu zeigen." },
+    "fold-tegn": { title: "Faltzeichnung", body: "Faltet ein Blatt in der Mitte. Zeichnet jeder eure Hälfte, ohne zu schauen. Faltet auf und zeigt der Klasse." },
+    "fang-fingeren": { title: "Fang den Finger", body: "Der Zeigefinger ruht in der offenen Hand des Partners. Bei „jetzt“ fängt die Hand, und der Finger flieht." },
+    "gaet-en-lyd": { title: "Rate ein Geräusch", body: "Dreht euch um. Der Partner macht ein Geräusch. Ratet die Quelle. Nach drei Geräuschen wechseln." },
+    "vinduesvejr": { title: "Fensterwetter", body: "Schaut hinaus. Sagt drei Wetterwörter. Keine Wiederholungen in der Klasse." },
+    "skulder-cirkler": { title: "Schulterkreise", body: "Zehn langsame Kreise nach vorn, zehn zurück. Leise." },
+    "stav-navnet": { title: "Namen in die Luft schreiben", body: "Schreibt euren Vornamen mit dem Zeigefinger in die Luft. Große Buchstaben." },
+    "klap-rytme": { title: "Klatschrhythmus", body: "Die Lehrkraft klatscht einen Rhythmus. Die Klasse antwortet. Drei Runden, jedes Mal schwerer." },
+    "oesten-for": { title: "Östlich vom Stuhl", body: "Die Lehrkraft sagt ein Ortswort. Ihr zeigt. Wer falsch zeigt, setzt sich eine halbe Minute." },
+    "bogstav-jagt": { title: "Buchstabenjagd", body: "Findet fünf Dinge im Raum, die mit dem Buchstaben beginnen, den die Lehrkraft sagt." },
+    "ti-taeer": { title: "Zehn Zehen", body: "Zehnmal die Zehen heben, zehnmal die Fersen. Leise Schuhe." },
+    "spejl-makker": { title: "Spiegelpartner", body: "Eine Person bewegt sich langsam. Die andere ist der Spiegel. Nach 30 Sekunden wechseln." },
+    "farve-stop": { title: "Farbstopp", body: "Wenn eine Farbe gesagt wird, berührt ihr etwas in dieser Farbe. Wer zuletzt berührt, wählt die nächste Farbe." },
+    "aandedraet-firkant": { title: "Quadratischer Atem", body: "Ein 4, halten 4, aus 4, halten 4. Vier Runden. Die Augen dürfen geschlossen sein." },
+    "stav-baglaens": { title: "Rückwärts buchstabieren", body: "Die Lehrkraft sagt ein Wort mit drei Buchstaben. Ihr buchstabiert es rückwärts im Chor." },
+    "stol-reise": { title: "Stuhlreise", body: "Steht auf, schiebt den Stuhl hinein, setzt euch wieder. Dreimal im gleichen Tempo." },
+    "hviske-linje": { title: "Flüsterreihe", body: "Ein Satz wird die Reihe entlang geflüstert. Die letzte Person sagt ihn laut. Vergleicht mit dem Original." },
+    "taelle-med-krop": { title: "Mit dem Körper zählen", body: "Zählt bis 20. Springt bei geraden Zahlen. Steht still bei ungeraden." },
+    "mikro-stræk": { title: "Mikrodehnung", body: "Arme hoch, runter, zur Seite. Den Nacken langsam. Keine Rucke." },
+    "ord-kæde": { title: "Wortkette", body: "Das nächste Wort muss mit dem letzten Buchstaben beginnen. Thema: Schulsachen." },
+    "oje-hvile": { title: "Augenruhe", body: "Reibt die Hände warm. Legt sie 20 Sekunden über die Augen. Öffnet langsam." },
+    "taeus-minut": { title: "Minute der Stille", body: "Kein Sprechen. Hört auf drei Geräusche von draußen. Teilt sie danach." },
+    "finger-tabeller": { title: "Fingerrechnen", body: "Zeigt 7+8 mit den Fingern, ohne die Zahl zu sagen. Der Nachbar rät." },
+    "rygskriv": { title: "Rückenschreiben", body: "Schreibt einen Buchstaben auf den Rücken des Partners. Der Partner rät." },
+    "balance-et-ben": { title: "Einbeinstand", body: "Rechtes Bein 15 Sekunden, linkes 15 Sekunden. Arme nach außen." },
+    "kort-historie": { title: "Drei-Satz-Geschichte", body: "Die Klasse baut eine Geschichte. Jede Person einen Satz. Stopp nach drei Runden." },
+    "vind-stille": { title: "Wind und still", body: "„Wind“: wedeln. „Still“: einfrieren. Tempo wechseln." },
+    "navn-klap": { title: "Namenklatschen", body: "Sagt euren Namen, klatscht die Silben. Die nächste Person macht weiter." },
+    "papir-bold": { title: "Papierball", body: "Schiebt einen zerknüllten Zettel über den Tisch zum Nachbarn. Ziel: ihn auf dem Tisch halten." },
+    "tegn-30": { title: "Zeichnen in 30", body: "Zeichnet, was die Lehrkraft sagt, in 30 Sekunden. Zeigt es einander ohne Bewertung." },
+    "vand-pause": { title: "Wasserpause", body: "Trinkt Wasser, wenn ihr habt. Dehnt den Kiefer. Dreimal schlucken mit geschlossenem Mund." },
+    "sæt-dig-hvis": { title: "Setz dich, wenn", body: "„Setz dich, wenn du heute gelesen hast.“ Steht wieder auf. Drei neue Sätze." },
+    "skygge-gang": { title: "Schattengang", body: "Geht auf der Stelle, als wäre der Boden weich. Dann wie Eis. Dann wie Gras." },
+    "5-4-3-2-1": { title: "Fünf Dinge", body: "Fünf Dinge, die ihr seht, vier die ihr hört, drei die ihr spürt, zwei die ihr riecht, eines das ihr am Raum mögt." },
+    "stavelse-hop": { title: "Silbensprung", body: "Die Lehrkraft sagt ein Wort. Springt einmal pro Silbe." },
+    "kort-debat": { title: "30-Sekunden-Sache", body: "Eine Person argumentiert 30 Sekunden. Die andere wiederholt den Kern in einem Satz." },
+    "blyant-tromme": { title: "Bleistifttrommel", body: "Trommelt einen gemeinsamen Rhythmus auf die Tischkante. Stopp bei „null“." },
+    "blik-vandret": { title: "Blickwanderung", body: "Folgt einer gedachten Linie entlang der Decke. Langsam. Zweimal." },
+    "omvendt-tal": { title: "Umgekehrte Zahl", body: "Die Lehrkraft sagt 47. Ihr sagt 74 im Chor. Drei neue Zahlen." },
+    "hånd-alfabet": { title: "Handalphabet", body: "Zeichnet A, B und C mit dem ganzen Arm. Große Bewegungen." },
+    "kompis-tak": { title: "Partnerdank", body: "Sagt eine konkrete Sache, die der Partner in der Stunde gut gemacht hat. Wechseln." },
+    "stol-yoga": { title: "Stuhl-Yoga", body: "Schultern rollen, Hände falten, nach oben strecken. Füße am Boden." },
+    "lydløs-latter": { title: "Lautloses Lachen", body: "Lacht 15 Sekunden ohne Ton. Stopp. Ausatmen." },
+    "kort-kort": { title: "Kurzes Gedächtnis", body: "Die Lehrkraft sagt vier Wörter. Ihr wiederholt sie rückwärts." },
+    "dør-detektiv": { title: "Türdetektiv", body: "Wie viele Scharniere, Griffe und Glasfelder hat die Tür? Einigt euch zu zweit." },
+    "tæppe-tæer": { title: "Zehen im Teppich", body: "Stellt euch einen weichen Teppich vor. Zehen krümmen, loslassen. Zehnmal." },
+    "mini-interview": { title: "Mini-Interview", body: "Eine Frage: „Was war gerade vor der Pause schwer?“ 45 Sekunden jede Person." },
+    "klap-tavs": { title: "Klatschen bis still", body: "Klatscht mit sinkender Lautstärke bis zum Flüstern, dann Stille." },
+    "nord-syd": { title: "Nord Süd Ost West", body: "Zeigt richtig, wenn die Himmelsrichtung gesagt wird. Das Tempo steigt." },
+    "tegn-følelse": { title: "Zeichne ein Gefühl", body: "Zeichnet „müde“, „neugierig“ oder „bereit“ mit drei Strichen. Hört auf." },
+    "sætning-byg": { title: "Satzbau", body: "Die Lehrkraft gibt ein Verb. Ihr bildet einen Satz mit genau sieben Wörtern." },
+    "øre-cup": { title: "Ohrschale", body: "Hände hinter die Ohren wie Schalen. 15 Sekunden hören. Was hat sich geändert?" },
+    "finger-labyrint": { title: "Fingerlabyrinth", body: "Zeichnet mit dem Finger eine Spirale auf den Tisch nach innen, dann nach außen." },
+    "to-sandt": { title: "Zwei wahr, eins falsch", body: "Sagt drei Sätze über euren Morgen. Der Partner findet den falschen." },
+    "rejse-siddende": { title: "Stehen-Sitzen", body: "Steht bei „los“, setzt euch bei „sitz“. Mischt die beiden Wörter." },
+    "vokal-kor": { title: "Vokalchor", body: "Singt a-e-i-o-u auf einem Atemzug. Weich." },
+    "skulder-makker": { title: "Schulterpartner", body: "Hand auf die eigene Schulter, Kreis. Der Partner spiegelt das Tempo." },
+    "tal-trin": { title: "Zahlenschritt", body: "Zählt in der 3er-Reihe, ein Schritt auf der Stelle pro Zahl bis 30." },
+    "vindue-farver": { title: "Fensterfarben", body: "Welche Farben seht ihr draußen? Schreibt drei. Vergleicht zu zweit." },
+    "hånd-tryk-leg": { title: "Handschlag-Spiel", body: "Gebt die Hand, lasst los, gebt die Hand hinter dem Rücken. Lachen ist erlaubt, Lärm nicht." },
+    "kort-tak": { title: "Kurzer Dank", body: "Denkt an eine Person im Raum. Sagt innerlich danke. Laut sagen ist freiwillig." },
+    "bog-ryg": { title: "Buchrücken-Raten", body: "Die Lehrkraft beschreibt einen Buchrücken im Raum. Das erste richtige Zeigen gewinnt die Runde." },
+    "sit-stand-claps": { title: "Sitz-Steh-Klatschen", body: "Klatschen, aufstehen, klatschen, setzen. Haltet den Puls gleichmäßig." },
+    "næse-ånd": { title: "Nasenatem", body: "Ein durch das linke Nasenloch (Finger auf rechts), aus durch rechts. Dreimal. Freiwillig." },
+    "ord-i-luften": { title: "Wort in der Luft", body: "Schreibt „hallo“ mit der Nase in die Luft. Dann mit dem Ellbogen." },
+    "lytte-par": { title: "Hörpaar", body: "45 Sekunden: „Was beschäftigt dich gerade?“ Die andere Person darf nur nicken." },
+    "blyant-rulle": { title: "Bleistiftrollen", body: "Rollt den Bleistift von einer Hand zur anderen. Zehnmal. Leise." },
+    "dæmpet-råb": { title: "Gedämpfter Ruf", body: "Sagt „huhei“ mit Mundbewegungen ohne Stimme. Dann einmal flüsternd." },
+    "kort-stræk-nakke": { title: "Nackenuhr", body: "Kinn zur Brust, dann Ohr zur Schulter. Langsam. Beide Seiten." },
+    "tal-stille": { title: "Stillzählen", body: "Zählt innerlich bis 40. Hebt eine Hand, wenn ihr fertig seid. Wartet auf alle." },
+    "skygge-dyr": { title: "Schattentier", body: "Macht ein Tier mit den Händen. Der Nachbar rät. Kein Ton." },
+    "spørge-bold": { title: "Frageball", body: "Papierball zu einer Person. Wer fängt, stellt der nächsten eine fachliche Mini-Frage." },
+    "fod-alfabet": { title: "Fußalphabet", body: "Schreibt drei Buchstaben mit dem großen Zeh im Schuh. Niemand darf es sehen. Teilt zu zweit." },
+    "vind-pust": { title: "Windstoß", body: "Pustet, als würdet ihr Staub vom Tisch blasen. Dreimal. Schultern runter." },
+    "kort-mål": { title: "Kurzes Ziel", body: "Schreibt ein Ziel für den Rest der Stunde auf einen Zettel. Falten. Selbst behalten." },
+    "dobbelt-klap": { title: "Doppelklatschen", body: "Klatsch-klatsch-Pause. Haltet 20 Sekunden ein gemeinsames Tempo." },
+    "sæt-navn": { title: "Namensreihe", body: "Stellt euch alphabetisch nach Vornamen auf. Leise. Danach prüfen." },
+    "øre-venstre": { title: "Linkes Ohr", body: "Verlagert das Gewicht auf den linken Fuß. Hört 15 Sekunden nur auf die linke Raumseite." },
+    "tre-stræk": { title: "Drei Dehnungen", body: "Arme hoch, nach vorn falten, vorsichtig drehen. Einmal jede." },
+    "ord-maleri": { title: "Wortbild", body: "Augen zu. Die Lehrkraft sagt „Wald“. Stellt euch drei Details vor. Teilt eines." },
+    "hånd-varme": { title: "Handwärme", body: "Reibt die Hände 10 Sekunden. Legt sie auf die Wangen. Ausatmen." },
+    "mini-stræk-hånd": { title: "Fingerdehnung", body: "Finger spreizen, Faust, spreizen. Zehnmal. Handgelenke rollen." },
+    "gæt-tal": { title: "Rate die Zahl", body: "Die Lehrkraft denkt an eine Zahl 1–20. Ja/Nein-Fragen aus der Klasse. Höchstens sechs." },
+    "bord-tromme-stop": { title: "Tischtrommel-Stopp", body: "Trommelt gleichmäßig. Wenn die Lehrkraft die Hand hebt, stoppt sofort." },
+    "kig-væk": { title: "Weit schauen", body: "Schaut so weit weg wie möglich, ohne aufzustehen. Blinzelt bewusst dreimal." },
+    "makker-spejl-ansigt": { title: "Gesichtsspiegel", body: "Macht ein stilles Gesicht. Der Partner kopiert. Wechseln." },
+    "ryg-ret": { title: "Rücken gerade", body: "Sitzknochen setzen, Brust heben, Schultern senken. 15 Sekunden halten." },
+    "lyd-vejr": { title: "Klangwetter", body: "Regen: Finger auf den Tisch. Donner: ein Schlag. Sonne: offene Hände. Die Lehrkraft dirigiert." },
+    "kort-kviz-krop": { title: "Körper-Ja-Nein", body: "Fragen. Ja = stehen. Nein = sitzen. Tempo." },
+    "tænk-pause": { title: "Denpause", body: "40 Sekunden ohne Sprechen und ohne Bildschirm. Einfach sitzen." },
+    "stav-dansk": { title: "Buchstabieren", body: "Buchstabiert „Schule“ im Chor. Dann „Pause“. Dann euren Ortsnamen." },
+    "hånd-hilsen": { title: "Handgruß", body: "Winkt mit rechts, links, beiden. Dann stoppen und Hände in den Schoß." },
+    "øre-trekant": { title: "Ohrdreieck", body: "Hört auf etwas Nahes, etwas in der Raummitte, etwas Weites." },
+    "tegn-ur": { title: "Zeichnet die Uhr", body: "Zeichnet eine Uhr, die die nächste Pause zeigt. Vergleicht." },
+    "siddende-løb": { title: "Sitzendes Laufen", body: "Lauft 20 Sekunden mit den Füßen unter dem Tisch. Stopp. Spürt den Puls." },
+    "hviske-tak": { title: "Flüsterdank", body: "Flüstert „danke fürs letzte Mal“ zum Nachbarn. Der Nachbar flüstert zurück." },
+    "kort-kort-kort": { title: "Drei Stichworte", body: "Schreibt drei Stichworte aus der Stunde bisher. Schließt das Heft." },
+    "blæse-fjer": { title: "Feder pusten", body: "Stellt euch eine Feder vor. Haltet sie mit kurzen Pusten in der Luft. 20 Sekunden." },
+    "skulder-ned": { title: "Schultern runter", body: "Hoch zu den Ohren, runter. Fünfmal. Beim letzten Mal bleiben sie unten." },
+    "navn-betydning": { title: "Namensbedeutung", body: "Erzählt, wenn ihr wollt, was euer Name bedeutet oder woher er kommt. 30 Sekunden." },
+    "tegn-pil": { title: "Zeichnet den Pfeil", body: "Zeichnet einen Pfeil in die Richtung nach der Pause: Aufgabe, draußen oder nach Hause." },
+    "klap-navn-stav": { title: "Namen klatschen", body: "Klatscht den Vornamen. Der Nachbar klatscht seinen. Geht die Reihe entlang." },
+    "fod-cirkel": { title: "Fußkreis", body: "Knöchelkreise 8 in jede Richtung, beide Füße. Schuhe an." },
+    "stilhed-hånd": { title: "Stille-Hand", body: "Die Lehrkraft hebt eine Hand. Die Klasse folgt. Wenn alle Hände oben sind, senkt ihr sie gemeinsam." },
+    "mikro-mål-par": { title: "Mikro-Ziel", body: "Sagt laut ein kleines Ziel für die nächsten zehn Minuten. Der Partner wiederholt es." },
+    "bord-ren": { title: "Tisch frei", body: "Räumt drei Dinge vom Tisch. Drei Dinge bleiben. Freie Fläche." },
+    "øjen-vandring-farve": { title: "Farbenwanderung", body: "Findet etwas Rotes, etwas Blaues, etwas Grünes. Zeigt leise." },
+    "ånd-ud-lang": { title: "Langes Ausatmen", body: "Ein auf 3, aus auf 6. Viermal. Schultern still." },
+    "bogstav-krop": { title: "Buchstabenkörper", body: "Macht den Buchstaben O mit den Armen. Dann Y. Dann T. Drei Sekunden halten." },
+  },
+  sv: {
+    "tampen-braender": { title: "Det brinner", body: "En person gömmer en liten sak. De andra går runt. När ni är nära säger ledaren „det brinner“. Först att peka rätt vinner." },
+    "stilleleg": { title: "Tystlek", body: "När ledaren säger „tyst“ fryser ni. Den som rör sig sätter sig. Sist stående vinner rundan." },
+    "kongens-efterfoelger": { title: "Kungens efterföljare", body: "Kungen visar en rörelse. Klassen härmar. Byt kung efter fem rörelser." },
+    "syv-spring": { title: "Sju hopp", body: "Sju hopp på stället. Sedan sju klapp. Sedan sju djupa andetag." },
+    "lydkort": { title: "Ljudkort", body: "Vänd ryggen mot kompisen. Kompisen gör tre ljud med pennfodral eller papper. Gissa ordningen." },
+    "tre-ting-faelles": { title: "Tre saker gemensamt", body: "Hitta tre saker ni båda kan se i rummet. Säg dem växelvis utan att peka." },
+    "fold-tegn": { title: "Vikbild", body: "Vik ett papper på mitten. Rita var sin halva utan att titta. Vik upp och visa klassen." },
+    "fang-fingeren": { title: "Fånga fingret", body: "Pekfingret vilar i kompisens öppna hand. När någon säger „nu“ fångar handen, och fingret flyr." },
+    "gaet-en-lyd": { title: "Gissa ett ljud", body: "Vänd er om. Kompisen gör ett ljud. Gissa källan. Byt efter tre ljud." },
+    "vinduesvejr": { title: "Fönsterväder", body: "Titta ut. Säg tre väderord. Inga upprepningar i klassen." },
+    "skulder-cirkler": { title: "Axelcirklar", body: "Tio långsamma cirklar framåt, tio bakåt. Tyst." },
+    "stav-navnet": { title: "Stava namnet i luften", body: "Skriv förnamnet i luften med pekfingret. Stora bokstäver." },
+    "klap-rytme": { title: "Klapprytm", body: "Läraren klappar en rytm. Klassen svarar. Tre rundor, svårare varje gång." },
+    "oesten-for": { title: "Öster om stolen", body: "Läraren säger ett lägesord. Ni pekar. Fel pekning sätter sig en halv minut." },
+    "bogstav-jagt": { title: "Bokstavsjakt", body: "Hitta fem saker i rummet som börjar på bokstaven läraren säger." },
+    "ti-taeer": { title: "Tio tår", body: "Tio lyft av tårna, tio hälar. Tysta skor." },
+    "spejl-makker": { title: "Spegelkompis", body: "Den ena rör sig långsamt. Den andra är spegel. Byt efter 30 sekunder." },
+    "farve-stop": { title: "Färgstopp", body: "När en färg sägs rör ni något med den färgen. Sist att röra väljer nästa färg." },
+    "aandedraet-firkant": { title: "Fyrkantig andning", body: "In 4, håll 4, ut 4, håll 4. Fyra rundor. Ögonen får vara stängda." },
+    "stav-baglaens": { title: "Stava baklänges", body: "Läraren säger ett ord med tre bokstäver. Ni stavar det baklänges i kör." },
+    "stol-reise": { title: "Stolsresa", body: "Res er, skjut in stolen, sätt er igen. Tre gånger i samma tempo." },
+    "hviske-linje": { title: "Viskrad", body: "En mening viskas längs raden. Sist säger den högt. Jämför med originalet." },
+    "taelle-med-krop": { title: "Räkna med kroppen", body: "Räkna till 20. Hoppa på jämna tal. Stå stilla på udda." },
+    "mikro-stræk": { title: "Mikrosträck", body: "Sträck armarna upp, ner, åt sidan. Nacken långsamt. Inga ryck." },
+    "ord-kæde": { title: "Ordkejda", body: "Nästa ord ska börja på sista bokstaven. Tema: skolsaker." },
+    "oje-hvile": { title: "Ögonvila", body: "Gnid händerna varma. Lägg dem över ögonen i 20 sekunder. Öppna långsamt." },
+    "taeus-minut": { title: "Tyst minut", body: "Ingen prat. Lyssna efter tre ljud utifrån. Dela dem efteråt." },
+    "finger-tabeller": { title: "Fingertabellerna", body: "Visa 7+8 med fingrarna utan att säga talet. Grannen gissar." },
+    "rygskriv": { title: "Ryggskriv", body: "Skriv en bokstav på kompisens rygg. Kompisen gissar." },
+    "balance-et-ben": { title: "Enbensbalans", body: "Höger ben 15 sek, vänster 15 sek. Armarna ut." },
+    "kort-historie": { title: "Tretalsberättelse", body: "Klassen bygger en berättelse. Varje elev en mening. Stopp efter tre rundor." },
+    "vind-stille": { title: "Vind och tyst", body: "„Vind“: vifta. „Tyst“: frys. Byt tempo." },
+    "navn-klap": { title: "Namnklapp", body: "Säg namnet, klappa stavelserna. Nästa fortsätter." },
+    "papir-bold": { title: "Pappersboll", body: "För en skrynklig lapp längs bordet till grannen. Målet är att hålla den på bordet." },
+    "tegn-30": { title: "Rita på 30", body: "Rita det läraren säger på 30 sekunder. Visa varandra utan att bedöma." },
+    "vand-pause": { title: "Vattenpaus", body: "Drick vatten om ni har. Sträck käken. Svälj tre gånger med stängd mun." },
+    "sæt-dig-hvis": { title: "Sätt dig om", body: "„Sätt dig om du har läst i dag.“ Res er igen. Tre nya meningar." },
+    "skygge-gang": { title: "Skuggång", body: "Gå på stället som om golvet är mjukt. Sedan som is. Sedan som gräs." },
+    "5-4-3-2-1": { title: "Fem saker", body: "Fem saker ni ser, fyra ni hör, tre ni känner, två ni luktar, en ni tycker om i rummet." },
+    "stavelse-hop": { title: "Stavelsehopp", body: "Läraren säger ett ord. Hoppa en gång per stavelse." },
+    "kort-debat": { title: "30-sekunders sak", body: "Den ena argumenterar i 30 sek. Den andra upprepar kärnan i en mening." },
+    "blyant-tromme": { title: "Penntrumma", body: "Trumma en gemensam rytm på bordskanten. Stopp på „noll“." },
+    "blik-vandret": { title: "Blickvandring", body: "Följ en tänkt linje längs taket. Långsamt. Två gånger." },
+    "omvendt-tal": { title: "Omvänt tal", body: "Läraren säger 47. Ni säger 74 i kör. Tre nya tal." },
+    "hånd-alfabet": { title: "Handalfabet", body: "Rita A, B och C med hela armen. Stora rörelser." },
+    "kompis-tak": { title: "Kompis-tack", body: "Säg en konkret sak kompisen gjorde bra på lektionen. Byt." },
+    "stol-yoga": { title: "Stolyoga", body: "Rulla axlar, knäpp händer, sträck upp. Fötter i golvet." },
+    "lydløs-latter": { title: "Ljudlöst skratt", body: "Skratta utan ljud i 15 sekunder. Stopp. Andas ut." },
+    "kort-kort": { title: "Kort minne", body: "Läraren säger fyra ord. Ni upprepar i omvänd ordning." },
+    "dør-detektiv": { title: "Dörrdetektiv", body: "Hur många gångjärn, handtag och glasrutor har dörren? Enas i par." },
+    "tæppe-tæer": { title: "Tårna i mattan", body: "Föreställ er en mjuk matta. Krök tårna, släpp. Tio gånger." },
+    "mini-interview": { title: "Miniintervju", body: "En fråga: „Vad var svårt precis före rasten?“ 45 sek var." },
+    "klap-tavs": { title: "Klapp till tyst", body: "Klappa med sjunkande ljudstyrka till viskning, sedan tystnad." },
+    "nord-syd": { title: "Norr söder öst väst", body: "Peka rätt när väderstrecket sägs. Tempot ökar." },
+    "tegn-følelse": { title: "Rita en känsla", body: "Rita „trött“, „nyfiken“ eller „redo“ med tre streck. Sluta." },
+    "sætning-byg": { title: "Meningsbygge", body: "Läraren ger ett verb. Ni gör en mening på precis sju ord." },
+    "øre-cup": { title: "Öronkopp", body: "Händer bakom öronen som skålar. Lyssna 15 sekunder. Vad ändrades?" },
+    "finger-labyrint": { title: "Fingerlabyrinten", body: "Rita en spiral på bordet med fingret inåt, sedan utåt." },
+    "to-sandt": { title: "Två sanna ett falskt", body: "Säg tre meningar om morgonen. Kompisen hittar den falska." },
+    "rejse-siddende": { title: "Res-sitt", body: "Res på „gå“, sitt på „sitt“. Blanda de två orden." },
+    "vokal-kor": { title: "Vokalkör", body: "Sjung a-e-i-o-u på ett andetag. Mjukt." },
+    "skulder-makker": { title: "Axelkompis", body: "Hand på egen axel, cirkel. Kompisen speglar tempot." },
+    "tal-trin": { title: "Talsteg", body: "Räkna i 3-tabellen, ett steg på stället per tal till 30." },
+    "vindue-farver": { title: "Fönsterfärger", body: "Vilka färger ser ni utanför? Skriv tre. Jämför i par." },
+    "hånd-tryk-leg": { title: "Handskakslek", body: "Ta i hand, släpp, ta i hand bakom ryggen. Skratt är tillåtet, oväsen inte." },
+    "kort-tak": { title: "Kort tack", body: "Tänk på en person i rummet. Säg tack inombords. Frivilligt att säga det högt." },
+    "bog-ryg": { title: "Bokryggsgissning", body: "Läraren beskriver en bokrygg i rummet. Första rätta pekningen vinner rundan." },
+    "sit-stand-claps": { title: "Sitt-stå-klapp", body: "Klappa, res, klappa, sitt. Håll pulsen jämn." },
+    "næse-ånd": { title: "Näs andning", body: "In genom vänster näsborre (finger på höger), ut genom höger. Tre gånger. Frivilligt." },
+    "ord-i-luften": { title: "Skriv ordet i luften", body: "Skriv „hej“ i luften med näsan. Sedan med armbågen." },
+    "lytte-par": { title: "Lyssnarpar", body: "45 sek: „Vad tar plats i ditt huvud?“ Den andra får bara nicka." },
+    "blyant-rulle": { title: "Pennrulle", body: "Rulla pennan från ena handen till den andra. Tio gånger. Tyst." },
+    "dæmpet-råb": { title: "Dämpat rop", body: "Säg „huhej“ med munrörelser utan röst. Sedan en gång viskande." },
+    "kort-stræk-nakke": { title: "Nackur", body: "Haka mot bröstet, sedan öra mot axel. Långsamt. Båda sidor." },
+    "tal-stille": { title: "Tyst räkning", body: "Räkna inombords till 40. Räck upp en hand när ni är klara. Vänta på alla." },
+    "skygge-dyr": { title: "Skuggdjur", body: "Gör ett djur med händerna. Grannen gissar. Inget ljud." },
+    "spørge-bold": { title: "Frågeboll", body: "Pappersboll till en elev. Den som fångar ställer en ämnesfråga till nästa." },
+    "fod-alfabet": { title: "Fotalfabet", body: "Skriv tre bokstäver med stortån i skon. Ingen får se. Dela i par." },
+    "vind-pust": { title: "Vindpusten", body: "Blås som om ni blåser damm från bordet. Tre gånger. Axlar ner." },
+    "kort-mål": { title: "Kort lektionsmål", body: "Skriv ett mål för resten av lektionen på en lapp. Vik. Behåll själv." },
+    "dobbelt-klap": { title: "Dubbelklapp", body: "Klapp-klapp-paus. Håll gemensamt tempo i 20 sekunder." },
+    "sæt-navn": { title: "Namnrad", body: "Res er i alfabetisk ordning efter förnamn. Tyst. Kontrollera efteråt." },
+    "øre-venstre": { title: "Vänster öra", body: "Lägg vikten på vänster fot. Lyssna bara på vänster sida av rummet i 15 sek." },
+    "tre-stræk": { title: "Tre sträck", body: "Armar upp, vik framåt, vrid försiktigt. En gång var." },
+    "ord-maleri": { title: "Ordmålning", body: "Blunda. Läraren säger „skog“. Föreställ er tre detaljer. Dela en." },
+    "hånd-varme": { title: "Handvärme", body: "Gnid händerna 10 sek. Lägg dem på kinderna. Andas ut." },
+    "mini-stræk-hånd": { title: "Fingersträck", body: "Spreta fingrar, knyt, spreta. Tio gånger. Handleder rullar." },
+    "gæt-tal": { title: "Gissa talet", body: "Läraren tänker på ett tal 1–20. Ja/nej-frågor från klassen. Högst sex." },
+    "bord-tromme-stop": { title: "Bordstrumma-stopp", body: "Trumma jämnt. När läraren lyfter handen, stoppa direkt." },
+    "kig-væk": { title: "Titta bort", body: "Titta så långt bort ni kan utan att resa er. Blink medvetet tre gånger." },
+    "makker-spejl-ansigt": { title: "Ansiktsspegel", body: "Gör ett stilla ansikte. Kompisen härmar. Byt." },
+    "ryg-ret": { title: "Rygg rak", body: "Sitt på sittbenen, lyft bröstet, sänk axlarna. Håll 15 sek." },
+    "lyd-vejr": { title: "Ljudväder", body: "Regn: fingrar på bordet. Åska: ett dunk. Sol: öppna händer. Läraren dirigerar." },
+    "kort-kviz-krop": { title: "Kropp-ja-nej", body: "Frågor. Ja = stå. Nej = sitt. Tempo." },
+    "tænk-pause": { title: "Tänk paus", body: "40 sekunder utan prat och utan skärm. Bara sitt." },
+    "stav-dansk": { title: "Stava", body: "Stava „skola“ i kör. Sedan „rast“. Sedan ert ortnamn." },
+    "hånd-hilsen": { title: "Handhälsning", body: "Vinka med höger, vänster, båda. Sedan stopp och händer i knät." },
+    "øre-trekant": { title: "Örontriangel", body: "Lyssna efter något nära, något mitt i rummet, något långt bort." },
+    "tegn-ur": { title: "Rita klockan", body: "Rita en klocka som visar nästa rast. Jämför." },
+    "siddende-løb": { title: "Sittande löpning", body: "Spring med fötterna under bordet i 20 sek. Stopp. Känn pulsen." },
+    "hviske-tak": { title: "Visk-tack", body: "Viska „tack för senast“ till grannen. Grannen viskar tillbaka." },
+    "kort-kort-kort": { title: "Tre stödord", body: "Skriv tre stödord från lektionen hittills. Stäng häftet." },
+    "blæse-fjer": { title: "Blås en fjäder", body: "Föreställ er en fjäder. Håll den i luften med korta pustar. 20 sek." },
+    "skulder-ned": { title: "Axlar ner", body: "Upp till öronen, ner. Fem gånger. Sista gången stannar de nere." },
+    "navn-betydning": { title: "Namnbetydelse", body: "Berätta, om du vill, vad namnet betyder eller var det kommer ifrån. 30 sek." },
+    "tegn-pil": { title: "Rita pilen", body: "Rita en pil åt det håll ni ska efter rasten: uppgift, ute eller hem." },
+    "klap-navn-stav": { title: "Klappa namnet", body: "Klappa förnamnet. Grannen klappar sitt. Gå raden runt." },
+    "fod-cirkel": { title: "Fotcirkel", body: "Fotledscirklar 8 åt varje håll, båda fötterna. Skor på." },
+    "stilhed-hånd": { title: "Tyst hand", body: "Läraren lyfter en hand. Klassen följer. När alla händer är uppe sänks de tillsammans." },
+    "mikro-mål-par": { title: "Mikromål", body: "Säg högt ett litet mål för de nästa tio minuterna. Kompisen upprepar det." },
+    "bord-ren": { title: "Bord rent", body: "Rensa tre saker på bordet. Tre saker kvar. Fri yta." },
+    "øjen-vandring-farve": { title: "Färgvandring", body: "Hitta något rött, något blått, något grönt. Peka tyst." },
+    "ånd-ud-lang": { title: "Lång utandning", body: "In på 3, ut på 6. Fyra gånger. Axlar stilla." },
+    "bogstav-krop": { title: "Bokstavskropp", body: "Gör bokstaven O med armarna. Sedan Y. Sedan T. Håll tre sekunder." },
+  },
+  nb: {
+    "tampen-braender": { title: "Det brenner", body: "Én gjemmer en liten ting. De andre går rundt. Når dere er nær, sier lederen „det brenner“. Først til å peke riktig vinner." },
+    "stilleleg": { title: "Stillelek", body: "Når lederen sier „stille“, fryser dere. Den som beveger seg, setter seg. Sist stående vinner runden." },
+    "kongens-efterfoelger": { title: "Kongens etterfølger", body: "Kongen viser en bevegelse. Klassen kopierer. Bytt konge etter fem bevegelser." },
+    "syv-spring": { title: "Sju hopp", body: "Sju hopp på stedet. Så sju klapp. Så sju dype åndedrag." },
+    "lydkort": { title: "Lydkortet", body: "Snu ryggen til makkeren. Makkeren lager tre lyder med pennal eller papir. Gjett rekkefølgen." },
+    "tre-ting-faelles": { title: "Tre ting felles", body: "Finn tre ting dere begge kan se i rommet. Si dem etter tur uten å peke." },
+    "fold-tegn": { title: "Brett-tegning", body: "Brett et ark på midten. Tegn hver deres halvdel uten å se. Brett ut og vis klassen." },
+    "fang-fingeren": { title: "Grip pekefingeren", body: "Pekefingeren hviler i makkerens åpne hånd. Når noen sier „nå“, fanger hånden, og fingeren flykter." },
+    "gaet-en-lyd": { title: "Gjett en lyd", body: "Snu dere. Makkeren lager én lyd. Gjett kilden. Bytt etter tre lyder." },
+    "vinduesvejr": { title: "Vindusvær", body: "Se ut. Si tre værord. Ingen gjentakelser i klassen." },
+    "skulder-cirkler": { title: "Skuldersirkler", body: "Ti langsomme sirkler fram, ti tilbake. Stille." },
+    "stav-navnet": { title: "Stav navnet i lufta", body: "Skriv fornavnet i lufta med pekefingeren. Store bokstaver." },
+    "klap-rytme": { title: "Klapprytme", body: "Læreren klapper en rytme. Klassen svarer. Tre runder, vanskeligere hver gang." },
+    "oesten-for": { title: "Øst for stolen", body: "Læreren sier et stedsord. Dere peker. Feil peking setter seg et halvt minutt." },
+    "bogstav-jagt": { title: "Bokstavjakt", body: "Finn fem ting i rommet som starter med bokstaven læreren sier." },
+    "ti-taeer": { title: "Ti tær", body: "Ti løft av tærne, ti hæler. Stille sko." },
+    "spejl-makker": { title: "Speilmakker", body: "Den ene beveger seg sakte. Den andre er speil. Bytt etter 30 sekunder." },
+    "farve-stop": { title: "Fargestopp", body: "Når en farge sies, tar dere på noe med den fargen. Sist til å ta på velger neste farge." },
+    "aandedraet-firkant": { title: "Firkantet pust", body: "Inn 4, hold 4, ut 4, hold 4. Fire runder. Øynene kan være lukket." },
+    "stav-baglaens": { title: "Stav baklengs", body: "Læreren sier et ord med tre bokstaver. Dere staver det baklengs i kor." },
+    "stol-reise": { title: "Stolreise", body: "Reis dere, skyv stolen inn, sett dere igjen. Tre ganger i samme tempo." },
+    "hviske-linje": { title: "Hviskelinjen", body: "En setning hviskes langs rekken. Sist sier den høyt. Sammenlign med originalen." },
+    "taelle-med-krop": { title: "Tell med kroppen", body: "Tell til 20. Hopp på partall. Stå stille på oddetall." },
+    "mikro-stræk": { title: "Mikrostrekk", body: "Strekk armene opp, ned, til siden. Nakken sakte. Ingen rykk." },
+    "ord-kæde": { title: "Ordkjede", body: "Neste ord skal starte med siste bokstav. Tema: skoleting." },
+    "oje-hvile": { title: "Øyehvile", body: "Gni hendene varme. Legg dem over øynene i 20 sekunder. Åpne sakte." },
+    "taeus-minut": { title: "Taushetens minutt", body: "Ingen tale. Lytt etter tre lyder utenfra. Del dem etterpå." },
+    "finger-tabeller": { title: "Fingertabellene", body: "Vis 7+8 med fingrene uten å si tallet. Naboen gjetter." },
+    "rygskriv": { title: "Ryggskriv", body: "Skriv en bokstav på makkerens rygg. Makkeren gjetter." },
+    "balance-et-ben": { title: "Ettbens balanse", body: "Høyre bein 15 sek, venstre 15 sek. Armene ut." },
+    "kort-historie": { title: "Tresetningers historie", body: "Klassen bygger en historie. Hver elev én setning. Stopp etter tre runder." },
+    "vind-stille": { title: "Vind og helt stille", body: "„Vind“: vift. „Stille“: frys. Bytt tempo." },
+    "navn-klap": { title: "Navneklapp", body: "Si navnet, klapp stavelsene. Neste fortsetter." },
+    "papir-bold": { title: "Papirball", body: "Skyv en krøllet lapp bortover bordet til naboen. Målet er å holde den på bordet." },
+    "tegn-30": { title: "Tegn på 30", body: "Tegn det læreren sier på 30 sekunder. Vis hverandre uten å vurdere." },
+    "vand-pause": { title: "Vannpause", body: "Drikk vann hvis dere har. Strekk kjeven. Svelg tre ganger med lukket munn." },
+    "sæt-dig-hvis": { title: "Sett deg hvis", body: "„Sett deg hvis du har lest i dag.“ Reis dere igjen. Tre nye setninger." },
+    "skygge-gang": { title: "Skyggegangen", body: "Gå på stedet som om gulvet er mykt. Så som is. Så som gress." },
+    "5-4-3-2-1": { title: "Sansene i rommet", body: "Fem ting dere ser, fire dere hører, tre dere kjenner, to dere lukter, én dere liker ved rommet." },
+    "stavelse-hop": { title: "Stavelseshopp", body: "Læreren sier et ord. Hopp én gang per stavelse." },
+    "kort-debat": { title: "30-sekunders sak", body: "Den ene argumenterer i 30 sek. Den andre gjentar kjernen i én setning." },
+    "blyant-tromme": { title: "Blyanttrommen", body: "Trom en felles rytme på bordkanten. Stopp på „null“." },
+    "blik-vandret": { title: "Blikkvandring", body: "Følg en tenkt linje langs taket. Sakte. To ganger." },
+    "omvendt-tal": { title: "Omvendt tall", body: "Læreren sier 47. Dere sier 74 i kor. Tre nye tall." },
+    "hånd-alfabet": { title: "Håndalfabetet", body: "Tegn A, B og C med hele armen. Store bevegelser." },
+    "kompis-tak": { title: "Makker-takk", body: "Si én konkret ting makkeren gjorde bra i timen. Bytt." },
+    "stol-yoga": { title: "Yoga på stolen", body: "Rull skuldre, fold hender, strekk opp. Føtter i gulvet." },
+    "lydløs-latter": { title: "Latter uten lyd", body: "Le uten lyd i 15 sekunder. Stopp. Pust ut." },
+    "kort-kort": { title: "Kort hukommelseslek", body: "Læreren sier fire ord. Dere gjentar i omvendt rekkefølge." },
+    "dør-detektiv": { title: "Dørdetektiven", body: "Hvor mange hengsler, håndtak og glassfelt har døren? Bli enige i par." },
+    "tæppe-tæer": { title: "Tærne i teppet", body: "Se for dere et mykt teppe. Krum tærne, slipp. Ti ganger." },
+    "mini-interview": { title: "Miniintervju", body: "Ett spørsmål: „Hva var vanskelig rett før pausen?“ 45 sek hver." },
+    "klap-tavs": { title: "Klapp til stille", body: "Klapp med synkende lydstyrke til hvisking, så stillhet." },
+    "nord-syd": { title: "Nord sør øst vest", body: "Pek riktig når himmelretningen sies. Tempo øker." },
+    "tegn-følelse": { title: "Tegn følelsen med tre streker", body: "Tegn „trøtt“, „nysgjerrig“ eller „klar“ med tre streker. Stopp." },
+    "sætning-byg": { title: "Setningsbygg", body: "Læreren gir et verb. Dere lager en setning på nøyaktig sju ord." },
+    "øre-cup": { title: "Ørekopp", body: "Hender bak ørene som skåler. Lytt 15 sekunder. Hva endret seg?" },
+    "finger-labyrint": { title: "Fingerlabyrinten", body: "Tegn en spiral på bordet med fingeren inn, så ut." },
+    "to-sandt": { title: "To sanne ett usant", body: "Si tre setninger om morgenen. Makkeren finner den usanne." },
+    "rejse-siddende": { title: "Reis-sitt", body: "Reis på „gå“, sett på „sitt“. Bland de to ordene." },
+    "vokal-kor": { title: "Vokalkoret", body: "Syng a-e-i-o-u på ett åndedrag. Mykt." },
+    "skulder-makker": { title: "Skuldermakkeren", body: "Hånd på egen skulder, sirkel. Makkeren speiler tempoet." },
+    "tal-trin": { title: "Tallsteg", body: "Tell i 3-gangen, ett skritt på stedet per tall til 30." },
+    "vindue-farver": { title: "Vindusfarger", body: "Hvilke farger ser dere ute? Skriv tre. Sammenlign i par." },
+    "hånd-tryk-leg": { title: "Håndtrykkslek", body: "Ta i hånden, slipp, ta i hånden bak ryggen. Latter er lov, bråk ikke." },
+    "kort-tak": { title: "Kort takk", body: "Tenk på én person i rommet. Si takk inni deg. Frivillig å si det høyt." },
+    "bog-ryg": { title: "Bokrygg-gjett", body: "Læreren beskriver en bokrygg i rommet. Første riktige peking vinner runden." },
+    "sit-stand-claps": { title: "Sitt-stå-klapp", body: "Klapp, reis, klapp, sett. Hold pulsen jevn." },
+    "næse-ånd": { title: "Nesepust", body: "Inn gjennom venstre nesebor (finger på høyre), ut gjennom høyre. Tre ganger. Frivillig." },
+    "ord-i-luften": { title: "Ord i lufta", body: "Skriv „hei“ i lufta med nesen. Så med albuen." },
+    "lytte-par": { title: "Lytteparet", body: "45 sek: „Hva fyller hodet ditt?“ Den andre får bare nikke." },
+    "blyant-rulle": { title: "Blyantrull", body: "Rull blyanten fra den ene hånden til den andre. Ti ganger. Stille." },
+    "dæmpet-råb": { title: "Dempet rop", body: "Si „huhei“ med munnbevegelser uten stemme. Så én gang hviskende." },
+    "kort-stræk-nakke": { title: "Nakkeur", body: "Hake mot brystet, så øre mot skulder. Sakte. Begge sider." },
+    "tal-stille": { title: "Stilletelling", body: "Tell inni deg til 40. Rekk opp en hånd når dere er ferdige. Vent på alle." },
+    "skygge-dyr": { title: "Skyggedyret", body: "Lag et dyr med hendene. Naboen gjetter. Ingen lyd." },
+    "spørge-bold": { title: "Spørreball", body: "Papirball til en elev. Den som fanger stiller et faglig minispørsmål til neste." },
+    "fod-alfabet": { title: "Fotalfabet", body: "Skriv tre bokstaver med stortåen i skoen. Ingen får se. Del i par." },
+    "vind-pust": { title: "Vindpusten", body: "Blås som om dere blåser støv av bordet. Tre ganger. Skuldre ned." },
+    "kort-mål": { title: "Kort timemål", body: "Skriv ett mål for resten av timen på en lapp. Brett. Behold selv." },
+    "dobbelt-klap": { title: "Dobbeltklapp", body: "Klapp-klapp-pause. Hold felles tempo i 20 sekunder." },
+    "sæt-navn": { title: "Navnerekke", body: "Reis dere i alfabetisk rekkefølge etter fornavn. Stille. Sjekk etterpå." },
+    "øre-venstre": { title: "Lytt med venstre øre", body: "Legg vekten på venstre fot. Lytt bare til venstre side av rommet i 15 sek." },
+    "tre-stræk": { title: "Tre strekk", body: "Armer opp, brett forover, vri forsiktig. Én gang hver." },
+    "ord-maleri": { title: "Ordmaleriet", body: "Lukk øynene. Læreren sier „skog“. Se for dere tre detaljer. Del én." },
+    "hånd-varme": { title: "Varme hender", body: "Gni hendene 10 sek. Legg dem på kinnene. Pust ut." },
+    "mini-stræk-hånd": { title: "Fingerstrekk", body: "Spre fingre, knytt, spre. Ti ganger. Håndledd ruller." },
+    "gæt-tal": { title: "Gjett tallet", body: "Læreren tenker på et tall 1–20. Ja/nei-spørsmål fra klassen. Maks seks." },
+    "bord-tromme-stop": { title: "Bordtromme-stopp", body: "Trom jevnt. Når læreren løfter hånden, stopp med en gang." },
+    "kig-væk": { title: "Se bort", body: "Se så langt bort dere kan uten å reise dere. Blink bevisst tre ganger." },
+    "makker-spejl-ansigt": { title: "Ansiktsspeil", body: "Lag et stille ansikt. Makkeren kopierer. Bytt." },
+    "ryg-ret": { title: "Rygg rett", body: "Sitt på sitteknutene, løft brystet, senk skuldrene. Hold 15 sek." },
+    "lyd-vejr": { title: "Lydvær", body: "Regn: fingre på bordet. Torden: ett dunk. Sol: åpne hender. Læreren dirigerer." },
+    "kort-kviz-krop": { title: "Kropp-ja-nei", body: "Spørsmål. Ja = stå. Nei = sitt. Tempo." },
+    "tænk-pause": { title: "Tenkepause", body: "40 sekunder uten tale og uten skjerm. Bare sitt." },
+    "stav-dansk": { title: "Stav", body: "Stav „skole“ i kor. Så „friminutt“. Så stedsnavnet deres." },
+    "hånd-hilsen": { title: "Håndhilsen", body: "Vink med høyre, venstre, begge. Så stopp og hender i fanget." },
+    "øre-trekant": { title: "Øretrekanten", body: "Lytt etter noe nært, noe midt i rommet, noe langt unna." },
+    "tegn-ur": { title: "Tegn klokka", body: "Tegn en klokke som viser neste pause. Sammenlign." },
+    "siddende-løb": { title: "Sittende løp", body: "Løp med føttene under bordet i 20 sek. Stopp. Kjenn pulsen." },
+    "hviske-tak": { title: "Hviske-takk", body: "Hvisk „takk for sist“ til naboen. Naboen hvisker tilbake." },
+    "kort-kort-kort": { title: "Tre stikkord", body: "Skriv tre stikkord fra timen så langt. Lukk heftet." },
+    "blæse-fjer": { title: "Blås en fjær", body: "Se for dere en fjær. Hold den i lufta med korte pust. 20 sek." },
+    "skulder-ned": { title: "Senk skuldrene", body: "Opp til ørene, ned. Fem ganger. Siste gang blir de nede." },
+    "navn-betydning": { title: "Navnebetydning", body: "Fortell, hvis du vil, hva navnet betyr, eller hvor det kommer fra. 30 sek." },
+    "tegn-pil": { title: "Pilen etter pausen", body: "Tegn en pil den veien dere skal etter pausen: oppgave, ute eller hjem." },
+    "klap-navn-stav": { title: "Klapp navnet", body: "Klapp fornavnet. Naboen klapper sitt. Gå rekken rundt." },
+    "fod-cirkel": { title: "Fotsirkel", body: "Ankelsirkler 8 hver vei, begge føtter. Sko på." },
+    "stilhed-hånd": { title: "Stillhets-hånd", body: "Læreren løfter en hånd. Klassen følger. Når alle hender er oppe, senkes de sammen." },
+    "mikro-mål-par": { title: "Mikromål", body: "Si høyt ett lite mål for de neste ti minuttene. Makkeren gjentar det." },
+    "bord-ren": { title: "Bord rent", body: "Rydd tre ting på bordet. Tre ting igjen. Fri flate." },
+    "øjen-vandring-farve": { title: "Fargevandring", body: "Finn noe rødt, noe blått, noe grønt. Pek stille." },
+    "ånd-ud-lang": { title: "Lang utpust", body: "Inn på 3, ut på 6. Fire ganger. Skuldre stille." },
+    "bogstav-krop": { title: "Bokstavkropp", body: "Lag bokstaven O med armene. Så Y. Så T. Hold tre sekunder." },
+  },
+};
+
+const PASSAGE_COPY: Record<Exclude<UiLang, "da">, Record<string, PassageCopy>> = {
+  en: {
+    "broen": { title: "The bridge over the stream", text: "The ducks sleep under the bridge. The children touch the cold railing and count the waves. A gull cries loudly." },
+    "groed": { title: "Red berry pudding", text: "Red berry pudding tastes sweet. Soren scoops carefully so the juice does not run over the edge. Everyone laughs when the spoon hits the floor." },
+    "skoven": { title: "Morning forest", text: "The light falls between the beeches. We follow the path where the roots lie like small bridges. A woodpecker knocks somewhere above us, and the air smells of wet leaves and soil." },
+    "vaerksted": { title: "The workshop", text: "The plane glides. The shavings curl like yellow hair. The teacher shows how to measure twice before sawing. We write measurements in pencil so the wood gets no extra marks." },
+    "havnen": { title: "The harbour in the wind", text: "The ropes slap the bollards, and the gulls hang in the wind. A fisher lifts a crate of mussels. The children count masts and guess which ship comes home first. Older people sit in the lee behind a shed and drink coffee from flasks. The salt settles in the hair, and everyone walks home with red cheeks." },
+    "cirkus": { title: "Circus on the field", text: "The tent smells of sawdust. A clown drops three balls and picks them up as if that was the plan. The horse walks in a ring, and the drum keeps time. Afterwards we buy soda and sit in the grass while the sun sinks behind the red cloth." },
+  },
+  de: {
+    "broen": { title: "Die Brücke über den Bach", text: "Die Enten schlafen unter der Brücke. Die Kinder berühren das kalte Geländer und zählen die Wellen. Eine Möwe schreit laut." },
+    "groed": { title: "Roter Grießbrei", text: "Roter Grießbrei schmeckt süß. Sören schöpft vorsichtig, damit der Saft nicht über den Rand läuft. Alle lachen, als der Löffel den Boden trifft." },
+    "skoven": { title: "Morgenwald", text: "Das Licht fällt zwischen die Buchen. Wir folgen dem Pfad, auf dem die Wurzeln wie kleine Brücken liegen. Ein Specht klopft irgendwo über uns, und die Luft riecht nach nassem Laub und Erde." },
+    "vaerksted": { title: "Die Werkstatt", text: "Der Hobel gleitet. Die Späne kringeln sich wie gelbes Haar. Die Lehrkraft zeigt, wie man zweimal misst, bevor man sägt. Wir schreiben Maße mit Bleistift, damit das Holz keine unnötigen Spuren bekommt." },
+    "havnen": { title: "Der Hafen im Wind", text: "Die Taue schlagen gegen die Poller, und die Möwen hängen im Wind. Ein Fischer hebt eine Kiste mit Miesmuscheln. Die Kinder zählen Masten und raten, welches Schiff zuerst nach Hause kommt. Ältere Leute sitzen im Windschatten hinter einem Schuppen und trinken Kaffee aus Thermoskannen. Das Salz setzt sich ins Haar, und alle gehen mit roten Wangen nach Hause." },
+    "cirkus": { title: "Zirkus auf der Wiese", text: "Das Zelt duftet nach Sägemehl. Ein Clown lässt drei Bälle fallen und hebt sie auf, als wäre das Absicht. Das Pferd geht im Kreis, und die Trommel hält den Takt. Danach kaufen wir Limonade und sitzen im Gras, während die Sonne hinter dem roten Tuch sinkt." },
+  },
+  sv: {
+    "broen": { title: "Bron över ån", text: "Änderna sover under bron. Barnen rör vid det kalla räcket och räknar vågorna. En mås skriker högt." },
+    "groed": { title: "Rödgröt med grädde", text: "Rödgröt med grädde smakar sött. Sören öser försiktigt så saften inte rinner över kanten. Alla skrattar när skeden träffar golvet." },
+    "skoven": { title: "Morgonskog", text: "Ljuset faller mellan bokarna. Vi följer stigen där rötterna ligger som små broar. En hackspett knackar någonstans ovanför oss, och luften luktar vått löv och jord." },
+    "vaerksted": { title: "Verkstaden", text: "Hyveln glider. Spånen krullar sig som gult hår. Läraren visar hur man mäter två gånger innan man sågar. Vi skriver mått med blyerts så träet inte får onödiga märken." },
+    "havnen": { title: "Hamnen i blåst", text: "Trossarna slår mot pollarna, och måsarna hänger i vinden. En fiskare lyfter en låda med blåmusslor. Barnen räknar master och gissar vilket skepp som kommer först hem. Äldre folk sitter i lä bakom ett skjul och dricker kaffe ur termosar. Saltet sätter sig i håret, och alla går hem med röda kinder." },
+    "cirkus": { title: "Cirkus på ängen", text: "Tältet doftar sågspån. En clown tappar tre bollar och plockar upp dem som om det var meningen. Hästen går i ring, och trumman slår takt. Efteråt köper vi läsk och sitter i gräset medan solen sjunker bakom den röda duken." },
+  },
+  nb: {
+    "broen": { title: "Broen over bekken", text: "Endene sover under broen. Barna tar på det kalde rekkverket og teller bølgene. En måke skriker høyt." },
+    "groed": { title: "Rødgrøt med fløte", text: "Rødgrøt med fløte smaker søtt. Søren øser forsiktig, så saften ikke renner over kanten. Alle ler da skjeen treffer gulvet." },
+    "skoven": { title: "Morgensskog", text: "Lyset faller mellom bøkene. Vi følger stien der røttene ligger som små broer. En spett hakker et sted over oss, og luften lukter vått løv og jord." },
+    "vaerksted": { title: "Verkstedet", text: "Høvelen glir. Sponene krøller seg som gult hår. Læreren viser hvordan man måler to ganger før man sager. Vi skriver mål med blyant, så treet ikke får unødige merker." },
+    "havnen": { title: "Havnen i blåst", text: "Trossene slår mot pullertene, og måkene henger i vinden. En fisker løfter en kasse med blåskjell. Barna teller master og gjetter hvilket skip som kommer først hjem. Eldre folk sitter i le bak et skur og drikker kaffe fra termoser. Saltet setter seg i håret, og alle går hjem med røde kinn." },
+    "cirkus": { title: "Sirkus på jordet", text: "Teltet dufter av sagflis. En klovn mister tre baller og plukker dem opp som om det var meningen. Hesten går i ring, og trommen slår takt. Etterpå kjøper vi brus og sitter i gresset mens solen synker bak den røde duken." },
+  },
+};
+
+const VEHICLE_COPY: Record<UiLang, Record<string, string>> = {
+  da: { plane: "Fly", car: "Bil", boat: "Båd", rocket: "Raket", bike: "Cykel" },
+  en: { plane: "Plane", car: "Car", boat: "Boat", rocket: "Rocket", bike: "Bike" },
+  de: { plane: "Flugzeug", car: "Auto", boat: "Boot", rocket: "Rakete", bike: "Fahrrad" },
+  sv: { plane: "Flygplan", car: "Bil", boat: "Båt", rocket: "Raket", bike: "Cykel" },
+  nb: { plane: "Fly", car: "Bil", boat: "Båt", rocket: "Rakett", bike: "Sykkel" },
+};
+
+
+export function localizeBrainBreak(item: BrainBreak, lang: UiLang): BrainBreak {
+  if (lang === "da") return item;
+  const copy = BRAIN_COPY[lang][item.id];
+  return copy ? { ...item, title: copy.title, body: copy.body } : item;
+}
+
+export function localizeBrainBreaks(list: BrainBreak[], lang: UiLang): BrainBreak[] {
+  return list.map((item) => localizeBrainBreak(item, lang));
+}
+
+export function localizePassage(item: Passage, lang: UiLang): Passage {
+  if (lang === "da") return item;
+  const copy = PASSAGE_COPY[lang][item.id];
+  return copy ? { ...item, title: copy.title, text: copy.text } : item;
+}
+
+export function localizePassages(list: Passage[], lang: UiLang): Passage[] {
+  return list.map((item) => localizePassage(item, lang));
+}
+
+export function vehicleLabel(id: string, lang: UiLang, fallback: string): string {
+  return VEHICLE_COPY[lang][id] ?? fallback;
+}
+
+const WORD_CLASS_LABEL: Record<UiLang, Record<WordClass, string>> = {
+  da: { navneord: "navneord", udsagnsord: "udsagnsord", tillægsord: "tillægsord", kendeord: "kendeord", biord: "biord" },
+  en: { navneord: "noun", udsagnsord: "verb", tillægsord: "adjective", kendeord: "article", biord: "adverb" },
+  de: { navneord: "Nomen", udsagnsord: "Verb", tillægsord: "Adjektiv", kendeord: "Artikel", biord: "Adverb" },
+  sv: { navneord: "substantiv", udsagnsord: "verb", tillægsord: "adjektiv", kendeord: "artikel", biord: "adverb" },
+  nb: { navneord: "substantiv", udsagnsord: "verb", tillægsord: "adjektiv", kendeord: "artikkel", biord: "adverb" },
+};
+
+export function wordClassLabel(cls: WordClass, lang: UiLang): string {
+  return WORD_CLASS_LABEL[lang][cls];
+}
+
+const WORD_ROUNDS: Record<UiLang, { sentence: string; words: WordItem[] }[]> = {
+  da: [
+    { sentence: "Den røde kat løber hurtigt.", words: [{ word: "Den", cls: "kendeord" }, { word: "røde", cls: "tillægsord" }, { word: "kat", cls: "navneord" }, { word: "løber", cls: "udsagnsord" }, { word: "hurtigt", cls: "biord" }] },
+    { sentence: "Et lille barn sover stille.", words: [{ word: "Et", cls: "kendeord" }, { word: "lille", cls: "tillægsord" }, { word: "barn", cls: "navneord" }, { word: "sover", cls: "udsagnsord" }, { word: "stille", cls: "biord" }] },
+    { sentence: "De gamle træer står højt.", words: [{ word: "De", cls: "kendeord" }, { word: "gamle", cls: "tillægsord" }, { word: "træer", cls: "navneord" }, { word: "står", cls: "udsagnsord" }, { word: "højt", cls: "biord" }] },
+  ],
+  en: [
+    { sentence: "The red cat runs quickly.", words: [{ word: "The", cls: "kendeord" }, { word: "red", cls: "tillægsord" }, { word: "cat", cls: "navneord" }, { word: "runs", cls: "udsagnsord" }, { word: "quickly", cls: "biord" }] },
+    { sentence: "A small child sleeps quietly.", words: [{ word: "A", cls: "kendeord" }, { word: "small", cls: "tillægsord" }, { word: "child", cls: "navneord" }, { word: "sleeps", cls: "udsagnsord" }, { word: "quietly", cls: "biord" }] },
+    { sentence: "The old trees stand tall.", words: [{ word: "The", cls: "kendeord" }, { word: "old", cls: "tillægsord" }, { word: "trees", cls: "navneord" }, { word: "stand", cls: "udsagnsord" }, { word: "tall", cls: "biord" }] },
+  ],
+  de: [
+    { sentence: "Die rote Katze läuft schnell.", words: [{ word: "Die", cls: "kendeord" }, { word: "rote", cls: "tillægsord" }, { word: "Katze", cls: "navneord" }, { word: "läuft", cls: "udsagnsord" }, { word: "schnell", cls: "biord" }] },
+    { sentence: "Ein kleines Kind schläft still.", words: [{ word: "Ein", cls: "kendeord" }, { word: "kleines", cls: "tillægsord" }, { word: "Kind", cls: "navneord" }, { word: "schläft", cls: "udsagnsord" }, { word: "still", cls: "biord" }] },
+    { sentence: "Die alten Bäume stehen hoch.", words: [{ word: "Die", cls: "kendeord" }, { word: "alten", cls: "tillægsord" }, { word: "Bäume", cls: "navneord" }, { word: "stehen", cls: "udsagnsord" }, { word: "hoch", cls: "biord" }] },
+  ],
+  sv: [
+    { sentence: "Den röda katten springer fort.", words: [{ word: "Den", cls: "kendeord" }, { word: "röda", cls: "tillægsord" }, { word: "katten", cls: "navneord" }, { word: "springer", cls: "udsagnsord" }, { word: "fort", cls: "biord" }] },
+    { sentence: "Ett litet barn sover stilla.", words: [{ word: "Ett", cls: "kendeord" }, { word: "litet", cls: "tillægsord" }, { word: "barn", cls: "navneord" }, { word: "sover", cls: "udsagnsord" }, { word: "stilla", cls: "biord" }] },
+    { sentence: "De gamla träden står högt.", words: [{ word: "De", cls: "kendeord" }, { word: "gamla", cls: "tillægsord" }, { word: "träden", cls: "navneord" }, { word: "står", cls: "udsagnsord" }, { word: "högt", cls: "biord" }] },
+  ],
+  nb: [
+    { sentence: "Den røde katten løper fort.", words: [{ word: "Den", cls: "kendeord" }, { word: "røde", cls: "tillægsord" }, { word: "katten", cls: "navneord" }, { word: "løper", cls: "udsagnsord" }, { word: "fort", cls: "biord" }] },
+    { sentence: "Et lite barn sover stille.", words: [{ word: "Et", cls: "kendeord" }, { word: "lite", cls: "tillægsord" }, { word: "barn", cls: "navneord" }, { word: "sover", cls: "udsagnsord" }, { word: "stille", cls: "biord" }] },
+    { sentence: "De gamle trærne står høyt.", words: [{ word: "De", cls: "kendeord" }, { word: "gamle", cls: "tillægsord" }, { word: "trærne", cls: "navneord" }, { word: "står", cls: "udsagnsord" }, { word: "høyt", cls: "biord" }] },
+  ],
+};
+
+export function wordClassRounds(lang: UiLang) {
+  return WORD_ROUNDS[lang];
+}
+
+const SPELLING: Record<UiLang, { prompt: string; options: string[]; correct: number }[]> = {
+  da: [
+    { prompt: "Hvilken stavemåde er rigtig?", options: ["sykel", "cykel", "sikkel", "cykkel"], correct: 1 },
+    { prompt: "Hvilken stavemåde er rigtig?", options: ["gjort", "gjordt", "gjortt", "gjortte"], correct: 0 },
+    { prompt: "Hvilken stavemåde er rigtig?", options: ["interresant", "interesant", "interessant", "intressant"], correct: 2 },
+    { prompt: "Hvilken stavemåde er rigtig?", options: ["nødvendig", "nødvendigtig", "nødvendi", "nødvændig"], correct: 0 },
+    { prompt: "Hvilken stavemåde er rigtig?", options: ["bibliotek", "bibiliotek", "bibleotek", "bibliotheck"], correct: 0 },
+  ],
+  en: [
+    { prompt: "Which spelling is correct?", options: ["becuase", "because", "becaus", "becouse"], correct: 1 },
+    { prompt: "Which spelling is correct?", options: ["recieve", "receive", "receeve", "receve"], correct: 1 },
+    { prompt: "Which spelling is correct?", options: ["seperate", "separate", "separete", "seperete"], correct: 1 },
+    { prompt: "Which spelling is correct?", options: ["occured", "ocurred", "occurred", "occurrd"], correct: 2 },
+    { prompt: "Which spelling is correct?", options: ["libary", "library", "librery", "liberry"], correct: 1 },
+  ],
+  de: [
+    { prompt: "Welche Schreibweise ist richtig?", options: ["Fahrrad", "Farhrad", "Fahrad", "Farad"], correct: 0 },
+    { prompt: "Welche Schreibweise ist richtig?", options: ["interesant", "interessant", "interressant", "intressant"], correct: 1 },
+    { prompt: "Welche Schreibweise ist richtig?", options: ["Bibliothek", "Biblothek", "Bibliotehk", "Bibiliothek"], correct: 0 },
+    { prompt: "Welche Schreibweise ist richtig?", options: ["nämlich", "nemlich", "nähmich", "namlich"], correct: 0 },
+    { prompt: "Welche Schreibweise ist richtig?", options: ["vielleicht", "villeicht", "vieleicht", "viliecht"], correct: 0 },
+  ],
+  sv: [
+    { prompt: "Vilken stavning är rätt?", options: ["cyckel", "cykel", "sykel", "cykkel"], correct: 1 },
+    { prompt: "Vilken stavning är rätt?", options: ["intressant", "interesant", "intresant", "intressantt"], correct: 0 },
+    { prompt: "Vilken stavning är rätt?", options: ["bibliotek", "bibiliotek", "bibleotek", "bibliotheck"], correct: 0 },
+    { prompt: "Vilken stavning är rätt?", options: ["nödvändig", "nödvendig", "nödvändigtig", "nödvendigt"], correct: 0 },
+    { prompt: "Vilken stavning är rätt?", options: ["gjort", "gjordt", "jort", "gjortt"], correct: 0 },
+  ],
+  nb: [
+    { prompt: "Hvilken stavemåte er riktig?", options: ["sykkel", "sykel", "sikkel", "cykkel"], correct: 0 },
+    { prompt: "Hvilken stavemåte er riktig?", options: ["gjort", "gjordt", "jort", "gjortt"], correct: 0 },
+    { prompt: "Hvilken stavemåte er riktig?", options: ["interessant", "interesant", "interresant", "intressant"], correct: 0 },
+    { prompt: "Hvilken stavemåte er riktig?", options: ["nødvendig", "nødvendigtig", "nødvendi", "nødvændig"], correct: 0 },
+    { prompt: "Hvilken stavemåte er riktig?", options: ["bibliotek", "bibiliotek", "bibleotek", "bibliotheck"], correct: 0 },
+  ],
+};
+
+export function spellingItems(lang: UiLang) {
+  return SPELLING[lang];
+}
+
+const LANG_PROMPT: Record<UiLang, Record<string, string>> = {
+  da: { skole: "skole", ven: "ven", bog: "bog", vand: "vand" },
+  en: { skole: "school", ven: "friend", bog: "book", vand: "water" },
+  de: { skole: "Schule", ven: "Freund", bog: "Buch", vand: "Wasser" },
+  sv: { skole: "skola", ven: "vän", bog: "bok", vand: "vatten" },
+  nb: { skole: "skole", ven: "venn", bog: "bok", vand: "vann" },
+};
+
+export function languagePrompt(daWord: string, lang: UiLang): string {
+  return LANG_PROMPT[lang][daWord] ?? daWord;
+}
+
+const HISTORY_TITLE: Record<UiLang, Record<string, string>> = {
+  da: { viking: "Vikingetiden tager fart", kristen: "Harald Blåtand kristner Danmark", union: "Kalmarunionen", reform: "Reformationen i Danmark", enev: "Enevælden indføres", grundlov: "Grundloven", besat: "Danmark bliver besat", befri: "Befrielsen" },
+  en: { viking: "The Viking Age gathers pace", kristen: "Harald Bluetooth Christianises Denmark", union: "The Kalmar Union", reform: "The Reformation in Denmark", enev: "Absolute monarchy is introduced", grundlov: "The Constitution", besat: "Denmark is occupied", befri: "The liberation" },
+  de: { viking: "Die Wikingerzeit nimmt Fahrt auf", kristen: "Harald Blauzahn christianisiert Dänemark", union: "Die Kalmarer Union", reform: "Die Reformation in Dänemark", enev: "Der Absolutismus wird eingeführt", grundlov: "Das Grundgesetz", besat: "Dänemark wird besetzt", befri: "Die Befreiung" },
+  sv: { viking: "Vikingatiden tar fart", kristen: "Harald Blåtand kristnar Danmark", union: "Kalmarunionen", reform: "Reformationen i Danmark", enev: "Enväldet införs", grundlov: "Grundlagen", besat: "Danmark blir ockuperat", befri: "Befrielsen" },
+  nb: { viking: "Vikingtiden tar fart", kristen: "Harald Blåtann kristner Danmark", union: "Kalmarunionen", reform: "Reformasjonen i Danmark", enev: "Eneveldet innføres", grundlov: "Grunnloven", besat: "Danmark blir okkupert", befri: "Frigjøringen" },
+};
+
+export function historyTitle(id: string, lang: UiLang, fallback: string): string {
+  return HISTORY_TITLE[lang][id] ?? fallback;
+}
+
+const ANIMAL: Record<UiLang, Record<string, string>> = {
+  da: { Ræv: "Ræv", Solsort: "Solsort", Ørred: "Ørred", Bi: "Bi", Hare: "Hare", Ugle: "Ugle", Sild: "Sild", Myre: "Myre" },
+  en: { Ræv: "Fox", Solsort: "Blackbird", Ørred: "Trout", Bi: "Bee", Hare: "Hare", Ugle: "Owl", Sild: "Herring", Myre: "Ant" },
+  de: { Ræv: "Fuchs", Solsort: "Amsel", Ørred: "Forelle", Bi: "Biene", Hare: "Hase", Ugle: "Eule", Sild: "Hering", Myre: "Ameise" },
+  sv: { Ræv: "Räv", Solsort: "Koltrast", Ørred: "Öring", Bi: "Bi", Hare: "Hare", Ugle: "Uggla", Sild: "Sill", Myre: "Myra" },
+  nb: { Ræv: "Rev", Solsort: "Svarttrost", Ørred: "Ørret", Bi: "Bie", Hare: "Hare", Ugle: "Ugle", Sild: "Sild", Myre: "Maur" },
+};
+
+export function animalName(name: string, lang: UiLang): string {
+  return ANIMAL[lang][name] ?? name;
+}
+
+const GROUP: Record<UiLang, Record<string, string>> = {
+  da: { pattedyr: "pattedyr", fugl: "fugl", fisk: "fisk", insekt: "insekt" },
+  en: { pattedyr: "mammal", fugl: "bird", fisk: "fish", insekt: "insect" },
+  de: { pattedyr: "Säugetier", fugl: "Vogel", fisk: "Fisch", insekt: "Insekt" },
+  sv: { pattedyr: "däggdjur", fugl: "fågel", fisk: "fisk", insekt: "insekt" },
+  nb: { pattedyr: "pattedyr", fugl: "fugl", fisk: "fisk", insekt: "insekt" },
+};
+
+export function animalGroupLabel(group: string, lang: UiLang): string {
+  return GROUP[lang][group] ?? group;
+}
+
+const CHAIN: Record<UiLang, Record<string, string>> = {
+  da: { Græs: "Græs", Græshoppe: "Græshoppe", Frø: "Frø", Snog: "Snog", Musvåge: "Musvåge" },
+  en: { Græs: "Grass", Græshoppe: "Grasshopper", Frø: "Frog", Snog: "Grass snake", Musvåge: "Buzzard" },
+  de: { Græs: "Gras", Græshoppe: "Heuschrecke", Frø: "Frosch", Snog: "Ringelnatter", Musvåge: "Mäusebussard" },
+  sv: { Græs: "Gräs", Græshoppe: "Gräshoppa", Frø: "Groda", Snog: "Snok", Musvåge: "Ormvråk" },
+  nb: { Græs: "Gress", Græshoppe: "Gresshoppe", Frø: "Frosk", Snog: "Buorm", Musvåge: "Musvåk" },
+};
+
+export function chainName(name: string, lang: UiLang): string {
+  return CHAIN[lang][name] ?? name;
+}
+
+const REGION: Record<UiLang, Record<string, string>> = {
+  da: { Nordjylland: "Nordjylland", Midtjylland: "Midtjylland", Syddanmark: "Syddanmark", Sjælland: "Sjælland", Hovedstaden: "Hovedstaden" },
+  en: { Nordjylland: "North Jutland", Midtjylland: "Central Jutland", Syddanmark: "Southern Denmark", Sjælland: "Zealand", Hovedstaden: "Capital Region" },
+  de: { Nordjylland: "Nordjütland", Midtjylland: "Mitteljütland", Syddanmark: "Süddänemark", Sjælland: "Seeland", Hovedstaden: "Hauptstadtregion" },
+  sv: { Nordjylland: "Nordjylland", Midtjylland: "Mittjylland", Syddanmark: "Syddanmark", Sjælland: "Själland", Hovedstaden: "Huvudstaden" },
+  nb: { Nordjylland: "Nord-Jylland", Midtjylland: "Midt-Jylland", Syddanmark: "Sør-Danmark", Sjælland: "Sjælland", Hovedstaden: "Hovedstadsregionen" },
+};
+
+export function regionLabel(region: string, lang: UiLang): string {
+  return REGION[lang][region] ?? region;
+}
+
+const NOTE: Record<UiLang, Record<string, string>> = {
+  da: { Helnode: "Helnode", Halvnode: "Halvnode", Fjerdedelsnode: "Fjerdedelsnode", Ottendedelsnode: "Ottendedelsnode" },
+  en: { Helnode: "Whole note", Halvnode: "Half note", Fjerdedelsnode: "Quarter note", Ottendedelsnode: "Eighth note" },
+  de: { Helnode: "Ganze Note", Halvnode: "Halbe Note", Fjerdedelsnode: "Viertelnote", Ottendedelsnode: "Achtelnote" },
+  sv: { Helnode: "Helnot", Halvnode: "Halvnot", Fjerdedelsnode: "Fjärdedelsnot", Ottendedelsnode: "Åttondelsnot" },
+  nb: { Helnode: "Helnote", Halvnode: "Halvnote", Fjerdedelsnode: "Fjerdedelsnote", Ottendedelsnode: "Åttedelsnote" },
+};
+
+export function noteName(name: string, lang: UiLang): string {
+  return NOTE[lang][name] ?? name;
+}
+
+const CITY: Record<UiLang, Record<string, string>> = {
+  da: { Aalborg: "Aalborg", Aarhus: "Aarhus", Odense: "Odense", Roskilde: "Roskilde", København: "København", Esbjerg: "Esbjerg", Randers: "Randers", Hillerød: "Hillerød" },
+  en: { Aalborg: "Aalborg", Aarhus: "Aarhus", Odense: "Odense", Roskilde: "Roskilde", København: "Copenhagen", Esbjerg: "Esbjerg", Randers: "Randers", Hillerød: "Hillerød" },
+  de: { Aalborg: "Aalborg", Aarhus: "Aarhus", Odense: "Odense", Roskilde: "Roskilde", København: "Kopenhagen", Esbjerg: "Esbjerg", Randers: "Randers", Hillerød: "Hillerød" },
+  sv: { Aalborg: "Ålborg", Aarhus: "Århus", Odense: "Odense", Roskilde: "Roskilde", København: "Köpenhamn", Esbjerg: "Esbjerg", Randers: "Randers", Hillerød: "Hillerød" },
+  nb: { Aalborg: "Ålborg", Aarhus: "Århus", Odense: "Odense", Roskilde: "Roskilde", København: "København by", Esbjerg: "Esbjerg", Randers: "Randers", Hillerød: "Hillerød" },
+};
+
+export function cityLabel(city: string, lang: UiLang): string {
+  return CITY[lang][city] ?? city;
+}
+
+const WRITING_PROMPT: Record<UiLang, string> = {
+  da: "Skriv om en dag, hvor noget gik anderledes end planlagt.",
+  en: "Write about a day when something went differently than planned.",
+  de: "Schreiben Sie über einen Tag, an dem etwas anders lief als geplant.",
+  sv: "Skriv om en dag då något gick annorlunda än planerat.",
+  nb: "Skriv om en dag da noe gikk annerledes enn planlagt.",
+};
+
+export function shownWritingPrompt(prompt: string, lang: UiLang): string {
+  if (!prompt) return prompt;
+  const known = Object.values(WRITING_PROMPT);
+  if (known.includes(prompt)) return WRITING_PROMPT[lang];
+  return prompt;
+}
+

@@ -1,0 +1,146 @@
+{
+  "stamp": 1798478005971,
+  "email": "control.1798478005971@example.test",
+  "base": "http://127.0.0.1:4188",
+  "checks": {
+    "navnehjul": {
+      "status": "passed",
+      "evidence": {
+        "beforeSpin": "—",
+        "afterSpin": "Cille",
+        "drawnCount": "1 / 5",
+        "screenshot": "docs/screenshots/control-navnehjul.png"
+      }
+    },
+    "klassequiz": {
+      "status": "passed",
+      "evidence": {
+        "quizCode": "UJZXPE",
+        "teacherSawStudent": true,
+        "teacherSawAnswerCount": true,
+        "studentsBeforeHasZero": true,
+        "studentBodySnippet": "eduars.\nDeltag i klassen\n\nSkriv koden fra tavlen. Du skal ikke oprette en konto.\n\nKode: UJZXPE\n\n1 / 2\n\nHvilket træ har agern?\nBøg\nEg\nBirk\nFyr\n\nSvar sendt",
+        "teacherSnippet": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nKlassequiz\n8.K\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\ncontrol.1798478005971@example.test\nKlassetilstand\n\nUJZXPE\n\nQR-kode til at deltage UJZXPE\n\nhttp://127.0.0.1:4188/deltag/UJZXPE/\n\nLive-rummet gemmes på serveren, så timen kan genoptages efter genstart. Elever deltager med koden. Rummet udløber efter 30 minutters stilhed eller 180 minutter.\n\nKopiér link\nLuk rum\nElever i rummet (1)\nElevQuiz\nSimulér tre elever i denne browser\n\n1 / 2\n\nHvilket træ har agern?\nBøg\n\nSvar: 1\n\nEg\n\nSvar: 0\n\nBirk\n\nSvar: 0\n\nFyr\n\nSvar: 0\n\nAfslør\nNæste",
+        "screenshot": "docs/screenshots/control-klassequiz.png"
+      }
+    },
+    "klassevaeg": {
+      "status": "passed",
+      "evidence": {
+        "wallCode": "VZ66ZE",
+        "teacherSawNote": true,
+        "teacherSawStudent": true,
+        "teacherSnippet": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nKlassevæg\n8.K\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\ncontrol.1798478005971@example.test\nKlassetilstand\n\nVZ66ZE\n\nQR-kode til at deltage VZ66ZE\n\nhttp://127.0.0.1:4188/deltag/VZ66ZE/\n\nLive-rummet gemmes på serveren, så timen kan genoptages efter genstart. Elever deltager med koden. Rummet udløber efter 30 minutters stilhed eller 180 minutter.\n\nKopiér link\nLuk rum\nElever i rummet (1)\nElevVaeg\nSimulér tre elever i denne browser\nSkriv en seddel\nTilføj\nAfventer\n\nKontrolseddel fra elev\n\nElevVaeg\n\nGodkend\nAfvis\n\nVæggen er tom, indtil nogen sender en seddel, og du godkender den.",
+        "screenshot": "docs/screenshots/control-klassevaeg.png"
+      }
+    },
+    "afstemning": {
+      "status": "passed",
+      "evidence": {
+        "pollCode": "6VEADE",
+        "teacherSawVote": true,
+        "teacherSawStudent": true,
+        "teacherSnippet": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nAfstemning\n8.K\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\ncontrol.1798478005971@example.test\nKlassetilstand\n\n6VEADE\n\nQR-kode til at deltage 6VEADE\n\nhttp://127.0.0.1:4188/deltag/6VEADE/\n\nLive-rummet gemmes på serveren, så timen kan genoptages efter genstart. Elever deltager med koden. Rummet udløber efter 30 minutters stilhed eller 180 minutter.\n\nKopiér link\nLuk rum\nElever i rummet (1)\nElevPoll\nSimulér tre elever i denne browser\nHvad skal vi læse?\nEventyr\nStemmer: 1\nFagtekst\nStemmer: 0",
+        "screenshot": "docs/screenshots/control-afstemning.png"
+      }
+    },
+    "ordsky": {
+      "status": "passed",
+      "evidence": {
+        "cloudCode": "WKL54R",
+        "teacherSawWord": true,
+        "teacherSawStudent": true,
+        "teacherSnippet": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nOrdsky\n8.K\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\ncontrol.1798478005971@example.test\nKlassetilstand\nOrdsky\nSkriv ét ord eller en kort sætning\n\nWKL54R\n\nQR-kode til at deltage WKL54R\n\nhttp://127.0.0.1:4188/deltag/WKL54R/\n\nLive-rummet gemmes på serveren, så timen kan genoptages efter genstart. Elever deltager med koden. Rummet udløber efter 30 minutters stilhed eller 180 minutter.\n\nKopiér link\nLuk rum\nElever i rummet (1)\nElevSky\nSimulér tre elever i denne browser\nmodigt",
+        "screenshot": "docs/screenshots/control-ordsky.png"
+      }
+    },
+    "exitticket": {
+      "status": "passed",
+      "evidence": {
+        "exitCode": "CETBKA",
+        "teacherSawAnswer": true,
+        "teacherSawStudent": true,
+        "teacherSnippet": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nExit ticket\n8.K\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\ncontrol.1798478005971@example.test\nKlassetilstand\nExit ticket\nSpørgsmål til klassen\n\nCETBKA\n\nQR-kode til at deltage CETBKA\n\nhttp://127.0.0.1:4188/deltag/CETBKA/\n\nLive-rummet gemmes på serveren, så timen kan genoptages efter genstart. Elever deltager med koden. Rummet udløber efter 30 minutters stilhed eller 180 minutter.\n\nKopiér link\nLuk rum\nElever i rummet (1)\nElevExit\nSimulér tre elever i denne browser\nIndkomne svar\nElevExit\n\nJeg lærte at tjekke evidens",
+        "screenshot": "docs/screenshots/control-exitticket.png"
+      }
+    },
+    "numio": {
+      "status": "passed",
+      "evidence": {
+        "calcVisible": true,
+        "calcOut": "20",
+        "penPressed": "true",
+        "screenshot": "docs/screenshots/control-numio.png"
+      }
+    },
+    "lydmaaler": {
+      "status": "passed",
+      "evidence": {
+        "started": true,
+        "duringSnippet": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nLydmåler\n8.K\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\ncontrol.1798478005971@example.test\nKlassetilstand\nLydmåler\nRoligt\n\n4%\n\nMåleren viser kun niveauet her i rummet. Der optages ikke, og intet sendes eller gemmes.\n\nStop måling",
+        "beforeSnippet": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nLydmåler\n8.K\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\ncontrol.1798478005971@example",
+        "audioRequests": [],
+        "storageAfter": {
+          "local": [
+            "eduars.live.exit",
+            "eduars.live.poll",
+            "eduars.live.quiz",
+            "eduars.live.cloud",
+            "mathetavle-lang",
+            "eduars.classroom.v1",
+            "eduars.live.wall"
+          ],
+          "session": [
+            "tsr-scroll-restoration-v1_3",
+            "eduars.live.exit",
+            "eduars.live.poll",
+            "eduars.live.quiz",
+            "eduars.live.cloud",
+            "eduars.live.wall"
+          ],
+          "idb": true
+        },
+        "screenshot": "docs/screenshots/control-lydmaaler.png"
+      }
+    },
+    "persistens": {
+      "status": "observed",
+      "evidence": {
+        "classRestored": true,
+        "groupsBefore": "Gruppe 1\nLås\nDina\nEmil\nGruppe 2\nLås\nAsta\nGruppe 3\nLås\nCille\nGruppe 4\nLås\nBo",
+        "groupsAfter": "Gruppe 1\nLås\nDina\nEmil\nGruppe 2\nLås\nAsta\nGruppe 3\nLås\nCille\nGruppe 4\nLås\nBo",
+        "groupsSurvived": true,
+        "checklistSurvived": false,
+        "brainTitle": "Vinduesvejr",
+        "favPressed": "true",
+        "brainAfterHasTitle": true,
+        "videoTitleAfter": "",
+        "videoLinkAfter": "",
+        "videoSurvived": false,
+        "storageSnapshot": {
+          "classroom": true,
+          "groups": [
+            "eduars.groups.class_E68P8HMX"
+          ],
+          "checklist": "[{\"id\":\"1798478061867\",\"text\":\"Kontrolpunkt huskes\",\"done\":false}]",
+          "brain": "[\"vinduesvejr\"]",
+          "video": "{\"link\":\"https://www.youtube.com/watch?v=dQw4w9wgGcQ\",\"title\":\"Kontrolfilm 8.K\",\"before\":\"\",\"after\":\"\",\"pauses\":[]}"
+        },
+        "screenshots": [
+          "docs/screenshots/control-persist-grupper.png",
+          "docs/screenshots/control-persist-tjekliste.png",
+          "docs/screenshots/control-persist-brain.png",
+          "docs/screenshots/control-persist-video.png"
+        ]
+      }
+    },
+    "visual": {
+      "status": "observed",
+      "evidence": {
+        "dashboard": "docs/screenshots/control-dashboard.png",
+        "hub": "docs/screenshots/control-hub.png",
+        "tavle": "docs/screenshots/control-tavle.png"
+      }
+    }
+  }
+}

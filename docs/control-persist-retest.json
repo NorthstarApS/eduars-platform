@@ -1,0 +1,24 @@
+{
+  "email": "persist.1798478187670@example.test",
+  "checks": {
+    "classRestored": true,
+    "groupsBefore": "Gruppe 1\nLås\nAsta\nEmil\nGruppe 2\nLås\nCille\nGruppe 3\nLås\nBo\nGruppe 4\nLås\nDina",
+    "groupsAfter": "Gruppe 1\nLås\nAsta\nEmil\nGruppe 2\nLås\nCille\nGruppe 3\nLås\nBo\nGruppe 4\nLås\nDina",
+    "groupsSurvived": true,
+    "checklistSurvived": true,
+    "brainTitle": "Stav dit navn i luften",
+    "favBefore": "true",
+    "favAfter": "true",
+    "brainFavSurvived": true,
+    "videoTitleAfter": "Kontrolfilm 8.P",
+    "videoLinkAfter": "https://www.youtube.com/watch?v=dQw4w9wgGcQ",
+    "videoSurvived": true,
+    "workspaceHasSnapshot": true,
+    "storageAfterLogin": {
+      "classroom": true,
+      "checklist": null,
+      "brain": null,
+      "video": null
+    }
+  }
+}

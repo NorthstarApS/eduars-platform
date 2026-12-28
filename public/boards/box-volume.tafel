@@ -1,0 +1,5 @@
+{
+  "objs": [],
+  "S": {"tool":"hand","color":"blau","w":1,"bg":"blank","finger":true,"dims":true,"solid":true,"solidT":"box"},
+  "solD": {"box": {"a": 6, "b": 3, "c": 4}}
+}

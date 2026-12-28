@@ -1,0 +1,238 @@
+{
+  "base": "http://127.0.0.1:4177",
+  "stamp": 1798479510923,
+  "accounts": {
+    "a": "p0.laerer.a.1798479510923@example.test",
+    "b": "p0.laerer.b.1798479510923@example.test",
+    "admin": "p0.admin.1798479510923@example.test"
+  },
+  "steps": [
+    {
+      "name": "1 lærer A logger ind",
+      "ok": true,
+      "detail": "p0.laerer.a.1798479510923@example.test"
+    },
+    {
+      "name": "konto lærer B",
+      "ok": true,
+      "detail": "p0.laerer.b.1798479510923@example.test"
+    },
+    {
+      "name": "institutionsadministrator",
+      "ok": true,
+      "detail": "[\"teacher\",\"institution_admin\",\"teacher\"]"
+    },
+    {
+      "name": "2 klasse med 28 elever",
+      "ok": true,
+      "detail": "7.P0"
+    },
+    {
+      "name": "3-4 grupperingsregler og gemt sammensætning",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "private regler skjult i præsentation",
+      "ok": true,
+      "detail": "regler ikke vist"
+    },
+    {
+      "name": "5 normalsidetekst",
+      "ok": true,
+      "detail": "dansk regel synlig"
+    },
+    {
+      "name": "6 tavle og lektion",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "7 quiz startet",
+      "ok": true,
+      "detail": "XGQVMY"
+    },
+    {
+      "name": "8 elev quiz",
+      "ok": true,
+      "detail": "ElevQuizP0"
+    },
+    {
+      "name": "7-8 klassevæg og reload",
+      "ok": true,
+      "detail": "5DE577"
+    },
+    {
+      "name": "9 undervisning afsluttes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "API lærer A",
+      "ok": true,
+      "detail": "{\"classes\":[\"7.P0\"],\"docs\":[\"P0 normalside\",\"P0 normalside\",\"P0 normalside\",\"P0 normalside\",\"P0 normalside\",\"P0 normalside\",\"P0 normalside\"],\"rule\":\"da-2400-chars\",\"saved\":{\"class_MADBB83P\":10}}"
+    },
+    {
+      "name": "10 browser lukkes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "11 lokale data slettes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "13-14 separat profil genfinder data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "15-16 sprogskift med ærlig mangel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "17 lærer B afvises",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "databasebevis",
+      "ok": true,
+      "detail": "[{\"email\":\"p0.laerer.a.1798479510923@example.test\",\"class_name\":\"7.P0\",\"students\":28,\"rules\":[{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_UE3EVF5E\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_8ZD44NME\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_85XLDHUC\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_5879QVG3\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_RP8UHBDC\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_FJPGZ6JD\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_FPMH235P\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_9XDFQF45\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_E8G7VHP8\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_2FXZXFFM\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_XG59GWXP\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_KUZUK5YF\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_ZN96LK6B\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_6YXVH844\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_TNC2RBXH\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_9JV9P7A4\",\"kind\":\"apart\"},{\"a\":\"st_GKJG2THL\",\"b\":\"st_B8X9ANQ3\",\"id\":\"rule_CFT8SCYL\",\"kind\":\"together\"},{\"a\":\"st_NB6LXCLV\",\"b\":\"st_NNJSG3S7\",\"id\":\"rule_YU9DUQ5K\",\"kind\":\"apart\"}],\"saved\":[\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\",\"Hold 7.P0\"],\"doc_title\":\"P0 normalside\",\"rule_id\":\"da-2400-chars\"}]"
+    }
+  ],
+  "failed": [],
+  "database": [
+    {
+      "email": "p0.laerer.a.1798479510923@example.test",
+      "class_name": "7.P0",
+      "students": 28,
+      "rules": [
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_UE3EVF5E",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_8ZD44NME",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_85XLDHUC",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_5879QVG3",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_RP8UHBDC",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_FJPGZ6JD",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_FPMH235P",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_9XDFQF45",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_E8G7VHP8",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_2FXZXFFM",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_XG59GWXP",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_KUZUK5YF",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_ZN96LK6B",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_6YXVH844",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_TNC2RBXH",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_9JV9P7A4",
+          "kind": "apart"
+        },
+        {
+          "a": "st_GKJG2THL",
+          "b": "st_B8X9ANQ3",
+          "id": "rule_CFT8SCYL",
+          "kind": "together"
+        },
+        {
+          "a": "st_NB6LXCLV",
+          "b": "st_NNJSG3S7",
+          "id": "rule_YU9DUQ5K",
+          "kind": "apart"
+        }
+      ],
+      "saved": [
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0",
+        "Hold 7.P0"
+      ],
+      "doc_title": "P0 normalside",
+      "rule_id": "da-2400-chars"
+    }
+  ]
+}

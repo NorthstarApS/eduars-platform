@@ -1,0 +1,358 @@
+import { useEffect, useMemo, useState } from "react";
+import { joinLiveRoom, pollLiveRoom, postLiveEvent } from "../../lib/classroom/room-api";
+import type { PublicRoom } from "../../lib/classroom/rooms";
+import { PASSAGES, accuracy, marksFor, progress, wpm } from "../../lib/classroom/typing";
+import { messages } from "../../lib/classroom/i18n";
+import { LANGS, type UiLang } from "../../lib/classroom/themes";
+
+const LANG_KEY = "eduars.student.lang";
+
+function isUiLang(value: string | null): value is UiLang {
+  return value === "da" || value === "en" || value === "de" || value === "sv" || value === "nb";
+}
+
+function detectStudentLang(params: URLSearchParams): UiLang {
+  const fromQuery = params.get("lang");
+  if (isUiLang(fromQuery)) return fromQuery;
+  try {
+    const stored = sessionStorage.getItem(LANG_KEY);
+    if (isUiLang(stored)) return stored;
+  } catch {
+    /* sessionStorage can be blocked */
+  }
+  if (typeof navigator !== "undefined") {
+    const nav = navigator.language.toLowerCase();
+    if (nav.startsWith("de")) return "de";
+    if (nav.startsWith("sv")) return "sv";
+    if (nav.startsWith("nb") || nav.startsWith("no")) return "nb";
+    if (nav.startsWith("en")) return "en";
+  }
+  return "da";
+}
+
+function storageKey(code: string, sim: string | null) {
+  return sim ? `eduars.student.${code}.${sim}` : `eduars.student.${code}`;
+}
+
+function readIdentity(code: string, sim: string | null): { id: string; name: string } | null {
+  try {
+    const raw = sessionStorage.getItem(storageKey(code, sim));
+    return raw ? (JSON.parse(raw) as { id: string; name: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function StudentJoin({ code }: { code: string }) {
+  const params = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
+  const sim = params.get("sim");
+  const preset = params.get("navn") ?? "";
+  const [lang, setLang] = useState<UiLang>(() => detectStudentLang(params));
+  const t = messages(lang);
+  const [name, setName] = useState(preset);
+  const [me, setMe] = useState<{ id: string; name: string } | null>(null);
+  const [room, setRoom] = useState<PublicRoom | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [picked, setPicked] = useState<number | null>(null);
+  const [typed, setTyped] = useState("");
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [word, setWord] = useState("");
+  const [exitText, setExitText] = useState("");
+
+  useEffect(() => {
+    const existing = readIdentity(code, sim);
+    if (!existing) return;
+    void joinLiveRoom({ data: { code, name: existing.name, studentId: existing.id } }).then((res) => {
+      if (res.ok) {
+        setMe(res.student);
+        setRoom(res.room);
+        setName(res.student.name);
+      }
+    });
+  }, [code, sim]);
+
+  useEffect(() => {
+    if (!me) return;
+    let stop = false;
+    const tick = async () => {
+      const res = await pollLiveRoom({ data: { code } });
+      if (stop) return;
+      if (res.ok) setRoom(res.room);
+      else {
+        setRoom(null);
+        setError(t.student.badCode);
+      }
+    };
+    const id = window.setInterval(() => void tick(), 900);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [code, me, t.student.badCode]);
+
+  async function join() {
+    if (!name.trim()) {
+      setError(t.student.needName);
+      return;
+    }
+    const prev = readIdentity(code, sim);
+    const res = await joinLiveRoom({ data: { code, name: name.trim(), studentId: prev?.id } });
+    if (!res.ok) {
+      setError(res.error === "need-name" ? t.student.needName : t.student.badCode);
+      return;
+    }
+    sessionStorage.setItem(storageKey(code, sim), JSON.stringify(res.student));
+    setMe(res.student);
+    setRoom(res.room);
+    setError(null);
+  }
+
+  const activity = room?.kind === "lesson" ? String(room.payload.activity ?? "wait") : room?.kind;
+  const quiz = activity === "quiz" ? (room?.payload as QuizPayload) : null;
+  const q = quiz?.questions?.[quiz.qIndex ?? 0];
+  const qIndex = quiz?.qIndex ?? 0;
+
+  useEffect(() => {
+    if (!me || !room) {
+      setPicked(null);
+      return;
+    }
+    if (activity === "poll") {
+      const vote = [...room.events].reverse().find((event) => event.type === "vote" && event.body.studentId === me.id);
+      setPicked(vote ? Number(vote.body.option) : null);
+      return;
+    }
+    if (activity === "quiz") {
+      const answer = [...room.events]
+        .reverse()
+        .find((event) => event.type === "answer" && event.body.studentId === me.id && Number(event.body.qIndex ?? 0) === qIndex);
+      setPicked(answer ? Number(answer.body.option) : null);
+      return;
+    }
+    setPicked(null);
+  }, [activity, me, qIndex, room]);
+  const passageText = activity === "typing" ? String(room?.payload.text ?? PASSAGES[0].text) : "";
+  const marks = activity === "typing" ? marksFor(passageText, typed) : [];
+  const pollOptions = activity === "poll" ? ((room?.payload.options as string[]) ?? []) : [];
+
+  return (
+    <div className="edu-app" data-theme="studio" data-mode="student">
+      <header className="edu-top">
+        <span className="edu-brand">
+          <img src="/illustrations/mark-classroom.jpg" alt="" />
+          {t.brand}
+        </span>
+        <label className="edu-pill keep">
+          <span className="sr-only">{t.language}</span>
+          <select
+            value={lang}
+            onChange={(e) => {
+              const next = e.target.value as UiLang;
+              setLang(next);
+              try {
+                sessionStorage.setItem(LANG_KEY, next);
+              } catch {
+                /* sessionStorage can be blocked */
+              }
+            }}
+          >
+            {LANGS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
+      <main className="edu-main" style={{ maxWidth: 520 }}>
+        <h1>{t.student.title}</h1>
+        <p className="edu-muted">{t.joinHint}</p>
+        <p className="edu-join-code">
+          {t.joinCode}: {code}
+        </p>
+        {!me ? (
+          <form
+            className="edu-panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void join();
+            }}
+          >
+            <label className="edu-field">
+              {t.nickname}
+              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+            </label>
+            {error ? <p role="alert">{error}</p> : null}
+            <button className="edu-btn edu-btn-primary" type="submit">
+              {t.join}
+            </button>
+          </form>
+        ) : !room ? (
+          <p role="status">{error ?? t.live.expired}</p>
+        ) : activity === "quiz" && q ? (
+          <div className="edu-panel">
+            <p className="edu-muted">
+              {(quiz!.qIndex ?? 0) + 1} / {quiz!.questions.length}
+            </p>
+            <h2>{q.prompt}</h2>
+            <div className="edu-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+              {q.options.map((opt, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="edu-toolcard edu-student-answer"
+                  disabled={picked != null}
+                  data-picked={picked === i ? "true" : "false"}
+                  aria-pressed={picked === i}
+                  onClick={() => {
+                    setPicked(i);
+                    void postLiveEvent({
+                      data: { code, type: "answer", studentId: me.id, body: { option: i, qIndex: quiz!.qIndex ?? 0 } },
+                    });
+                  }}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+            {picked != null ? <p>{t.live.submitted}</p> : null}
+          </div>
+        ) : activity === "typing" ? (
+          <div className="edu-panel">
+            <p className="edu-typed" aria-hidden="true">
+              {Array.from(passageText).map((ch, i) => (
+                <span key={i} data-m={marks[i]}>
+                  {ch}
+                </span>
+              ))}
+            </p>
+            <textarea
+              aria-label={t.typing.text}
+              value={typed}
+              rows={4}
+              style={{ width: "100%" }}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (!startedAt) setStartedAt(Date.now());
+                setTyped(value);
+                const pct = progress(passageText, value);
+                const correct = marksFor(passageText, value).filter((m) => m === "ok").length;
+                void postLiveEvent({
+                  data: {
+                    code,
+                    type: "progress",
+                    studentId: me.id,
+                    body: {
+                      pct,
+                      wpm: startedAt ? wpm(correct, Date.now() - startedAt) : 0,
+                      acc: accuracy(correct, value.length),
+                      done: value === passageText,
+                    },
+                  },
+                });
+              }}
+            />
+          </div>
+        ) : activity === "poll" ? (
+          <div className="edu-panel">
+            <h2>{String(room.payload.question ?? t.poll.title)}</h2>
+            <div className="edu-grid" style={{ gridTemplateColumns: "1fr" }}>
+              {pollOptions.map((opt, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="edu-btn"
+                  disabled={picked != null}
+                  onClick={() => {
+                    setPicked(i);
+                    void postLiveEvent({ data: { code, type: "vote", studentId: me.id, body: { option: i } } });
+                  }}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+            {picked != null ? <p>{t.live.submitted}</p> : null}
+          </div>
+        ) : activity === "cloud" ? (
+          <div className="edu-panel">
+            <p>{String(room.payload.prompt ?? t.cloud.prompt)}</p>
+            <label className="edu-field">
+              {t.cloud.prompt}
+              <input value={word} onChange={(e) => setWord(e.target.value)} />
+            </label>
+            <button
+              className="edu-btn edu-btn-primary"
+              type="button"
+              onClick={() => {
+                if (!word.trim()) return;
+                void postLiveEvent({ data: { code, type: "word", studentId: me.id, body: { text: word.trim() } } });
+                setWord("");
+              }}
+            >
+              {t.cloud.send}
+            </button>
+          </div>
+        ) : activity === "exit" ? (
+          <div className="edu-panel">
+            <p>{String(room.payload.prompt ?? t.exit.prompt)}</p>
+            <label className="edu-field">
+              {t.exit.prompt}
+              <textarea value={exitText} onChange={(e) => setExitText(e.target.value)} />
+            </label>
+            <button
+              className="edu-btn edu-btn-primary"
+              type="button"
+              onClick={() => {
+                if (!exitText.trim()) return;
+                void postLiveEvent({
+                  data: { code, type: "exit", studentId: me.id, body: { text: exitText.trim(), author: me.name } },
+                });
+                setExitText("");
+              }}
+            >
+              {t.exit.send}
+            </button>
+          </div>
+        ) : activity === "wait" ? (
+          <div className="edu-panel">
+            <p>{t.waiting}</p>
+            <p className="edu-muted">{String(room.payload.className ?? "")} {String(room.payload.title ?? "")}</p>
+          </div>
+        ) : (
+          <div className="edu-panel">
+            <p>{t.waiting}</p>
+            <label className="edu-field">
+              {t.wall.prompt}
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+            <button
+              className="edu-btn edu-btn-primary"
+              type="button"
+              onClick={() => {
+                if (!note.trim()) return;
+                void postLiveEvent({
+                  data: {
+                    code,
+                    type: "note",
+                    studentId: me.id,
+                    body: { id: `${me.id}-${Date.now()}`, text: note.trim(), color: "#fde68a", author: me.name },
+                  },
+                });
+                setNote("");
+              }}
+            >
+              {t.wall.studentSend}
+            </button>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+type QuizPayload = {
+  qIndex?: number;
+  questions: { prompt: string; options: string[]; correct: number }[];
+};

@@ -1,0 +1,95 @@
+/* Eduars design tokens — fase 1, 28. december 2026.
+   Farverne er ejerens udgangspunkt. Kontrast er tjekket mod WCAG AA for brødtekst. */
+
+:root {
+  --edu-purple: #6945d6;
+  --edu-purple-deep: #392475;
+  --edu-gold: #ffca45;
+  --edu-ink: #242238;
+  --edu-lavender: #dcd4fa;
+  --edu-mint: #cdefe2;
+  --edu-sky: #d4e9fa;
+  --edu-peach: #ffdcd0;
+  --edu-cream: #fff1c7;
+  --edu-pink: #f4d9eb;
+  --edu-mist: #f6f7fc;
+  --edu-white: #ffffff;
+
+  --edu-muted: #4a4660;
+  --edu-line: #d9d4ea;
+  --edu-focus: #392475;
+  --edu-danger: #9b1c3a;
+  --edu-ok: #1f6b46;
+
+  --edu-font: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --edu-fs-xs: 0.82rem;
+  --edu-fs-sm: 0.95rem;
+  --edu-fs-md: 1.05rem;
+  --edu-fs-lg: 1.35rem;
+  --edu-fs-xl: 1.85rem;
+  --edu-fs-2xl: clamp(2.1rem, 3.4vw, 3.1rem);
+  --edu-fs-display: clamp(3.2rem, 8vw, 6.4rem);
+
+  --edu-space-1: 4px;
+  --edu-space-2: 8px;
+  --edu-space-3: 12px;
+  --edu-space-4: 16px;
+  --edu-space-5: 24px;
+  --edu-space-6: 32px;
+  --edu-space-7: 48px;
+  --edu-space-8: 64px;
+
+  --edu-radius-sm: 12px;
+  --edu-radius-md: 18px;
+  --edu-radius-lg: 24px;
+  --edu-radius-xl: 32px;
+  --edu-radius-pill: 999px;
+
+  --edu-shadow-sm: 0 8px 20px rgba(36, 34, 56, 0.08);
+  --edu-shadow-md: 0 16px 36px rgba(57, 36, 117, 0.1);
+  --edu-shadow-lg: 0 24px 48px rgba(36, 34, 56, 0.14);
+
+  --edu-touch: 44px;
+  --edu-touch-lg: 52px;
+  --edu-header: 84px;
+  --edu-focus-ring: 3px;
+
+  --edu-accent: var(--edu-purple);
+  --edu-accent-2: var(--edu-gold);
+  --edu-bg: var(--edu-mist);
+  --edu-card: var(--edu-white);
+  --edu-radius: var(--edu-radius-lg);
+  --edu-shadow: var(--edu-shadow-md);
+}
+
+[data-theme="playful"] {
+  --edu-bg:
+    radial-gradient(1100px 480px at 8% -8%, #ffdcd0 0%, transparent 52%),
+    radial-gradient(900px 420px at 100% 0%, #dcd4fa 0%, transparent 48%),
+    #f6f7fc;
+  --edu-card: #ffffff;
+  --edu-radius: 28px;
+  --edu-title: 2.55rem;
+  --edu-illu: 168px;
+}
+[data-theme="studio"] {
+  --edu-bg: linear-gradient(180deg, #f6f7fc 0%, #eef0f8 100%);
+  --edu-card: #ffffff;
+  --edu-radius: 22px;
+  --edu-title: 2.2rem;
+  --edu-illu: 156px;
+}
+[data-theme="focus"] {
+  --edu-bg: #f6f7fc;
+  --edu-card: #ffffff;
+  --edu-radius: 14px;
+  --edu-title: 1.85rem;
+  --edu-illu: 112px;
+  --edu-ink: #242238;
+  --edu-muted: #3d3a52;
+}
+
+.edu-app :focus-visible {
+  outline: var(--edu-focus-ring) solid var(--edu-focus);
+  outline-offset: 3px;
+}

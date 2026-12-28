@@ -1,0 +1,34 @@
+{
+  "steps": [
+    {
+      "name": "lydmåler idle før start",
+      "ok": true,
+      "detail": "idle"
+    },
+    {
+      "name": "lydmåler ærlig tilstand",
+      "ok": true,
+      "detail": "measuring"
+    },
+    {
+      "name": "lydmåler uden optagelse",
+      "ok": true,
+      "detail": "Spring til indhold\neduars.\nMit rum\nVærktøjer\n/\nLydmåler\nP0-slet\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\np0.la"
+    },
+    {
+      "name": "lydmåler stop",
+      "ok": true,
+      "detail": "stopped"
+    },
+    {
+      "name": "lektion genfundet efter staging-genstart",
+      "ok": true,
+      "detail": "P0 lektion"
+    },
+    {
+      "name": "realtime overlever procesgenstart",
+      "ok": true,
+      "detail": "JA96TW -> JA96TW, seddel=true"
+    }
+  ]
+}

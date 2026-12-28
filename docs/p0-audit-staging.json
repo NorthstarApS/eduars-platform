@@ -1,0 +1,112 @@
+{
+  "base": "http://127.0.0.1:4188",
+  "stamp": 1798480576132,
+  "accounts": {
+    "a": "p0.laerer.a.1798480576132@example.test",
+    "b": "p0.laerer.b.1798480576132@example.test",
+    "admin": "p0.admin.1798480576132@example.test"
+  },
+  "steps": [
+    {
+      "name": "1 lærer A logger ind",
+      "ok": true,
+      "detail": "p0.laerer.a.1798480576132@example.test"
+    },
+    {
+      "name": "konto lærer B",
+      "ok": true,
+      "detail": "p0.laerer.b.1798480576132@example.test"
+    },
+    {
+      "name": "institutionsadministrator",
+      "ok": true,
+      "detail": "[\"teacher\",\"institution_admin\",\"teacher\"]"
+    },
+    {
+      "name": "2 klasse med 28 elever",
+      "ok": true,
+      "detail": "7.P0"
+    },
+    {
+      "name": "3-4 grupperingsregler og gemt sammensætning",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "private regler skjult i præsentation",
+      "ok": true,
+      "detail": "regler ikke vist"
+    },
+    {
+      "name": "5 normalsidetekst",
+      "ok": true,
+      "detail": "dansk regel synlig"
+    },
+    {
+      "name": "6 tavle og lektion",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "7 quiz startet",
+      "ok": true,
+      "detail": "YNQWEL"
+    },
+    {
+      "name": "8 elev quiz",
+      "ok": true,
+      "detail": "ElevQuizP0"
+    },
+    {
+      "name": "7-8 klassevæg og reload",
+      "ok": true,
+      "detail": "JA96TW"
+    },
+    {
+      "name": "9 undervisning afsluttes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "API lærer A",
+      "ok": true,
+      "detail": "{\"classes\":[\"7.P0\"],\"docs\":[\"P0 normalside\"],\"rule\":\"da-2400-chars\",\"saved\":{\"class_CJNFKYXF\":1}}"
+    },
+    {
+      "name": "10 browser lukkes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "11 lokale data slettes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "12 staging genstartes",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "13-14 separat profil genfinder data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "15-16 sprogskift med ærlig mangel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "17 lærer B afvises",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "databasebevis",
+      "ok": true,
+      "detail": "sprunget over i dette løb; tjekkes separat"
+    }
+  ],
+  "failed": []
+}

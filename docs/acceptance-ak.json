@@ -1,0 +1,443 @@
+{
+  "base": "http://127.0.0.1:4188",
+  "browser": "Google Chrome via Playwright, headless, separate browser.newContext() profiles",
+  "cookieJarOnly": false,
+  "results": {
+    "A": "passed",
+    "B": "passed",
+    "D": "passed",
+    "E": "passed",
+    "F": "passed",
+    "G": "passed",
+    "H": "passed",
+    "I": "passed",
+    "K": "passed",
+    "C": "passed",
+    "J": "passed"
+  },
+  "evidence": {
+    "emailVerification": {
+      "loginBeforeVerify": 403,
+      "verifiedVisible": true
+    },
+    "widgetOverlap": {
+      "overlap": false,
+      "boxes": [
+        {
+          "type": "heading",
+          "x": 80,
+          "y": 40,
+          "w": 640,
+          "h": 90
+        },
+        {
+          "type": "clock",
+          "x": 760,
+          "y": 36,
+          "w": 180,
+          "h": 180
+        },
+        {
+          "type": "timer",
+          "x": 24,
+          "y": 152,
+          "w": 340,
+          "h": 220
+        },
+        {
+          "type": "traffic",
+          "x": 760,
+          "y": 420,
+          "w": 200,
+          "h": 120
+        },
+        {
+          "type": "checklist",
+          "x": 24,
+          "y": 392,
+          "w": 340,
+          "h": 180
+        },
+        {
+          "type": "schedule",
+          "x": 600,
+          "y": 568,
+          "w": 360,
+          "h": 260
+        },
+        {
+          "type": "numio",
+          "x": 24,
+          "y": 600,
+          "w": 560,
+          "h": 360
+        }
+      ]
+    },
+    "A_context1": "closed entire Chrome context, including cookies and storage",
+    "A": {
+      "contexts": [
+        "fresh-context-1",
+        "fresh-context-2-after-full-close"
+      ],
+      "classNames": [
+        "8.A"
+      ],
+      "lessonTitles": [
+        "Mandag 8.A"
+      ],
+      "widgetTypes": [
+        "heading",
+        "clock",
+        "timer",
+        "traffic",
+        "checklist",
+        "schedule",
+        "numio"
+      ],
+      "screenshot": "docs/screenshots/accept-a-fresh-context.png"
+    },
+    "B": {
+      "storage": "localStorage+sessionStorage cleared in fresh context",
+      "lesson": "Mandag 8.A"
+    },
+    "D": {
+      "a": [
+        "8.A"
+      ],
+      "b": [
+        "9.B"
+      ],
+      "stealStatus": 200
+    },
+    "E": {
+      "org": "Testskole Nord",
+      "memberSeesShared": true,
+      "outsiderStatus": 403,
+      "outsiderBody": {
+        "ok": false,
+        "error": "forbidden"
+      }
+    },
+    "F": {
+      "granted": [
+        "free",
+        "manual"
+      ],
+      "revoked": [
+        "free"
+      ],
+      "classCount": 1,
+      "dataKept": [
+        "8.A"
+      ]
+    },
+    "G": {
+      "productCode": "skoleabc-pack-1798477775585",
+      "packTitle": "SkoleABC · dansk mellemtrin",
+      "lessonTitles": [
+        "SkoleABC · Læseforståelse"
+      ],
+      "quizTitles": [
+        "SkoleABC · Ordklasser"
+      ],
+      "packVisible": true
+    },
+    "H": {
+      "ui": "8.A lesson journey with one lesson room, quiz and exit ticket, disconnect/reconnect, teacher list",
+      "className": "8.A",
+      "lessonKind": "lesson",
+      "studentCount": 35,
+      "connectedCount": 35,
+      "teacherSees": 35,
+      "quizAnswers": 35,
+      "exitAnswers": 35,
+      "quizAnswerText": "35 elever har svaret på quiz.",
+      "exitAnswerText": "35 elever har svaret på exit.",
+      "reconnect": true,
+      "iframeSimsUsedAsProof": false,
+      "screenshots": [
+        "docs/screenshots/accept-h-quiz.png",
+        "docs/screenshots/accept-h-disconnect.png",
+        "docs/screenshots/accept-h-35.png"
+      ]
+    },
+    "I": {
+      "viewport": "1920x1080",
+      "steps": [
+        "Trin 1/6\n8.A\nTidstager\n9:59\nVidere\nSpring over\nForlæng 2 min.\nAfslut lektion",
+        "Trin 2/6\n8.A\nGrupper\n9:59\nVidere\nSpring over\nForlæng 2 min.\nAfslut lektion",
+        "Trin 3/6\n8.A\nNumio\n9:59\nVidere\nSpring over\nForlæng 2 min.\nAfslut lektion",
+        "Trin 4/6\n8.A\nKlassequiz\n9:59\nVidere\nSpring over\nForlæng 2 min.\nAfslut lektion",
+        "Trin 5/6\n8.A\nBrain Break\n9:59\nVidere\nSpring over\nForlæng 2 min.\nAfslut lektion",
+        "Trin 6/6\n8.A\nExit ticket\n9:59\nVidere\nSpring over\nForlæng 2 min.\nAfslut lektion"
+      ]
+    },
+    "K": {
+      "method": "teacher click-through, not HTTP 200",
+      "tools": [
+        {
+          "id": "pladsplan",
+          "action": "Gitter + Fordel efter regler",
+          "ok": true,
+          "detail": {
+            "desks": 20
+          },
+          "screenshot": "docs/screenshots/accept-k-pladsplan.png"
+        },
+        {
+          "id": "tidstager",
+          "action": "Start og Pause",
+          "ok": true,
+          "detail": {
+            "timerText": "04:58\nNedtælling\nrunning"
+          },
+          "screenshot": "docs/screenshots/accept-k-tidstager.png"
+        },
+        {
+          "id": "grupper",
+          "action": "Bland grupper",
+          "ok": true,
+          "detail": {
+            "groupCount": 4
+          },
+          "screenshot": "docs/screenshots/accept-k-grupper.png"
+        },
+        {
+          "id": "brainbreak",
+          "action": "Drej hjulet",
+          "ok": true,
+          "detail": {
+            "brainTitle": "Lydkort"
+          },
+          "screenshot": "docs/screenshots/accept-k-brainbreak.png"
+        },
+        {
+          "id": "navnehjul",
+          "action": "Drej navnehjulet",
+          "ok": true,
+          "detail": {
+            "wheelLabels": [
+              {
+                "text": "Asta",
+                "transform": "matrix(-0.309017, -0.951057, 0.951057, -0.309017, -17.5312, -9.65625)"
+              },
+              {
+                "text": "Bo",
+                "transform": "matrix(-0.309017, -0.951057, 0.951057, -0.309017, -10.8594, -9.65625)"
+              },
+              {
+                "text": "Cille",
+                "transform": "matrix(-0.309017, -0.951057, 0.951057, -0.309017, -16.8906, -9.65625)"
+              },
+              {
+                "text": "Emil",
+                "transform": "matrix(-0.309017, -0.951057, 0.951057, -0.309017, -17.0625, -9.65625)"
+              },
+              {
+                "text": "Drej",
+                "transform": "matrix(-0.309017, -0.951057, 0.951057, -0.309017, 0, 0)"
+              }
+            ]
+          },
+          "screenshot": "docs/screenshots/accept-k-navnehjul.png"
+        },
+        {
+          "id": "boghylden",
+          "action": "Tilføj bog",
+          "ok": true,
+          "detail": {
+            "title": "Den blå bog"
+          },
+          "screenshot": "docs/screenshots/accept-k-boghylden.png"
+        },
+        {
+          "id": "skriveraes",
+          "action": "Start turen og skriv",
+          "ok": true,
+          "detail": {
+            "typed": "Vinden"
+          },
+          "screenshot": "docs/screenshots/accept-k-skriveraes.png"
+        },
+        {
+          "id": "videovisning",
+          "action": "Afspil lokalt demoklip",
+          "ok": true,
+          "detail": {
+            "videoPlaying": true
+          },
+          "screenshot": "docs/screenshots/accept-k-videovisning.png"
+        },
+        {
+          "id": "tavle",
+          "action": "Tilføj overskrift",
+          "ok": true,
+          "detail": {
+            "widgetsBefore": 7,
+            "widgetsAfter": 8
+          },
+          "screenshot": "docs/screenshots/accept-k-tavle.png"
+        },
+        {
+          "id": "klassequiz",
+          "action": "Spil quiz og åbn rum",
+          "ok": true,
+          "detail": {
+            "quizCode": "L34BMF"
+          },
+          "screenshot": "docs/screenshots/accept-k-klassequiz.png"
+        },
+        {
+          "id": "klassevaeg",
+          "action": "Åbn vægrum",
+          "ok": true,
+          "detail": {
+            "wallCode": "CMXC5W"
+          },
+          "screenshot": "docs/screenshots/accept-k-klassevaeg.png"
+        },
+        {
+          "id": "normalsider",
+          "action": "Indsæt tekst og tæl",
+          "ok": true,
+          "detail": {
+            "pagesText": "Normalsider i alt\n\n0.030 ns\n\n39 ÷ 1.300"
+          },
+          "screenshot": "docs/screenshots/accept-k-normalsider.png"
+        },
+        {
+          "id": "lydmaaler",
+          "action": "Start måling",
+          "ok": true,
+          "detail": {
+            "measuring": true,
+            "denied": false
+          },
+          "screenshot": "docs/screenshots/accept-k-lydmaaler.png"
+        },
+        {
+          "id": "afstemning",
+          "action": "Åbn afstemning",
+          "ok": true,
+          "detail": {
+            "pollCode": "NKXCMR"
+          },
+          "screenshot": "docs/screenshots/accept-k-afstemning.png"
+        },
+        {
+          "id": "ordsky",
+          "action": "Åbn ordsky-rum",
+          "ok": true,
+          "detail": {
+            "cloudCode": "3LBLEV"
+          },
+          "screenshot": "docs/screenshots/accept-k-ordsky.png"
+        },
+        {
+          "id": "exitticket",
+          "action": "Åbn exit ticket",
+          "ok": true,
+          "detail": {
+            "exitCode": "US5BFN"
+          },
+          "screenshot": "docs/screenshots/accept-k-exitticket.png"
+        },
+        {
+          "id": "numio",
+          "action": "Åbn Numio",
+          "ok": true,
+          "detail": {
+            "status": 200
+          }
+        }
+      ]
+    },
+    "hydrationSamples": [
+      "eduars.\nMit rum\nVærktøjer\nMandag 28. december · Uge 53\nIndlæser…\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nIndlæser…\nIndlæser…\nKlassetilstand",
+      "eduars.\nMit rum\nVærktøjer\nMandag 28. december · Uge 53\n8.A\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\naccept.a.1798477775585@example.test\nKlassetilstand",
+      "eduars.\nMit rum\nVærktøjer\nMandag 28. december · Uge 53\nIndlæser…\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nIndlæser…\nIndlæser…\nKlassetilstand",
+      "eduars.\nMit rum\nVærktøjer\n/\nLektion\nIndlæser…\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nIndlæser…\nIndlæser…\nKlassetilstand",
+      "eduars.\nMit rum\nVærktøjer\nMandag 28. december · Uge 53\nIndlæser…\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nIndlæser…\nIndlæser…\nKlassetilstand",
+      "eduars.\nMit rum\nVærktøjer\nMandag 28. december · Uge 53\n8.A\nTema\nPlayful · indskoling\nStudio · mellemtrin\nFocus · udskoling\nSprog\nDansk\nEnglish\nDeutsch\nSvenska\nNorsk\nGemt\naccept.a.1798477775585@example.test\nKlassetilstand"
+    ],
+    "C": {
+      "result": "passed",
+      "method": "systemctl restart eduars-platform-staging.service, then fresh Playwright Chrome context login",
+      "teacher": "accept.a.1798477775585@example.test",
+      "classNames": [
+        "8.A"
+      ],
+      "lessonTitles": [
+        "Mandag 8.A",
+        "SkoleABC · Læseforståelse",
+        "8.A sammenhængende time",
+        "Hel time 8.A"
+      ],
+      "widgetTypes": [
+        "heading",
+        "clock",
+        "timer",
+        "traffic",
+        "checklist",
+        "schedule",
+        "numio",
+        "heading"
+      ],
+      "screenshot": "docs/screenshots/accept-c-after-restart.png"
+    },
+    "J": {
+      "result": "passed",
+      "method": "pg_dump eduars_staging piped into isolated database eduars_restore_j",
+      "stagingCounts": {
+        "users": 41,
+        "sessions": 67,
+        "workspaces": 39,
+        "classes": 28,
+        "lessons": 34,
+        "snapshots": 28,
+        "boards": 26,
+        "widgets": 134,
+        "students": 148,
+        "liveSessions": 56,
+        "liveStudents": 327
+      },
+      "restoreCounts": {
+        "users": 41,
+        "sessions": 67,
+        "workspaces": 39,
+        "classes": 28,
+        "lessons": 34,
+        "snapshots": 28,
+        "boards": 26,
+        "widgets": 134,
+        "students": 148,
+        "liveSessions": 56,
+        "liveStudents": 327
+      },
+      "sampleClass": "8.A",
+      "sampleLessons": [
+        "8.A sammenhængende time",
+        "Hel time 8.A",
+        "Mandag 8.A",
+        "SkoleABC · Læseforståelse"
+      ],
+      "stagingStillHealthy": true,
+      "stagingBind": "127.0.0.1:4188"
+    },
+    "visual": {
+      "screenshots": [
+        "docs/screenshots/visual-dashboard.png",
+        "docs/screenshots/visual-hub.png",
+        "docs/screenshots/visual-tavle.png",
+        "docs/screenshots/visual-tidstager.png",
+        "docs/screenshots/visual-brainbreak.png",
+        "docs/screenshots/visual-grupper.png",
+        "docs/screenshots/visual-boghylden.png",
+        "docs/screenshots/visual-skriveraes.png",
+        "docs/screenshots/visual-klassequiz.png",
+        "docs/screenshots/visual-normalsider.png"
+      ]
+    }
+  }
+}

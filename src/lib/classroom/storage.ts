@@ -1,0 +1,616 @@
+import { uid } from "./id";
+import type { GroupRule } from "./groups";
+import type { NormalPageRuleId, NormalPagesBook } from "./normalsider";
+import type { ThemeId, UiLang, ModeId } from "./themes";
+
+export type Student = { id: string; name: string };
+export type ClassRecord = { id: string; name: string; students: Student[] };
+
+export type ClassroomState = {
+  version: 1;
+  classes: ClassRecord[];
+  activeClassId: string | null;
+  theme: ThemeId;
+  uiLang: UiLang;
+  mode: ModeId;
+  favorites: string[];
+  absent: Record<string, string[]>;
+  books: Record<string, Book[]>;
+  bookGoal: Record<string, number>;
+  seating: Record<string, SeatingState>;
+  quizzes: QuizRecord[];
+  boards: BoardRecord[];
+  lessons: LessonRecord[];
+  activeLessonId: string | null;
+  weekPlan: Record<Weekday, string | null>;
+  writing: WritingDraft;
+  wallApproved: WallNote[];
+  wallPending: WallNote[];
+  groups: Record<string, string[][]>;
+  groupRules: Record<string, GroupRule[]>;
+  groupSettings: Record<string, GroupClassSettings>;
+  stationPlans: Record<string, StationPlan>;
+  teaching: TeachingState | null;
+  numio: Record<string, unknown>;
+  normalPagesText: string;
+  normalPages: NormalPagesBook;
+  brainFavs: string[];
+  checklist: ChecklistItem[];
+  videoSetup: VideoSetup;
+  quizReports: QuizReport[];
+  typingResults: TypingResult[];
+  wheelDrawn: Record<string, string[]>;
+  activeBoardId: string | null;
+  classTrash: ClassRecord[];
+};
+
+export type TypingResult = { name: string; wpm: number; acc: number };
+
+export type SavedGroupComposition = {
+  id: string;
+  name: string;
+  createdAt: number;
+  groups: string[][];
+};
+
+export type StationPlan = {
+  count: number;
+  teamIds: string[][];
+  teamNames: string[][];
+  stationNames: string[];
+  source: "groups" | "saved" | "manual";
+  savedId: string | null;
+  fingerprint: string;
+};
+
+export type GroupClassSettings = {
+  mode: "size" | "count";
+  size: number;
+  count: number;
+  locks: Record<string, number>;
+  avoidRepeats: boolean;
+  history: string[][][];
+  saved: SavedGroupComposition[];
+  previousPairs: string[];
+  names?: string[];
+};
+
+export type ChecklistItem = { id: string; text: string; done: boolean };
+
+export type VideoSetup = {
+  link: string;
+  title: string;
+  before: string;
+  after: string;
+  pauses: { id: string; atSec: number; question: string }[];
+};
+
+export type QuizReport = {
+  id: string;
+  quizId: string;
+  title: string;
+  playedAt: number;
+  questionCount: number;
+  answerCount: number;
+};
+
+export type TeachingState = {
+  status: "idle" | "prepared" | "live" | "paused" | "ended";
+  lessonId: string | null;
+  classId: string | null;
+  stepIndex: number;
+  timer: {
+    kind: string;
+    endsAt: number | null;
+    remainMs: number;
+    running: boolean;
+    pausedAt: number | null;
+  };
+};
+
+export const WEEKDAYS = ["man", "tir", "ons", "tor", "fre"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+export type WritingDraft = {
+  prompt: string;
+  text: string;
+  checks: { title: boolean; start: boolean; middle: boolean; end: boolean };
+};
+
+export type Book = {
+  id: string;
+  title: string;
+  author: string;
+  pages: number;
+  color: string;
+  month: string;
+  reader: string;
+};
+
+export type Desk = { id: string; x: number; y: number; studentId: string | null };
+export type SeatingLayout = { id: string; name: string; desks: Desk[] };
+export type SeatingState = {
+  cols: number;
+  rows: number;
+  desks: Desk[];
+  lockedDeskIds?: string[];
+  rules?: Array<{ a: string; b: string; kind: "together" | "apart" }>;
+  layouts?: SeatingLayout[];
+  activeLayoutId?: string | null;
+};
+
+export type QuizQuestion = {
+  id: string;
+  prompt: string;
+  options: string[];
+  correct: number;
+  seconds: number;
+};
+export type QuizRecord = {
+  id: string;
+  title: string;
+  questions: QuizQuestion[];
+  template?: boolean;
+};
+
+export type BoardWidgetType =
+  | "heading"
+  | "text"
+  | "checklist"
+  | "timer"
+  | "clock"
+  | "image"
+  | "file"
+  | "video"
+  | "traffic"
+  | "noise"
+  | "draw"
+  | "dice"
+  | "talk"
+  | "numio"
+  | "schedule";
+
+export type BoardWidget = {
+  id: string;
+  type: BoardWidgetType;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number;
+  data: Record<string, unknown>;
+};
+
+export type BoardPage = { id: string; widgets: BoardWidget[]; background: string };
+export type BoardRecord = { id: string; title: string; pages: BoardPage[]; active: number };
+
+export type LessonStep = { id: string; toolId: string; title: string; minutes: number };
+export type LessonRecord = { id: string; title: string; steps: LessonStep[] };
+
+export type WallNote = {
+  id: string;
+  text: string;
+  color: string;
+  author: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: number;
+};
+
+const KEY = "eduars.classroom.v1";
+
+export function emptyState(lang: UiLang = "da"): ClassroomState {
+  return {
+    version: 1,
+    classes: [],
+    activeClassId: null,
+    theme: "studio",
+    uiLang: lang,
+    mode: "studio",
+    favorites: [],
+    absent: {},
+    books: {},
+    bookGoal: {},
+    seating: {},
+    quizzes: starterQuizzes(),
+    boards: [],
+    lessons: [],
+    activeLessonId: null,
+    weekPlan: { man: null, tir: null, ons: null, tor: null, fre: null },
+    writing: {
+      prompt: "Skriv om en dag, hvor noget gik anderledes end planlagt.",
+      text: "",
+      checks: { title: false, start: false, middle: false, end: false },
+    },
+    wallApproved: [],
+    wallPending: [],
+    groups: {},
+    groupRules: {},
+    groupSettings: {},
+    stationPlans: {},
+    teaching: null,
+    numio: {},
+    normalPagesText: "",
+    normalPages: emptyNormalPages(),
+    brainFavs: [],
+    checklist: [],
+    videoSetup: { link: "", title: "", before: "", after: "", pauses: [] },
+    quizReports: [],
+    typingResults: [],
+    wheelDrawn: {},
+    activeBoardId: null,
+    classTrash: [],
+  };
+}
+
+export function guestHasWork(state: ClassroomState): boolean {
+  return (
+    state.classes.length > 0 ||
+    state.lessons.length > 0 ||
+    Boolean(state.normalPages?.docs.length) ||
+    state.boards.some((board) => board.pages.some((page) => page.widgets.length > 0))
+  );
+}
+
+export function isInventedStarterBoard(board: BoardRecord): boolean {
+  if (board.title !== "Godmorgen") return false;
+  return board.pages.some((page) => page.widgets.some((widget) => widget.data?.text === "Godmorgen, klassen!"));
+}
+
+export function stripInventedStarter(state: ClassroomState): ClassroomState {
+  if (state.classes.length || state.lessons.length || state.normalPages?.docs.length) return state;
+  const boards = state.boards.filter((board) => !isInventedStarterBoard(board));
+  if (boards.length === state.boards.length) return state;
+  return { ...state, boards, activeBoardId: boards[0]?.id ?? null };
+}
+
+export function blankBoard(title: string): BoardRecord {
+  return {
+    id: uid("board"),
+    title,
+    active: 0,
+    pages: [{ id: uid("page"), widgets: [], background: "chalk" }],
+  };
+}
+
+export function mergeGuestWorkspace(account: ClassroomState, guest: ClassroomState): ClassroomState {
+  const classIds = new Set(account.classes.map((item) => item.id));
+  const classes = [...account.classes, ...guest.classes.filter((item) => !classIds.has(item.id))];
+  const lessonIds = new Set(account.lessons.map((item) => item.id));
+  const lessons = [...account.lessons, ...guest.lessons.filter((item) => !lessonIds.has(item.id))];
+  const boardIds = new Set(account.boards.map((item) => item.id));
+  const guestBoards = guest.boards.filter((item) => !boardIds.has(item.id) && item.pages.some((page) => page.widgets.length > 0));
+  const boards = [...account.boards, ...guestBoards];
+  const docIds = new Set((account.normalPages?.docs ?? []).map((item) => item.id));
+  const docs = [...(account.normalPages?.docs ?? []), ...(guest.normalPages?.docs ?? []).filter((item) => !docIds.has(item.id))];
+  return normalizeClassroomState({
+    ...account,
+    classes,
+    activeClassId: account.activeClassId ?? guest.activeClassId ?? classes[0]?.id ?? null,
+    lessons,
+    boards,
+    activeBoardId: account.activeBoardId ?? boards[0]?.id ?? null,
+    groups: { ...guest.groups, ...account.groups },
+    groupRules: { ...guest.groupRules, ...account.groupRules },
+    groupSettings: { ...guest.groupSettings, ...account.groupSettings },
+    stationPlans: { ...(guest.stationPlans ?? {}), ...(account.stationPlans ?? {}) },
+    normalPages: {
+      ...(account.normalPages ?? emptyNormalPages()),
+      docs,
+      activeId: account.normalPages?.activeId ?? docs[0]?.id ?? null,
+    },
+  });
+}
+
+export function emptyGroupSettings(): GroupClassSettings {
+  return {
+    mode: "count",
+    size: 4,
+    count: 4,
+    locks: {},
+    avoidRepeats: false,
+    history: [],
+    saved: [],
+    previousPairs: [],
+    names: [],
+  };
+}
+
+export function emptyNormalPages(): NormalPagesBook {
+  return {
+    docs: [],
+    activeId: null,
+    ruleId: "da-2400-chars",
+    customLength: 2400,
+    customUnit: "chars-with-spaces",
+    trash: [],
+  };
+}
+
+function starterQuizzes(): QuizRecord[] {
+  return [
+    {
+      id: "tpl-natur",
+      title: "På tur i naturen",
+      template: true,
+      questions: [
+        {
+          id: uid("q"),
+          prompt: "Hvilket træ har agern?",
+          options: ["Bøg", "Eg", "Birk", "Fyr"],
+          correct: 1,
+          seconds: 25,
+        },
+        {
+          id: uid("q"),
+          prompt: "Hvad kaldes vandet, når det falder som iskrystaller?",
+          options: ["Hagl", "Dug", "Sne", "Regn"],
+          correct: 2,
+          seconds: 25,
+        },
+      ],
+    },
+    {
+      id: "tpl-hovedregning",
+      title: "Hovedregning i hverdagen",
+      template: true,
+      questions: [
+        { id: uid("q"), prompt: "12 + 8 =", options: ["18", "20", "22", "19"], correct: 1, seconds: 20 },
+        { id: uid("q"), prompt: "En femmer og to toere er", options: ["7 kr", "9 kr", "8 kr", "10 kr"], correct: 1, seconds: 20 },
+      ],
+    },
+    {
+      id: "tpl-dansk",
+      title: "Leg med det danske sprog",
+      template: true,
+      questions: [
+        {
+          id: uid("q"),
+          prompt: "Hvilket ord er et udsagnsord?",
+          options: ["rød", "løber", "bord", "hun"],
+          correct: 1,
+          seconds: 25,
+        },
+        {
+          id: uid("q"),
+          prompt: "Hvilket bogstav mangler: smørrebrød har æ, ø og …",
+          options: ["ä", "ü", "å", "ö"],
+          correct: 2,
+          seconds: 25,
+        },
+      ],
+    },
+    {
+      id: "tpl-laering",
+      title: "Hvordan lærer vi bedst?",
+      template: true,
+      questions: [
+        {
+          id: uid("q"),
+          prompt: "Hvad hjælper ofte hukommelsen?",
+          options: ["Kun at læse én gang", "At forklare det til en anden", "At skynde sig", "At springe pauken over"],
+          correct: 1,
+          seconds: 30,
+        },
+      ],
+    },
+  ];
+}
+
+const OWNER_KEY = "eduars.classroom.owner";
+
+export function classroomOwner(): string | null {
+  if (typeof localStorage === "undefined") return null;
+  return localStorage.getItem(OWNER_KEY);
+}
+
+export function setClassroomOwner(owner: string | null) {
+  if (typeof localStorage === "undefined") return;
+  if (!owner) localStorage.removeItem(OWNER_KEY);
+  else localStorage.setItem(OWNER_KEY, owner);
+}
+
+export function clearClassroomLocal() {
+  if (typeof localStorage === "undefined") return;
+  const pendingRaw = localStorage.getItem("eduars.guest.pending.v1");
+  const classroomRaw = localStorage.getItem(KEY);
+  const owner = localStorage.getItem(OWNER_KEY);
+  localStorage.removeItem(KEY);
+  localStorage.removeItem(OWNER_KEY);
+  localStorage.removeItem("eduars.checklist");
+  localStorage.removeItem("eduars.brain.fav");
+  localStorage.removeItem("eduars.video");
+  localStorage.removeItem("eduars.present.quiz");
+  const drop: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && (key.startsWith("eduars.groups.") || key.startsWith("eduars.live."))) drop.push(key);
+  }
+  for (const key of drop) localStorage.removeItem(key);
+  if (typeof sessionStorage !== "undefined") {
+    const sessionDrop: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith("eduars.")) sessionDrop.push(key);
+    }
+    for (const key of sessionDrop) sessionStorage.removeItem(key);
+  }
+  if (pendingRaw) {
+    localStorage.setItem("eduars.guest.pending.v1", pendingRaw);
+    try {
+      const pending = JSON.parse(pendingRaw) as { guest?: ClassroomState };
+      if (pending.guest) {
+        localStorage.setItem(KEY, JSON.stringify(pending.guest));
+        localStorage.setItem(OWNER_KEY, "guest");
+        return;
+      }
+    } catch {
+      /* pending guest copy stays even if classroom restore fails */
+    }
+  } else if (owner === "guest" && classroomRaw) {
+    localStorage.setItem(KEY, classroomRaw);
+    localStorage.setItem(OWNER_KEY, "guest");
+  }
+}
+
+export function normalizeClassroomState(parsed: Partial<ClassroomState> | ClassroomState, lang?: UiLang): ClassroomState {
+  const uiLang = (parsed.uiLang ?? lang ?? "da") as UiLang;
+  const base = emptyState(uiLang);
+  const merged: ClassroomState = {
+    ...base,
+    ...parsed,
+    version: 1,
+    quizzes: parsed.quizzes?.length ? parsed.quizzes : base.quizzes,
+    weekPlan: { ...base.weekPlan, ...(parsed.weekPlan ?? {}) },
+    writing: { ...base.writing, ...(parsed.writing ?? {}), checks: { ...base.writing.checks, ...(parsed.writing?.checks ?? {}) } },
+    groups: parsed.groups ?? {},
+    groupRules: parsed.groupRules ?? {},
+    groupSettings: parsed.groupSettings ?? {},
+    stationPlans: parsed.stationPlans ?? {},
+    teaching: parsed.teaching ?? null,
+    numio: parsed.numio ?? {},
+    normalPagesText: typeof parsed.normalPagesText === "string" ? parsed.normalPagesText : "",
+    checklist: Array.isArray(parsed.checklist) ? parsed.checklist : [],
+    brainFavs: Array.isArray(parsed.brainFavs) ? parsed.brainFavs : [],
+    videoSetup: {
+      ...base.videoSetup,
+      ...(parsed.videoSetup ?? {}),
+      pauses: parsed.videoSetup?.pauses ?? [],
+    },
+    wallPending: parsed.wallPending ?? [],
+    quizReports: parsed.quizReports ?? [],
+    typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
+    wheelDrawn: parsed.wheelDrawn ?? {},
+    activeBoardId: parsed.activeBoardId ?? parsed.boards?.[0]?.id ?? null,
+    boards: enlargeBoards(Array.isArray(parsed.boards) ? parsed.boards : []),
+    classTrash: Array.isArray(parsed.classTrash) ? parsed.classTrash : [],
+    normalPages: parsed.normalPages ?? emptyNormalPages(),
+  };
+  if (!parsed.normalPages) {
+    const legacy = typeof parsed.normalPagesText === "string" ? parsed.normalPagesText : "";
+    if (legacy) {
+      const now = Date.now();
+      const doc = {
+        id: uid("np"),
+        title: "Importeret tekst",
+        text: legacy,
+        createdAt: now,
+        updatedAt: now,
+        classId: parsed.activeClassId ?? null,
+      };
+      merged.normalPages = {
+        ...emptyNormalPages(),
+        docs: [doc],
+        activeId: doc.id,
+        ruleId: "legacy-1300-letters" as NormalPageRuleId,
+      };
+    }
+  } else {
+    merged.normalPages = {
+      ...emptyNormalPages(),
+      ...parsed.normalPages,
+      docs: Array.isArray(parsed.normalPages.docs) ? parsed.normalPages.docs : [],
+      trash: Array.isArray(parsed.normalPages.trash) ? parsed.normalPages.trash : [],
+    };
+  }
+  const active = merged.normalPages.docs.find((doc) => doc.id === merged.normalPages.activeId) ?? merged.normalPages.docs[0];
+  merged.normalPagesText = active?.text ?? merged.normalPagesText;
+  return merged;
+}
+
+export function loadState(): ClassroomState {
+  if (typeof localStorage === "undefined") return emptyState();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return emptyState();
+    const parsed = JSON.parse(raw) as ClassroomState;
+    if (parsed.version !== 1) return emptyState();
+    const next = normalizeClassroomState(parsed, parsed.uiLang);
+    if (!next.checklist.length) next.checklist = migrateChecklist();
+    if (!next.brainFavs.length) next.brainFavs = migrateBrainFavs();
+    if (!next.videoSetup.link && !next.videoSetup.title) next.videoSetup = { ...next.videoSetup, ...migrateVideo(), pauses: next.videoSetup.pauses.length ? next.videoSetup.pauses : migrateVideo().pauses };
+    return next;
+  } catch {
+    return emptyState();
+  }
+}
+
+export function enlargeBoards(boards: BoardRecord[]): BoardRecord[] {
+  return boards.map((board) => ({
+    ...board,
+    pages: board.pages.map((page) => ({
+      ...page,
+      widgets: page.widgets.map((widget) => enlargeWidget(widget)),
+    })),
+  }));
+}
+
+export function enlargeWidget(widget: BoardWidget): BoardWidget {
+  if (widget.type === "dice" && (widget.w < 320 || widget.h < 220)) return { ...widget, w: 340, h: 240 };
+  if (widget.type === "talk" && (widget.w < 300 || widget.h < 180)) return { ...widget, w: 320, h: 200 };
+  if (widget.type === "noise" && (widget.w < 340 || widget.h < 160)) return { ...widget, w: 380, h: 180 };
+  if (widget.type === "clock" && (widget.w < 260 || widget.h < 280)) return { ...widget, w: Math.max(widget.w, 280), h: Math.max(widget.h, 300) };
+  if (widget.type === "checklist") {
+    const items = Array.isArray(widget.data.items) ? widget.data.items.length : 2;
+    const need = Math.max(420, 120 + items * 92 + 80);
+    if (widget.w < 460 || widget.h < need) return { ...widget, w: Math.max(widget.w, 480), h: Math.max(widget.h, need) };
+  }
+  if (widget.type === "heading" && (widget.h < 110 || widget.w < 860)) return { ...widget, w: Math.max(widget.w, 900), h: Math.max(widget.h, 120) };
+  if (widget.type === "timer" && (widget.w < 340 || widget.h < 220)) return { ...widget, w: Math.max(widget.w, 360), h: Math.max(widget.h, 240) };
+  if (widget.type === "numio" && (widget.w < 640 || widget.h < 440)) return { ...widget, w: Math.max(widget.w, 720), h: Math.max(widget.h, 520) };
+  if (widget.type === "schedule" && (widget.w < 460 || widget.h < 320)) return { ...widget, w: Math.max(widget.w, 500), h: Math.max(widget.h, 360) };
+  if (widget.type === "traffic" && (widget.w < 280 || widget.h < 200)) return { ...widget, w: Math.max(widget.w, 320), h: Math.max(widget.h, 240) };
+  return widget;
+}
+
+function migrateBrainFavs(): string[] {
+  try {
+    const raw = localStorage.getItem("eduars.brain.fav");
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function migrateChecklist(): ChecklistItem[] {
+  try {
+    const raw = localStorage.getItem("eduars.checklist");
+    const parsed = raw ? (JSON.parse(raw) as ChecklistItem[]) : [];
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.text === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function migrateVideo(): VideoSetup {
+  try {
+    const raw = localStorage.getItem("eduars.video");
+    if (!raw) return { link: "", title: "", before: "", after: "", pauses: [] };
+    const parsed = JSON.parse(raw) as Partial<VideoSetup>;
+    return {
+      link: parsed.link ?? "",
+      title: parsed.title ?? "",
+      before: parsed.before ?? "",
+      after: parsed.after ?? "",
+      pauses: parsed.pauses ?? [],
+    };
+  } catch {
+    return { link: "", title: "", before: "", after: "", pauses: [] };
+  }
+}
+
+export function saveState(state: ClassroomState) {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+export function activeClass(state: ClassroomState): ClassRecord | null {
+  return state.classes.find((c) => c.id === state.activeClassId) ?? state.classes[0] ?? null;
+}
+
+export function presentStudents(state: ClassroomState): Student[] {
+  const cls = activeClass(state);
+  if (!cls) return [];
+  const absent = new Set(state.absent[cls.id] ?? []);
+  return cls.students.filter((s) => !absent.has(s.id));
+}

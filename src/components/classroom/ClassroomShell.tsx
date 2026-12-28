@@ -1,0 +1,340 @@
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { toolById, type ToolId } from "../../lib/classroom/registry";
+import { LANGS, THEMES, type UiLang } from "../../lib/classroom/themes";
+import { localePath, type Locale } from "../../lib/site";
+import { translationComplete } from "../../lib/classroom/i18n";
+import { headerDate, setLang, setMode, setTheme, upsertClass, useClassroom } from "./state";
+import { uid } from "../../lib/classroom/id";
+import { GuestMigrateDialog } from "./GuestMigrateDialog";
+import { guestCopy } from "../../lib/classroom/guest-i18n";
+
+export function ClassroomShell({
+  locale,
+  toolId,
+  children,
+}: {
+  locale: Locale;
+  toolId?: ToolId;
+  children: ReactNode;
+}) {
+  const { state, setState, t, ready, saveStatus, userEmail, guestPrompt, resolveGuest, cancelGuest, retryGuest, resumeGuest } = useClassroom();
+  const guestText = guestCopy(state.uiLang);
+  const tool = toolId ? toolById(toolId) : undefined;
+  const [now] = useState(() => new Date());
+  const [classOpen, setClassOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const classLabel = state.classes.find((c) => c.id === state.activeClassId)?.name ?? t.noClassYet;
+  const saveLabel = !ready
+    ? t.loading
+    : saveStatus === "saving"
+      ? t.saveSaving
+      : saveStatus === "saved"
+        ? t.saveSaved
+        : saveStatus === "offline"
+          ? t.saveOffline
+          : saveStatus === "conflict" || saveStatus === "error"
+            ? t.saveError
+            : saveStatus === "pending"
+              ? t.savePending
+              : t.saveLocal;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.dataset.mode = state.mode;
+  }, [state.theme, state.mode]);
+
+  useEffect(() => {
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement));
+    const enter = () => setMode(setState, "classroom");
+    document.addEventListener("fullscreenchange", sync);
+    window.addEventListener("eduars-classroom-fullscreen", enter);
+    const openClass = () => setClassOpen(true);
+    window.addEventListener("eduars-open-class", openClass);
+    const closeMenu = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeMenu);
+    sync();
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      window.removeEventListener("eduars-classroom-fullscreen", enter);
+      window.removeEventListener("eduars-open-class", openClass);
+      window.removeEventListener("keydown", closeMenu);
+    };
+  }, [setState]);
+
+  return (
+    <div className="edu-app" data-theme={state.theme} data-mode={state.mode}>
+      <a className="skip" href="#klasse-indhold">
+        {t.skip}
+      </a>
+      <header className="edu-top" data-has-tool={toolId ? "true" : "false"}>
+        <div className="edu-crumb">
+          <Link to={localePath(locale, "/klasse/")} className="edu-brand">
+            <img className="edu-brand-logo" src="/brand/eduars-mark.png" alt="" width={56} height={38} />
+            <span className="edu-brand-word">{t.brand}</span>
+          </Link>
+          <Link to={localePath(locale, "/klasse/")}>{t.room}</Link>
+          <Link to={localePath(locale, "/klasse/bibliotek/")}>{t.toolsTitle}</Link>
+          {tool && toolId ? (
+            <>
+              <span aria-hidden="true">/</span>
+              <span className="edu-crumb">
+                <img src={tool.illustration} alt="" />
+                {t.tools[toolId].name}
+              </span>
+            </>
+          ) : null}
+        </div>
+        <div className="edu-top-right">
+          <button
+            className="edu-btn edu-menu-toggle keep"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="edu-top-panel"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? t.cancel : `${t.theme} · ${t.language}`}
+          </button>
+          <div id="edu-top-panel" className="edu-top-panel" data-open={menuOpen ? "true" : "false"}>
+            <span className="edu-date">{headerDate(now, state.uiLang)}</span>
+            <button className="edu-pill keep edu-class-pill" type="button" onClick={() => ready && setClassOpen(true)} disabled={!ready}>
+              {!ready ? t.loading : classLabel}
+            </button>
+            <label className="edu-pill keep edu-theme-pill">
+              <span className="sr-only">{t.theme}</span>
+              <select
+                value={state.theme}
+                aria-label={t.theme}
+                onChange={(e) => setTheme(setState, e.target.value as typeof state.theme)}
+              >
+                {THEMES.map((th) => (
+                  <option key={th.id} value={th.id}>
+                    {t.themes[th.id]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="edu-pill keep edu-lang-pill">
+              <span className="sr-only">{t.language}</span>
+              <select value={state.uiLang} aria-label={t.language} onChange={(e) => setLang(setState, e.target.value as UiLang)}>
+                {LANGS.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="edu-pill keep edu-save-pill" aria-live="polite">
+              {saveLabel}
+            </span>
+            <Link
+              to={localePath(locale, "/konto/")}
+              className="edu-pill keep edu-account-pill"
+              title={!ready ? t.loading : (userEmail ?? t.login)}
+            >
+              {!ready ? t.loading : (userEmail ?? t.login)}
+            </Link>
+            {fullscreen ? (
+              <button
+                className="edu-btn keep"
+                type="button"
+                onClick={() => {
+                  void document.exitFullscreen?.();
+                }}
+              >
+                {t.board.exitFullscreen}
+              </button>
+            ) : null}
+            <button
+              className="edu-btn edu-btn-primary keep"
+              type="button"
+              onClick={() => setMode(setState, state.mode === "classroom" ? "studio" : "classroom")}
+            >
+              {state.mode === "classroom" ? t.studioMode : t.classroomMode}
+            </button>
+          </div>
+        </div>
+      </header>
+      {!translationComplete(state.uiLang) && t.translationGap ? (
+        <p className="edu-main edu-muted" role="status">
+          {t.translationGap}
+        </p>
+      ) : null}
+      <main id="klasse-indhold">{ready ? children : <p className="edu-main">{t.live.loading}</p>}</main>
+      {guestPrompt && !guestPrompt.cancelled ? (
+        <GuestMigrateDialog
+          lang={state.uiLang}
+          model={guestPrompt}
+          onSave={(resolutions) => resolveGuest(resolutions)}
+          onCancel={cancelGuest}
+          onRetry={retryGuest}
+        />
+      ) : null}
+      {guestPrompt?.cancelled ? (
+        <p className="edu-main" role="status">
+          {guestText.cancelled}{" "}
+          <button className="edu-btn" type="button" onClick={resumeGuest}>
+            {guestText.resume}
+          </button>
+        </p>
+      ) : null}
+      {classOpen ? <ClassDialog locale={locale} onClose={() => setClassOpen(false)} /> : null}
+    </div>
+  );
+}
+
+function ClassDialog({ onClose }: { locale: Locale; onClose: () => void }) {
+  const { state, setState, t, cls } = useClassroom();
+  const [name, setName] = useState(cls?.name ?? "");
+  const [list, setList] = useState(cls?.students.map((s) => s.name).join("\n") ?? "");
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="class-dlg"
+      style={{ position: "fixed", inset: 0, background: "rgba(20,16,40,.35)", display: "grid", placeItems: "center", zIndex: 40 }}
+    >
+      <form
+        className="edu-panel"
+        style={{ width: "min(520px, calc(100% - 24px))" }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const rec = upsertClass(name, list.split(/\n/), cls ?? undefined);
+          setState((s) => {
+            const others = s.classes.filter((c) => c.id !== rec.id);
+            return { ...s, classes: [...others, rec], activeClassId: rec.id };
+          });
+          onClose();
+        }}
+      >
+        <h2 id="class-dlg">{t.editClass}</h2>
+        {state.classes.length > 1 ? (
+          <label className="edu-field">
+            {t.myClass}
+            <select
+              value={state.activeClassId ?? ""}
+              onChange={(e) => {
+                const id = e.target.value;
+                const c = state.classes.find((x) => x.id === id);
+                setState((s) => ({ ...s, activeClassId: id }));
+                setName(c?.name ?? "");
+                setList(c?.students.map((s) => s.name).join("\n") ?? "");
+              }}
+            >
+              {state.classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <label className="edu-field">
+          {t.className}
+          <input value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="edu-field">
+          {t.students} · {t.onePerLine}
+          <textarea rows={10} value={list} onChange={(e) => setList(e.target.value)} />
+        </label>
+        <p className="edu-muted">{t.localOnly}</p>
+        <div className="edu-row">
+          <button className="edu-btn edu-btn-primary" type="submit">
+            {t.save}
+          </button>
+          <button
+            className="edu-btn"
+            type="button"
+            onClick={() => {
+              const rec = upsertClass(t.newClass, [], { id: uid("class"), name: t.newClass, students: [] });
+              setState((s) => ({ ...s, classes: [...s.classes, rec], activeClassId: rec.id }));
+              setName(rec.name);
+              setList("");
+            }}
+          >
+            {t.newClass}
+          </button>
+          <button
+            className="edu-btn"
+            type="button"
+            onClick={() => {
+              if (!cls) return;
+              setState((s) => ({
+                ...s,
+                classes: s.classes.filter((c) => c.id !== cls.id),
+                classTrash: [cls, ...(s.classTrash ?? [])],
+                activeClassId: s.classes.find((c) => c.id !== cls.id)?.id ?? null,
+              }));
+              onClose();
+            }}
+          >
+            {t.delete}
+          </button>
+          {(state.classTrash ?? []).map((trashed) => (
+            <button
+              key={trashed.id}
+              className="edu-btn"
+              type="button"
+              onClick={() => {
+                setState((s) => ({
+                  ...s,
+                  classes: [...s.classes, trashed],
+                  classTrash: (s.classTrash ?? []).filter((c) => c.id !== trashed.id),
+                  activeClassId: trashed.id,
+                }));
+                setName(trashed.name);
+                setList(trashed.students.map((st) => st.name).join("\n"));
+              }}
+            >
+              {t.restoreClass.replace("{name}", trashed.name)}
+            </button>
+          ))}
+          <button className="edu-btn edu-btn-quiet" type="button" onClick={onClose}>
+            {t.cancel}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export function favoriteToggle(id: string) {
+  return id;
+}
+
+export const HUB_ORDER = [
+  "tidstager",
+  "brainbreak",
+  "grupper",
+  "pladsplan",
+  "boghylden",
+  "skriveraes",
+  "videovisning",
+  "navnehjul",
+  "tavle",
+  "klassequiz",
+  "klassevaeg",
+  "normalsider",
+  "numio",
+  "lektionsflow",
+  "lydmaaler",
+  "trafiklys",
+  "tjekliste",
+  "taleliste",
+  "afstemning",
+  "ordsky",
+  "exitticket",
+  "terninger",
+  "dansk",
+  "sprog",
+  "historie",
+  "naturfag",
+  "geografi",
+  "musik",
+  "skrivevaerksted",
+  "ugeplan",
+] as const;

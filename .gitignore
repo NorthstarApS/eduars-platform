@@ -1,0 +1,39 @@
+# Afhaengigheder og builds
+node_modules/
+.output/
+.tanstack/
+dist/
+build/
+coverage/
+
+# Hemmeligheder og lokale miljoevariabler
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Lokal runtime-data, dumps, backups og logs
+.data/
+backups/
+*.dump
+*.pgdump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+*.log
+npm-debug.log*
+
+# QA-skaermbilleder (opbevares i /mnt/ai-data2/eduars/qa/screenshots/ - ikke i Git)
+# Bemaerk: public/screenshots/ beholdes, da de er statiske produktbilleder i appen.
+docs/screenshots/
+/screenshots/
+
+# OS og midlertidige filer
+.DS_Store
+._*
+*.tmp
+*.swp

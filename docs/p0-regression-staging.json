@@ -1,0 +1,142 @@
+{
+  "base": "http://127.0.0.1:4188",
+  "accounts": {
+    "a": "p0.laerer.a.1798480576132@example.test",
+    "b": "p0.laerer.b.1798480576132@example.test"
+  },
+  "steps": [
+    {
+      "name": "ingen opdigtede elever på dashboard",
+      "ok": true,
+      "detail": "7.P0 med 28"
+    },
+    {
+      "name": "dashboard åbner rigtig tavle",
+      "ok": true,
+      "detail": "P0 dashboard-tavle 1798482597399"
+    },
+    {
+      "name": "synlig tavletegning",
+      "ok": true,
+      "detail": "mørke pixels 502"
+    },
+    {
+      "name": "stationer bruger klassens navne",
+      "ok": true,
+      "detail": "Elev01-Elev28"
+    },
+    {
+      "name": "brain break bruger hele listen",
+      "ok": true,
+      "detail": "114 i knap, 114 i liste"
+    },
+    {
+      "name": "ingen spøgelsesmodstander",
+      "ok": true,
+      "detail": "køretøjer 1"
+    },
+    {
+      "name": "klassevæg overlever reload",
+      "ok": true,
+      "detail": "PAUCGX"
+    },
+    {
+      "name": "afstemning kan genoptages",
+      "ok": true,
+      "detail": "R6DUJD -> R6DUJD"
+    },
+    {
+      "name": "grupper 10 elever",
+      "ok": true,
+      "detail": "10 navne i hold"
+    },
+    {
+      "name": "grupper 20 elever",
+      "ok": true,
+      "detail": "20 navne i hold"
+    },
+    {
+      "name": "grupper 35 elever",
+      "ok": true,
+      "detail": "35 navne i hold"
+    },
+    {
+      "name": "umulige regler med forklaring",
+      "ok": true,
+      "detail": "Elev01 og Elev02 skal både være sammen og hver for sig."
+    },
+    {
+      "name": "normalsider viser valgt regel og ingen AI",
+      "ok": true,
+      "detail": "2400 synlig"
+    },
+    {
+      "name": "1300 og 2400 blandes ikke",
+      "ok": true,
+      "detail": "gammel regel synlig"
+    },
+    {
+      "name": "normalsider eksport",
+      "ok": true,
+      "detail": "P0 slet-gendan.json"
+    },
+    {
+      "name": "normalsider slet og gendan",
+      "ok": true,
+      "detail": "gendannet"
+    },
+    {
+      "name": "klasse slet og gendan",
+      "ok": true,
+      "detail": "slettet og gendannet"
+    },
+    {
+      "name": "entitlement synlig",
+      "ok": true,
+      "detail": "kilder vist"
+    },
+    {
+      "name": "logout og login bevarer klasse",
+      "ok": true,
+      "detail": "{\"localCleared\":true,\"afterLogin\":true}"
+    },
+    {
+      "name": "browserlager kortlagt",
+      "ok": true,
+      "detail": "{\"local\":[\"eduars.classroom.owner\",\"eduars.classroom.v1\"],\"session\":[],\"idb\":[]}"
+    },
+    {
+      "name": "API efter regression",
+      "ok": true,
+      "detail": "{\"classes\":[\"P0-10\",\"P0-20\",\"P0-35\",\"7.P0\",\"P0-slet\"],\"docs\":[\"P0 slet-gendan\",\"P0 normalside\"],\"rule\":\"da-2400-chars\"}"
+    },
+    {
+      "name": "lærer B ser ikke A og ingen opdigtede elever",
+      "ok": true,
+      "detail": "tomt arbejdsrum"
+    }
+  ],
+  "failed": [],
+  "storage": {
+    "local": [
+      "eduars.classroom.owner",
+      "eduars.classroom.v1"
+    ],
+    "session": [],
+    "idb": []
+  },
+  "api": {
+    "classes": [
+      "P0-10",
+      "P0-20",
+      "P0-35",
+      "7.P0",
+      "P0-slet"
+    ],
+    "docs": [
+      "P0 slet-gendan",
+      "P0 normalside"
+    ],
+    "rule": "da-2400-chars"
+  }
+}

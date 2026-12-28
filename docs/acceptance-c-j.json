@@ -1,0 +1,66 @@
+{
+  "C": {
+    "result": "passed",
+    "method": "systemctl restart eduars-platform-staging.service, then fresh Playwright Chrome context login",
+    "teacher": "accept.a.1798477775585@example.test",
+    "classNames": [
+      "8.A"
+    ],
+    "lessonTitles": [
+      "Mandag 8.A",
+      "SkoleABC · Læseforståelse",
+      "8.A sammenhængende time",
+      "Hel time 8.A"
+    ],
+    "widgetTypes": [
+      "heading",
+      "clock",
+      "timer",
+      "traffic",
+      "checklist",
+      "schedule",
+      "numio",
+      "heading"
+    ],
+    "screenshot": "docs/screenshots/accept-c-after-restart.png"
+  },
+  "J": {
+    "result": "passed",
+    "method": "pg_dump eduars_staging piped into isolated database eduars_restore_j",
+    "stagingCounts": {
+      "users": 41,
+      "sessions": 67,
+      "workspaces": 39,
+      "classes": 28,
+      "lessons": 34,
+      "snapshots": 28,
+      "boards": 26,
+      "widgets": 134,
+      "students": 148,
+      "liveSessions": 56,
+      "liveStudents": 327
+    },
+    "restoreCounts": {
+      "users": 41,
+      "sessions": 67,
+      "workspaces": 39,
+      "classes": 28,
+      "lessons": 34,
+      "snapshots": 28,
+      "boards": 26,
+      "widgets": 134,
+      "students": 148,
+      "liveSessions": 56,
+      "liveStudents": 327
+    },
+    "sampleClass": "8.A",
+    "sampleLessons": [
+      "8.A sammenhængende time",
+      "Hel time 8.A",
+      "Mandag 8.A",
+      "SkoleABC · Læseforståelse"
+    ],
+    "stagingStillHealthy": true,
+    "stagingBind": "127.0.0.1:4188"
+  }
+}
