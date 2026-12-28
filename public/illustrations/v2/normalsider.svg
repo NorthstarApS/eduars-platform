@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="normalsider-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="normalsider-paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#efeae0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#normalsider-sh)"/>
+  <rect x="36" y="28" width="76" height="102" rx="12" fill="url(#normalsider-paper)" stroke="#d5cec2" stroke-width="3"/>
+    <rect x="36" y="28" width="76" height="18" rx="10" fill="#5e3dd1"/>
+    <circle cx="52" cy="30" r="4" fill="#fffaf0"/><circle cx="74" cy="30" r="4" fill="#fffaf0"/><circle cx="96" cy="30" r="4" fill="#fffaf0"/>
+    <text x="52" y="80" font-family="system-ui, sans-serif" font-weight="800" font-size="26" fill="#2d2447">Aa</text>
+    <path d="M50 94 H94 M50 106 H82" stroke="#9992ae" stroke-width="5" stroke-linecap="round"/>
+    <g transform="rotate(32 114 96)">
+      <rect x="106" y="64" width="16" height="52" rx="5" fill="#f7c84d"/>
+      <path d="M106 114 L114 130 L122 114 Z" fill="#f0d1b0"/>
+      <path d="M111 124 L114 130 L117 124 Z" fill="#2d2447"/>
+      <rect x="106" y="62" width="16" height="10" rx="4" fill="#e56b96"/>
+    </g>
+</svg>

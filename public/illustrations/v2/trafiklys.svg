@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="trafiklys-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trafiklys-box" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#453c63"/><stop offset="100%" stop-color="#221c35"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#trafiklys-sh)"/>
+  <rect x="52" y="22" width="56" height="112" rx="20" fill="url(#trafiklys-box)"/>
+    <circle cx="80" cy="48" r="13" fill="#e55039"/>
+    <circle cx="76" cy="44" r="4" fill="#fff" opacity="0.4"/>
+    <circle cx="80" cy="78" r="13" fill="#f7c84d"/>
+    <circle cx="76" cy="74" r="4" fill="#fff" opacity="0.4"/>
+    <circle cx="80" cy="108" r="13" fill="#38b882"/>
+    <circle cx="76" cy="104" r="4" fill="#fff" opacity="0.4"/>
+</svg>

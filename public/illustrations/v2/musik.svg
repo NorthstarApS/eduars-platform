@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="musik-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="musik-note" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c5ce6"/><stop offset="100%" stop-color="#392475"/></linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#musik-sh)"/>
+  <rect x="26" y="74" width="18" height="52" rx="7" fill="#df5438"/>
+    <rect x="49" y="80" width="18" height="46" rx="7" fill="#f7c84d"/>
+    <rect x="72" y="86" width="18" height="40" rx="7" fill="#58b895"/>
+    <rect x="95" y="92" width="18" height="34" rx="7" fill="#6d9ce3"/>
+    <rect x="118" y="98" width="18" height="28" rx="7" fill="#8b6cf0"/>
+    <path d="M84 56 V28 L118 22 V50" stroke="url(#musik-note)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <ellipse cx="76" cy="58" rx="10" ry="7" fill="#5e3dd1"/>
+    <ellipse cx="110" cy="52" rx="10" ry="7" fill="#5e3dd1"/>
+</svg>

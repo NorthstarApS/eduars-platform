@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="naturfag-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="naturfag-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#58c796"/><stop offset="100%" stop-color="#246c50"/></linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#naturfag-sh)"/>
+  <path d="M56 126 C56 84 74 44 114 34 C118 76 98 112 56 126 Z" fill="url(#naturfag-leaf)"/>
+    <path d="M56 126 C72 96 88 72 104 48" stroke="#daf1e7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="98" cy="96" r="24" fill="#fffaf0" stroke="#5e3dd1" stroke-width="7"/>
+    <path d="M116 114 L132 130" stroke="#392475" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="92" cy="90" r="6" fill="#dcecf9"/>
+</svg>

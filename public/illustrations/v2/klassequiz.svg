@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="klassequiz-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="klassequiz-gold" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#ffe074"/><stop offset="100%" stop-color="#d99114"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#klassequiz-sh)"/>
+  <path d="M44 46 H30 C28 66 36 80 52 80" stroke="#d99114" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M116 46 H130 C132 66 124 80 108 80" stroke="#d99114" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M46 34 H114 V66 C114 88 99 102 80 102 C61 102 46 88 46 66 Z" fill="url(#klassequiz-gold)"/>
+    <rect x="72" y="98" width="16" height="22" rx="4" fill="#c78110"/>
+    <rect x="52" y="116" width="56" height="16" rx="7" fill="#5e3dd1"/>
+    <circle cx="80" cy="64" r="16" fill="#5e3dd1"/>
+    <text x="80" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#fff">?</text>
+    <circle cx="30" cy="30" r="4" fill="#e8aa20"/>
+    <circle cx="132" cy="34" r="5" fill="#6a48db"/>
+</svg>

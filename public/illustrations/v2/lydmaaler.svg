@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="lydmaaler-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lydmaaler-mic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f07d59"/><stop offset="100%" stop-color="#c9492a"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#lydmaaler-sh)"/>
+  <rect x="48" y="34" width="44" height="62" rx="22" fill="url(#lydmaaler-mic)"/>
+    <path d="M58 52 H82 M58 64 H82 M58 76 H82" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+    <path d="M38 72 C38 94 52 108 70 108 C88 108 102 94 102 72" stroke="#2d2447" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <rect x="66" y="108" width="8" height="18" rx="4" fill="#2d2447"/>
+    <rect x="48" y="122" width="44" height="11" rx="5.5" fill="#2d2447"/>
+    <path d="M112 56 C120 64 120 78 112 86" stroke="#389874" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M124 46 C136 58 136 84 124 96" stroke="#e8aa20" stroke-width="5.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <radialGradient id="grupper-sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#221c35" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#221c35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="grupper-a" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#58b895"/>
+      <stop offset="100%" stop-color="#246c50"/>
+    </linearGradient>
+    <linearGradient id="grupper-b" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#8b6cf0"/>
+      <stop offset="100%" stop-color="#5232b8"/>
+    </linearGradient>
+    <linearGradient id="grupper-c" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#f7c84d"/>
+      <stop offset="100%" stop-color="#d48d18"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="80" cy="140" rx="46" ry="9" fill="url(#grupper-sh)"/>
+  <circle cx="48" cy="60" r="16" fill="url(#grupper-b)"/>
+    <path d="M26 116 C26 92 34 80 48 80 C62 80 70 92 70 116 C70 123 64 127 48 127 C32 127 26 123 26 116 Z" fill="url(#grupper-b)"/>
+    <circle cx="112" cy="60" r="16" fill="url(#grupper-c)"/>
+    <path d="M90 116 C90 92 98 80 112 80 C126 80 134 92 134 116 C134 123 128 127 112 127 C96 127 90 123 90 116 Z" fill="url(#grupper-c)"/>
+    <circle cx="80" cy="52" r="19" fill="url(#grupper-a)"/>
+    <path d="M54 122 C54 93 64 78 80 78 C96 78 106 93 106 122 C106 130 98 134 80 134 C62 134 54 130 54 122 Z" fill="url(#grupper-a)"/>
+    <circle cx="74" cy="46" r="4" fill="#fff" opacity="0.35"/>
+    <circle cx="43" cy="55" r="3.5" fill="#fff" opacity="0.35"/>
+    <circle cx="107" cy="55" r="3.5" fill="#fff" opacity="0.35"/>
+</svg>
