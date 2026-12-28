@@ -1,0 +1,10 @@
+DROP INDEX IF EXISTS idx_mail_outbox_status_created;
+DROP INDEX IF EXISTS idx_mail_outbox_to_created;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS updated_at;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS sent_at;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS last_error;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS attempts;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS provider_message_id;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS status;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS provider;
+ALTER TABLE mail_outbox DROP COLUMN IF EXISTS template;

@@ -3,7 +3,7 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { Pool } from "pg";
 import { optionalEnv, requiredEnv } from "./env.server";
-import { sendLocalMail } from "./mail.server";
+import { sendMagicLinkMail, sendPasswordResetMail, sendVerificationMail } from "./mail.server";
 
 const pool = new Pool({ connectionString: optionalEnv("DATABASE_URL") || "postgres://127.0.0.1:5432/eduars_dev" });
 
@@ -16,13 +16,13 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     autoSignIn: false,
     sendResetPassword: async ({ user, url }) => {
-      await sendLocalMail(user.email, "Nulstil adgangskode til Eduars", `Åbn linket for at vælge en ny adgangskode:\n${url}`);
+      await sendPasswordResetMail(user.email, url);
     },
   },
   emailVerification: {
     sendOnSignUp: true,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendLocalMail(user.email, "Bekræft din e-mail til Eduars", `Åbn linket for at bekræfte kontoen:\n${url}`);
+      await sendVerificationMail(user.email, url);
     },
   },
   rateLimit: {
@@ -41,7 +41,7 @@ export const auth = betterAuth({
   plugins: [
     magicLink({
       sendMagicLink: async ({ email, url }) => {
-        await sendLocalMail(email, "Log ind på Eduars", `Åbn linket for at logge ind uden adgangskode:\n${url}`);
+        await sendMagicLinkMail(email, url);
       },
     }),
     tanstackStartCookies(),
