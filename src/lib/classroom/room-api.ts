@@ -6,6 +6,8 @@ import {
   getRoom,
   latestRoomForOwner,
   roomByTeacherToken,
+  rotateTeacherToken,
+  verifyTeacherToken,
   joinStudent,
   joinManyStudents,
   leaveStudent,
@@ -135,13 +137,13 @@ export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
     await ready();
     if (data.teacherToken) {
       const room = data.code ? getRoom(data.code) : roomByTeacherToken(data.teacherToken);
-      if (!room || room.kind !== data.kind || room.teacherToken !== data.teacherToken) {
+      if (!room || room.kind !== data.kind || !verifyTeacherToken(room, data.teacherToken)) {
         return { ok: false as const, error: "missing" as const };
       }
       return {
         ok: true as const,
         code: room.code,
-        teacherToken: room.teacherToken,
+        teacherToken: data.teacherToken,
         room: publicRoom(room),
       };
     }
@@ -151,10 +153,13 @@ export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
       if (session?.user?.id) {
         const room = latestRoomForOwner(data.kind, session.user.id);
         if (!room) return { ok: false as const, error: "missing" as const };
+        const rotated = rotateTeacherToken(room);
+        const store = await disk();
+        await persistAll(store);
         return {
           ok: true as const,
           code: room.code,
-          teacherToken: room.teacherToken,
+          teacherToken: rotated,
           room: publicRoom(room),
         };
       }

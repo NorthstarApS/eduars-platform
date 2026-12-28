@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUser } from "../../../server/session.server";
 import { query } from "../../../server/db.server";
-import { optionalEnv } from "../../../server/env.server";
+import { isTestFlagAllowed } from "../../../server/env.server";
 import { entitlementsFor } from "../../../server/entitlements.server";
 import { uid } from "../../../lib/classroom/id";
 
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/entitlements/test")({
   server: {
     handlers: {
       POST: async ({ request }: { request: Request }) => {
-        if (optionalEnv("EDUARS_ALLOW_TEST_GRANTS") !== "1") {
+        if (!isTestFlagAllowed("EDUARS_ALLOW_TEST_GRANTS")) {
           return Response.json({ ok: false, error: "disabled" }, { status: 404 });
         }
         try {

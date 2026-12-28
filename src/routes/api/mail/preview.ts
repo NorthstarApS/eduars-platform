@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { query } from "../../../server/db.server";
-import { optionalEnv } from "../../../server/env.server";
+import { isTestFlagAllowed } from "../../../server/env.server";
 
 export const Route = createFileRoute("/api/mail/preview")({
   server: {
     handlers: {
       GET: async ({ request }: { request: Request }) => {
-        if (optionalEnv("EDUARS_MAIL_PREVIEW") !== "1") {
+        if (!isTestFlagAllowed("EDUARS_MAIL_PREVIEW")) {
           return Response.json({ ok: false, error: "preview-disabled" }, { status: 404 });
         }
         const email = new URL(request.url).searchParams.get("email") ?? "";

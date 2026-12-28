@@ -1,4 +1,31 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { roomCode, uid } from "./id";
+
+export function hashTeacherToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export function generateTeacherToken(): string {
+  return `teach_${randomBytes(24).toString("base64url")}`;
+}
+
+export function verifyTeacherToken(room: Pick<Room, "teacherToken" | "teacherTokenHash">, token: string): boolean {
+  if (!token) return false;
+  const expected = room.teacherTokenHash || (room.teacherToken ? hashTeacherToken(room.teacherToken) : "");
+  if (!expected) return false;
+  const actual = hashTeacherToken(token);
+  const a = Buffer.from(expected, "utf8");
+  const b = Buffer.from(actual, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function rotateTeacherToken(room: Room): string {
+  const next = generateTeacherToken();
+  room.teacherToken = next;
+  room.teacherTokenHash = hashTeacherToken(next);
+  touch(room);
+  return next;
+}
 
 export type RoomKind = "quiz" | "wall" | "typing" | "video" | "lesson" | "poll" | "cloud" | "exit";
 
@@ -14,6 +41,7 @@ export type Room = {
   createdAt: number;
   lastActivity: number;
   teacherToken: string;
+  teacherTokenHash: string;
   ownerUserId: string | null;
   payload: Record<string, JsonValue>;
   students: RoomStudent[];
@@ -77,12 +105,14 @@ export function createRoom(kind: RoomKind, payload: Record<string, JsonValue> = 
     kind,
     createdAt: now,
     lastActivity: now,
-    teacherToken: uid("teach"),
+    teacherToken: (() => { const t = generateTeacherToken(); return t; })(),
+    teacherTokenHash: "",
     ownerUserId,
     payload,
     students: [],
     events: [],
   };
+  room.teacherTokenHash = hashTeacherToken(room.teacherToken);
   rooms.set(code, room);
   return room;
 }
@@ -203,7 +233,7 @@ export function postManyEvents(code: string, events: Array<{ type: string; body:
 export function setPayload(code: string, payload: Record<string, JsonValue>, teacherToken: string) {
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
-  if (room.teacherToken !== teacherToken) return { ok: false as const, error: "forbidden" as const };
+  if (!verifyTeacherToken(room, teacherToken)) return { ok: false as const, error: "forbidden" as const };
   room.payload = payload;
   touch(room);
   return { ok: true as const, room: publicRoom(room) };
@@ -224,7 +254,7 @@ export function closeOwnerRooms(kind: RoomKind, ownerUserId: string) {
 export function closeRoom(code: string, teacherToken: string) {
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
-  if (room.teacherToken !== teacherToken) return { ok: false as const, error: "forbidden" as const };
+  if (!verifyTeacherToken(room, teacherToken)) return { ok: false as const, error: "forbidden" as const };
   rooms.delete(room.code);
   if (room.ownerUserId) closeOwnerRooms(room.kind, room.ownerUserId);
   return { ok: true as const };
@@ -258,7 +288,7 @@ export function latestRoom(kind: RoomKind): Room | undefined {
 export function roomByTeacherToken(token: string): Room | undefined {
   gc();
   if (!token) return undefined;
-  return [...rooms.values()].find((room) => room.teacherToken === token);
+  return [...rooms.values()].find((room) => verifyTeacherToken(room, token));
 }
 
 export function latestRoomForOwner(kind: RoomKind, ownerUserId: string): Room | undefined {
@@ -277,7 +307,7 @@ export function exportRooms(): Room[] {
 export function importRooms(list: Room[]) {
   rooms.clear();
   for (const room of list) {
-    if (room?.code) rooms.set(room.code, { ...room, ownerUserId: room.ownerUserId ?? null });
+    if (room?.code) rooms.set(room.code, { ...room, teacherTokenHash: room.teacherTokenHash || (room.teacherToken ? hashTeacherToken(room.teacherToken) : ""), ownerUserId: room.ownerUserId ?? null });
   }
 }
 
@@ -294,6 +324,7 @@ export function mergeRooms(list: Room[]) {
       ...room,
       ownerUserId: room.ownerUserId ?? existing.ownerUserId,
       teacherToken: room.teacherToken || existing.teacherToken,
+      teacherTokenHash: room.teacherTokenHash || existing.teacherTokenHash,
       events: room.events.length >= existing.events.length ? room.events : existing.events,
       students: room.students.length >= existing.students.length ? room.students : existing.students,
     });

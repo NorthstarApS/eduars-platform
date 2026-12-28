@@ -16,7 +16,13 @@ function loadFile(path: string) {
 }
 
 loadFile(resolve(process.cwd(), ".data/dev.env"));
-loadFile("/etc/eduars-staging/app.env");
+if (!process.env.DATABASE_URL && process.env.EDUARS_NO_STAGING_ENV !== "1") {
+  loadFile("/etc/eduars-staging/app.env");
+}
+
+export function isProductionMode(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.EDUARS_ENV === "production";
+}
 
 export function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -26,4 +32,28 @@ export function requiredEnv(name: string): string {
 
 export function optionalEnv(name: string, fallback = ""): string {
   return process.env[name] || fallback;
+}
+
+const WEAK_SECRET_PATTERNS = [
+  /^skift_til_/i,
+  /^dev[-_]?secret/i,
+  /^changeme/i,
+  /^placeholder/i,
+  /^replace[-_]?me/i,
+  /^default[-_]?secret/i,
+];
+
+export function validateAuthSecret(rawValue?: string): string {
+  const value = (rawValue ?? process.env.BETTER_AUTH_SECRET ?? "").trim();
+  if (!value) throw new Error("missing-env:BETTER_AUTH_SECRET");
+  if (value.length < 32) throw new Error("weak-env:BETTER_AUTH_SECRET:min-length-32");
+  for (const pattern of WEAK_SECRET_PATTERNS) {
+    if (pattern.test(value)) throw new Error("weak-env:BETTER_AUTH_SECRET:placeholder");
+  }
+  return value;
+}
+
+export function isTestFlagAllowed(envVar: "EDUARS_MAIL_PREVIEW" | "EDUARS_ALLOW_TEST_GRANTS"): boolean {
+  if (isProductionMode()) return false;
+  return optionalEnv(envVar) === "1";
 }
