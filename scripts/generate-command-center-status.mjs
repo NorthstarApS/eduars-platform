@@ -160,10 +160,19 @@ function main() {
       kept_out_of_git: true,
       audit_screenshots_dir: "/mnt/ai-data2/eduars/reports/2026-12-28-independent-audit/screenshots/",
     },
+    github_access: {
+      status: "registered",
+      doc: "docs/organization/GITHUB_GOVERNANCE_AND_DEPLOY_KEYS.md",
+      deploy_keys: [
+        { repository: "NorthstarApS/eduars-platform", id: 174804784, title: "evo deploy", read_only: false, fingerprint: "SHA256:xNmVN03LeWtvH+cntIRYgnMXKlZRmLVWuJjOYSi6Jqk", note: "Re-registered 2026-12-28 23:21 CET after owner added workflow scope; replaces 174804082." },
+        { repository: "NorthstarApS/numio", id: 174804083, title: "evo deploy", read_only: false, fingerprint: "SHA256:ulBLY/mUy+7Hb58kgpkNp28cocAClHKBBgYZDwla0tk", note: "Unchanged; numio has no .github/workflows." },
+      ],
+      pre_push_hook: "/mnt/ai-data2/eduars/dev/githooks/pre-push",
+      pre_push_scope: "All worktrees of eduars-platform and numio; blocks pushes to main and non-fast-forward pushes. Local hook only; write deploy keys can technically push main.",
+    },
     blocked_tasks: [
-      { id: "blk-github-evo", area: "GitHub autonomy on evo", reason: "Two ed25519 deploy keys prepared on evo; awaiting owner approval to register public keys on NorthstarApS/eduars-platform and NorthstarApS/numio.", action: "Approve deploy key registration" },
       { id: "blk-brevo-real", area: "Real Brevo system mails (P0.3)", reason: "Awaiting dedicated Eduars Brevo API key, SPF/DKIM on eduars.com, and approved test recipient.", action: "Provide Brevo credentials + test recipient" },
-      { id: "blk-main-protection", area: "Server-side branch protection on main", reason: "GitHub Free plan does not support branch protection on private repositories. Guarded locally via .githooks/pre-push and process rules.", action: "Optional upgrade to GitHub Pro/Team" },
+      { id: "blk-main-protection", area: "Server-side branch protection on main", reason: "GitHub Free plan does not support branch protection on private repositories. Guarded locally in all worktrees of eduars-platform and numio via /mnt/ai-data2/eduars/dev/githooks/pre-push and process rules.", action: "Optional upgrade to GitHub Pro/Team" },
     ],
     security_status: {
       hardcoded_auth_fallback_removed: true,
@@ -174,7 +183,6 @@ function main() {
     },
     next_actions: [
       "Complete independent QA of RC1 (release/2026-12-28-rc1) and record verdict in freeze & maturity registers.",
-      "Owner approval to register evo deploy keys on GitHub (NorthstarApS/eduars-platform and NorthstarApS/numio).",
       "Start Phase 2 Stage 2: desktop topbar fix, dashboard & Tool Hub visual lift, Eduars Board & Class Plan drag & drop.",
     ],
   };
