@@ -7,6 +7,7 @@ import { translationComplete } from "../../lib/classroom/i18n";
 import { headerDate, setLang, setMode, setTheme, upsertClass, useClassroom } from "./state";
 import { uid } from "../../lib/classroom/id";
 import { GuestMigrateDialog } from "./GuestMigrateDialog";
+import { DiscardedLocalRecoveryBanner, WorkspaceConflictDialog } from "./WorkspaceConflictDialog";
 import { guestCopy } from "../../lib/classroom/guest-i18n";
 
 export function ClassroomShell({
@@ -18,7 +19,28 @@ export function ClassroomShell({
   toolId?: ToolId;
   children: ReactNode;
 }) {
-  const { state, setState, t, ready, saveStatus, userEmail, guestPrompt, resolveGuest, cancelGuest, retryGuest, resumeGuest } = useClassroom();
+  const {
+    state,
+    setState,
+    t,
+    ready,
+    saveStatus,
+    userEmail,
+    guestPrompt,
+    resolveGuest,
+    cancelGuest,
+    retryGuest,
+    resumeGuest,
+    workspaceConflict,
+    conflictBusy,
+    conflictError,
+    discardedLocalBackup,
+    resolveConflictKeepLocal,
+    resolveConflictMerge,
+    resolveConflictUseServer,
+    restoreDiscardedLocal,
+    dismissDiscardedBackup,
+  } = useClassroom();
   const guestText = guestCopy(state.uiLang);
   const tool = toolId ? toolById(toolId) : undefined;
   const [now] = useState(() => new Date());
@@ -180,6 +202,26 @@ export function ClassroomShell({
             {guestText.resume}
           </button>
         </p>
+      ) : null}
+      {workspaceConflict ? (
+        <WorkspaceConflictDialog
+          lang={state.uiLang}
+          conflict={workspaceConflict}
+          busy={conflictBusy}
+          error={conflictError}
+          onKeepLocal={() => void resolveConflictKeepLocal()}
+          onMerge={() => void resolveConflictMerge()}
+          onUseServer={resolveConflictUseServer}
+        />
+      ) : null}
+      {!workspaceConflict && discardedLocalBackup ? (
+        <DiscardedLocalRecoveryBanner
+          lang={state.uiLang}
+          backup={discardedLocalBackup}
+          busy={conflictBusy}
+          onRestore={() => void restoreDiscardedLocal()}
+          onDismiss={dismissDiscardedBackup}
+        />
       ) : null}
       {classOpen ? <ClassDialog locale={locale} onClose={() => setClassOpen(false)} /> : null}
     </div>
