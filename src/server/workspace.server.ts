@@ -13,15 +13,21 @@ export type WorkspaceLoad = {
 
 export async function loadWorkspace(userId: string, workspaceId: string): Promise<WorkspaceLoad> {
   await assertWorkspaceOwner(userId, workspaceId);
-  const snap = await query<{ revision: number; state: ClassroomState }>(
-    "select revision, state from workspace_snapshots where workspace_id = $1",
+  // A single statement keeps the state and revision consistent with a concurrent first save.
+  const loaded = await query<{ revision: number; has_snapshot: boolean; state: ClassroomState | null }>(
+    `select coalesce(s.revision, w.revision) as revision,
+            s.workspace_id is not null as has_snapshot,
+            s.state
+       from workspaces w
+       left join workspace_snapshots s on s.workspace_id = w.id
+      where w.id = $1`,
     [workspaceId],
   );
-  if (snap.rows[0]) {
-    return { workspaceId, revision: snap.rows[0].revision, hasSnapshot: true, state: normalizeState(snap.rows[0].state) };
+  const row = loaded.rows[0];
+  if (row?.has_snapshot && row.state) {
+    return { workspaceId, revision: row.revision, hasSnapshot: true, state: normalizeState(row.state) };
   }
-  const ws = await query<{ revision: number }>("select revision from workspaces where id = $1", [workspaceId]);
-  return { workspaceId, revision: ws.rows[0]?.revision ?? 0, hasSnapshot: false, state: emptyState() };
+  return { workspaceId, revision: row?.revision ?? 0, hasSnapshot: false, state: emptyState() };
 }
 
 function normalizeState(state: ClassroomState): ClassroomState {
@@ -42,6 +48,18 @@ export async function saveWorkspace(
   });
 }
 
+/**
+ * The workspace row always exists, unlike the first snapshot. Every writer takes this lock before
+ * touching workspace_snapshots. NO KEY UPDATE serializes writers but allows foreign-key checks.
+ */
+export async function lockWorkspace(q: typeof query, workspaceId: string): Promise<number> {
+  const ws = await q<{ revision: number }>(
+    "select revision from workspaces where id = $1 for no key update",
+    [workspaceId],
+  );
+  return Number(ws.rows[0]?.revision ?? 0);
+}
+
 export async function writeWorkspaceSnapshot(
   q: typeof query,
   userId: string,
@@ -50,6 +68,7 @@ export async function writeWorkspaceSnapshot(
   state: ClassroomState,
   action: string,
 ): Promise<{ ok: true; revision: number } | { ok: false; conflict: true; revision: number; state: ClassroomState }> {
+  const initialRev = await lockWorkspace(q, workspaceId);
   const current = await q<{ revision: number; state: ClassroomState }>(
     "select revision, state from workspace_snapshots where workspace_id = $1 for update",
     [workspaceId],
@@ -58,7 +77,8 @@ export async function writeWorkspaceSnapshot(
   if (current.rows[0] && revision !== serverRev) {
     return { ok: false as const, conflict: true as const, revision: serverRev, state: current.rows[0].state };
   }
-  const nextRev = serverRev + 1;
+  // The first save must move past the revision clients received before any snapshot existed.
+  const nextRev = current.rows[0] ? serverRev + 1 : Math.max(0, initialRev) + 1;
   await q(
     `insert into workspace_snapshots (workspace_id, revision, state, updated_at)
      values ($1,$2,$3,now())
