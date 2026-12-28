@@ -143,7 +143,7 @@ async function projectState(
       for (const widget of page.widgets) {
         await q(
           "insert into board_widgets (id, page_id, type, x, y, w, h, z, data) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-          [widget.id, page.id, widget.type, widget.x, widget.y, widget.w, widget.h, widget.z, JSON.stringify(widget.data)],
+          [widget.id, page.id, widget.type, Number(widget.x) || 0, Number(widget.y) || 0, Number(widget.w) || 240, Number(widget.h) || 140, Number.isFinite(widget.z) ? Math.round(widget.z) : 1, JSON.stringify(widget.data ?? {})],
         );
       }
     }
