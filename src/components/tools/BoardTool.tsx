@@ -160,10 +160,10 @@ export function BoardTool({
       }),
     }));
     setSelected(id);
-    setRecent((cur) => {
+    setState((s) => {
+      const cur = s.boardWidgetRecent ?? [];
       const next = [type, ...cur.filter((item) => item !== type)].slice(0, 8);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-      return next;
+      return { ...s, boardWidgetRecent: next };
     });
     setPaletteOpen(false);
     requestAnimationFrame(() => {
@@ -173,10 +173,10 @@ export function BoardTool({
   }
 
   function toggleFav(type: BoardWidgetType) {
-    setFavs((cur) => {
+    setState((s) => {
+      const cur = s.boardWidgetFavs ?? [];
       const next = cur.includes(type) ? cur.filter((item) => item !== type) : [...cur, type];
-      localStorage.setItem(FAV_KEY, JSON.stringify(next));
-      return next;
+      return { ...s, boardWidgetFavs: next };
     });
   }
 

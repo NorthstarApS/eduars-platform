@@ -64,11 +64,6 @@ export function ChecklistTool() {
   const [draft, setDraft] = useState("");
   function save(next: typeof items) {
     setState((s) => ({ ...s, checklist: next }));
-    try {
-      localStorage.setItem("eduars.checklist", JSON.stringify(next));
-    } catch {
-      /* cache only */
-    }
   }
   return (
     <div className="edu-main">

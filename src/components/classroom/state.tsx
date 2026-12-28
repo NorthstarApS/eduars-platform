@@ -6,6 +6,7 @@ import {
   emptyState,
   enlargeBoards,
   loadState,
+  migrateLegacyLocalToolData,
   normalizeClassroomState,
   presentStudents,
   saveState,
@@ -193,7 +194,7 @@ export function ClassroomProvider({
               Boolean(pendingRecord) ||
               ((!owner || owner === "guest") && guestStateHasMigratableWork(guestSource));
             if (guestWork) {
-              const guest = stripInventedStarter(normalizeClassroomState(migrateBrowserExtras(guestSource)));
+              const guest = stripInventedStarter(normalizeClassroomState(migrateLegacyLocalToolData(guestSource).state));
               const captured = captureGuestPending(guest, session.user.id);
               pendingGuest.current = {
                 guest,
@@ -234,20 +235,20 @@ export function ClassroomProvider({
               return;
             }
             const hydrated = applyUrlLocale(remote.hasSnapshot ? parsed : parsed?.classes ? parsed : loaded, initialLang);
-            const next = stripInventedStarter(
-              migrateBrowserExtras(
-                normalizeClassroomState({
-                  ...hydrated,
-                  boards: enlargeBoards(Array.isArray(hydrated.boards) ? hydrated.boards : []),
-                }),
-              ),
+            const legacyMigrated = migrateLegacyLocalToolData(
+              normalizeClassroomState({
+                ...hydrated,
+                boards: enlargeBoards(Array.isArray(hydrated.boards) ? hydrated.boards : []),
+              }),
             );
+            const next = stripInventedStarter(legacyMigrated.state);
             setRaw(next);
             saveState(next);
             setClassroomOwner(session.user.id);
             setSaveStatus(remote.hasSnapshot ? "saved" : "saving");
             setReady(true);
             const extrasGrew =
+              legacyMigrated.migrated ||
               (next.checklist?.length ?? 0) > (parsed.checklist?.length ?? 0) ||
               (next.brainFavs?.length ?? 0) > (parsed.brainFavs?.length ?? 0) ||
               (Boolean(next.videoSetup?.title || next.videoSetup?.link) && !(parsed.videoSetup?.title || parsed.videoSetup?.link));

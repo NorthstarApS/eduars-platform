@@ -193,6 +193,11 @@ export function mergeWorkspaceStates(local: ClassroomState, server: ClassroomSta
     groupSettings: mergeRecord(server.groupSettings, local.groupSettings),
     stationPlans: mergeRecord(server.stationPlans, local.stationPlans),
     favorites: Array.from(new Set([...(server.favorites ?? []), ...(local.favorites ?? [])])),
+    checklist: mergeById(server.checklist ?? [], local.checklist ?? []),
+    brainFavs: Array.from(new Set([...(server.brainFavs ?? []), ...(local.brainFavs ?? [])])),
+    videoSetup: (local.videoSetup?.link || local.videoSetup?.title || local.videoSetup?.pauses?.length) ? local.videoSetup : server.videoSetup,
+    boardWidgetFavs: Array.from(new Set([...(server.boardWidgetFavs ?? []), ...(local.boardWidgetFavs ?? [])])),
+    boardWidgetRecent: Array.from(new Set([...(local.boardWidgetRecent ?? []), ...(server.boardWidgetRecent ?? [])])).slice(0, 8),
   };
   return normalizeClassroomState(merged, local.uiLang || server.uiLang);
 }
