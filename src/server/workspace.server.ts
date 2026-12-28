@@ -55,7 +55,7 @@ export async function writeWorkspaceSnapshot(
     [workspaceId],
   );
   const serverRev = current.rows[0]?.revision ?? 0;
-  if (current.rows[0] && revision < serverRev) {
+  if (current.rows[0] && revision !== serverRev) {
     return { ok: false as const, conflict: true as const, revision: serverRev, state: current.rows[0].state };
   }
   const nextRev = serverRev + 1;

@@ -10,7 +10,8 @@
     "migrate": "node scripts/migrate.mjs && npx --yes tsx scripts/migrate-auth.ts",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs && npx --yes tsx --test tests/classroom-engines.test.ts tests/platform.test.ts"
+    "test": "node --test tests/*.test.mjs && npx --yes tsx --test --test-concurrency=1 tests/*.test.ts",
+    "build:hash": "node scripts/build-hash.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",

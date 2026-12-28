@@ -4,7 +4,7 @@ import { emptyState, type ClassRecord, type ClassroomState } from "../src/lib/cl
 
 let seq = 1;
 function upsertClass(name: string, names: string[]): ClassRecord {
-  const id = "cls_p01_" + (seq++);
+  const id = "cls_p01_" + Date.now() + "_" + (seq++);
   return {
     id,
     name,
@@ -104,6 +104,7 @@ test("P0.1 (PostgreSQL): stale revision triggers conflict and rebase saves merge
   );
   const wsId = await ensurePersonalWorkspace(userId);
   const storage = makeMemoryStorage();
+  try {
 
   // Initial save -> rev 1
   const s1: ClassroomState = { ...emptyState("da"), classes: [upsertClass("5.A Base", ["Hanna"])] };
@@ -144,5 +145,8 @@ test("P0.1 (PostgreSQL): stale revision triggers conflict and rebase saves merge
   assert.equal(loaded.revision, 3);
   const loadedNames = loaded.state.classes.map((c) => c.name).sort();
   assert.deepEqual(loadedNames, ["5.A Base", "5.B Tab A", "5.C Tab B"]);
-  await getPool().end();
+  } finally {
+    await query('delete from "user" where id = $1', [userId]);
+    await getPool().end();
+  }
 });

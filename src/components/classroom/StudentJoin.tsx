@@ -53,6 +53,7 @@ export function StudentJoin({ code }: { code: string }) {
   const [me, setMe] = useState<{ id: string; name: string } | null>(null);
   const [room, setRoom] = useState<PublicRoom | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
   const [note, setNote] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
@@ -75,19 +76,37 @@ export function StudentJoin({ code }: { code: string }) {
   useEffect(() => {
     if (!me) return;
     let stop = false;
-    const tick = async () => {
-      const res = await pollLiveRoom({ data: { code } });
+    let timer: number | null = null;
+    let delay = 900;
+    const schedule = (ms: number) => {
       if (stop) return;
-      if (res.ok) setRoom(res.room);
-      else {
-        setRoom(null);
-        setError(t.student.badCode);
+      timer = window.setTimeout(() => void tick(), ms);
+    };
+    const tick = async () => {
+      try {
+        const res = await pollLiveRoom({ data: { code } });
+        if (stop) return;
+        if (res.ok) {
+          delay = 900;
+          setReconnecting(false);
+          setRoom(res.room);
+          schedule(delay);
+        } else {
+          setReconnecting(false);
+          setRoom(null);
+          setError(t.student.badCode);
+        }
+      } catch {
+        if (stop) return;
+        setReconnecting(true);
+        delay = Math.min(delay * 2, 10_000);
+        schedule(delay);
       }
     };
-    const id = window.setInterval(() => void tick(), 900);
+    schedule(delay);
     return () => {
       stop = true;
-      window.clearInterval(id);
+      if (timer !== null) window.clearTimeout(timer);
     };
   }, [code, me, t.student.badCode]);
 

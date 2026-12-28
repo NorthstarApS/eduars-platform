@@ -3,7 +3,13 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { Pool } from "pg";
 import { isProductionMode, optionalEnv, requiredEnv, validateAuthSecret } from "./env.server";
-import { sendMagicLinkMail, sendPasswordResetMail, sendVerificationMail } from "./mail.server";
+import {
+  sendMagicLinkMail,
+  sendPasswordResetMail,
+  sendSecurityNoticeMail,
+  sendVerificationMail,
+  sendWelcomeMail,
+} from "./mail.server";
 
 const dbUrl = isProductionMode()
   ? requiredEnv("DATABASE_URL")
@@ -22,11 +28,25 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await sendPasswordResetMail(user.email, url);
     },
+    onPasswordReset: async ({ user }) => {
+      try {
+        await sendSecurityNoticeMail(user.email, "Din adgangskode til Eduars er netop blevet nulstillet.");
+      } catch {
+        /* do not block password reset flow on non-critical security notice mail */
+      }
+    },
   },
   emailVerification: {
     sendOnSignUp: true,
     sendVerificationEmail: async ({ user, url }) => {
       await sendVerificationMail(user.email, url);
+    },
+    afterEmailVerification: async (user) => {
+      try {
+        await sendWelcomeMail(user.email, user.name || user.email);
+      } catch {
+        /* do not block verification on welcome mail */
+      }
     },
   },
   rateLimit: {

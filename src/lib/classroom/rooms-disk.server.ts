@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import {
   exportRooms,
   getRoom,
+  allTeacherTokenHashes,
   hashTeacherToken,
   importRooms,
   mergeRooms,
@@ -29,6 +30,7 @@ function sanitizeRoom(room: Room): Room {
   return {
     ...room,
     teacherTokenHash: room.teacherTokenHash || (room.teacherToken ? hashTeacherToken(room.teacherToken) : ""),
+    teacherTokenHashes: allTeacherTokenHashes(room),
     teacherToken: "",
   };
 }

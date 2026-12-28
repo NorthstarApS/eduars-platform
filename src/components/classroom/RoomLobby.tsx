@@ -27,6 +27,7 @@ export function RoomLobby({
   const [room, setRoom] = useState<PublicRoom | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const joinUrl = handle ? `${origin}/deltag/${handle.code}/?lang=${state.uiLang}` : "";
   const onRoomRef = useRef(onRoom);
@@ -115,22 +116,38 @@ export function RoomLobby({
   useEffect(() => {
     if (!handle) return;
     let stop = false;
-    const tick = async () => {
-      const res = await pollLiveRoom({ data: { code: handle.code } });
+    let timer: number | null = null;
+    let delay = 900;
+    const schedule = (ms: number) => {
       if (stop) return;
-      if (res.ok) {
-        setRoom(res.room);
-        onRoomRef.current?.(res.room, handle);
-      } else {
-        setRoom(null);
-        onRoomRef.current?.(null, null);
+      timer = window.setTimeout(() => void tick(), ms);
+    };
+    const tick = async () => {
+      try {
+        const res = await pollLiveRoom({ data: { code: handle.code } });
+        if (stop) return;
+        if (res.ok) {
+          delay = 900;
+          setReconnecting(false);
+          setRoom(res.room);
+          onRoomRef.current?.(res.room, handle);
+          schedule(delay);
+        } else {
+          setReconnecting(false);
+          setRoom(null);
+          onRoomRef.current?.(null, null);
+        }
+      } catch {
+        if (stop) return;
+        setReconnecting(true);
+        delay = Math.min(delay * 2, 10_000);
+        schedule(delay);
       }
     };
     void tick();
-    const id = window.setInterval(() => void tick(), 900);
     return () => {
       stop = true;
-      window.clearInterval(id);
+      if (timer !== null) window.clearTimeout(timer);
     };
   }, [handle]);
 
@@ -165,6 +182,7 @@ export function RoomLobby({
           <QrCode text={joinUrl} label={`${t.live.showQr} ${handle.code}`} />
           <p className="edu-muted edu-join-url">{joinUrl}</p>
           <p className="edu-muted">{t.live.persistHint}</p>
+          {reconnecting ? <p className="edu-muted" role="status">Genopretter forbindelse…</p> : null}
           <div className="edu-row">
             <button
               className="edu-btn"

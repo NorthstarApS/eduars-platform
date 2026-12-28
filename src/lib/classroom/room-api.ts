@@ -7,7 +7,7 @@ import {
   getRoom,
   latestRoomForOwner,
   roomByTeacherToken,
-  rotateTeacherToken,
+  issueTeacherToken,
   verifyTeacherToken,
   joinStudent,
   joinManyStudents,
@@ -171,7 +171,7 @@ export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
       if (session?.user?.id) {
         const room = latestRoomForOwner(data.kind, session.user.id);
         if (!room) return { ok: false as const, error: "missing" as const };
-        const rotated = rotateTeacherToken(room);
+        const rotated = issueTeacherToken(room);
         const store = await disk();
         await persistOne(store, room.code);
         return {
