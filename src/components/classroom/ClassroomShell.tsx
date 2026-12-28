@@ -111,6 +111,9 @@ export function ClassroomShell({
           ) : null}
         </div>
         <div className="edu-top-right">
+          <button className="edu-pill keep edu-class-pill" type="button" data-testid="topbar-class-btn" onClick={() => ready && setClassOpen(true)} disabled={!ready}>
+            {!ready ? t.loading : classLabel}
+          </button>
           <button
             className="edu-btn edu-menu-toggle keep"
             type="button"
@@ -122,9 +125,6 @@ export function ClassroomShell({
           </button>
           <div id="edu-top-panel" className="edu-top-panel" data-open={menuOpen ? "true" : "false"}>
             <span className="edu-date">{headerDate(now, state.uiLang)}</span>
-            <button className="edu-pill keep edu-class-pill" type="button" onClick={() => ready && setClassOpen(true)} disabled={!ready}>
-              {!ready ? t.loading : classLabel}
-            </button>
             <label className="edu-pill keep edu-theme-pill">
               <span className="sr-only">{t.theme}</span>
               <select
@@ -252,7 +252,7 @@ function ClassDialog({ onClose }: { locale: Locale; onClose: () => void }) {
     >
       <form
         className="edu-panel"
-        style={{ width: "min(520px, calc(100% - 24px))" }}
+        style={{ width: "min(520px, calc(100% - 24px))", maxHeight: "90dvh", overflow: "auto" }}
         onSubmit={(e) => {
           e.preventDefault();
           const rec = upsertClass(name, list.split(/\n/), cls ?? undefined);
