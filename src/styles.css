@@ -55,8 +55,8 @@ body {
   min-height: 100vh;
 }
 
-a { color: var(--numio-deep); }
-a:hover { color: var(--numio); }
+a:not(.btn):not(.edu-btn):not(.edu-pill) { color: var(--numio-deep); }
+a:not(.btn):not(.edu-btn):not(.edu-pill):hover { color: var(--numio); }
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
