@@ -2,7 +2,7 @@
 
 **Opdateret:** 29. december 2026 (CET)
 **Maskinlæsbar kilde:** `docs/maturity/product-maturity-register.json`
-**Branch:** `develop` | **Commit:** opdateres automatisk ved release/feed-generering | **Releaseklar:** **NEJ**
+**Branch:** `integrate/grokbuild-phase2-claude-live` | **Commit:** opdateres automatisk ved release/feed-generering | **Releaseklar:** **NEJ**
 
 ## Regler (ufravigelige)
 
@@ -42,7 +42,7 @@ Spornavne følger ejerens originale fase 2-mission ([`docs/organization/PHASE_2_
 | Tidstager (`tidstager`) | Spor 3 — Eduars Teaching Tools Agent | 1 | UNVERIFIED_ON_DEVELOP | Adaptivt layout og Classroom Mode-læsbarhed på 1080p/4K; uafhængig QA. | Etape 2: integrer adaptivt layout og tavle-QA. |
 | Normalsider (2400 / 1300) (`normalsider`) | Spor 3 — Eduars Teaching Tools Agent | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Medtag i uafhængig QA. |
 | Tjeklister, videoforløb & Brain Break-favoritter (P1.5) (`vaerktoejspersistens`) | Spor 1 — Eduars Platform Engineer + Spor 3 — Eduars Teaching Tools Agent | 2 | DEVELOPER_TESTED | Uafhængig QA på ny build for niveau 3–6. | Afvent uafhængig RC1-QA. |
-| Live-rum (skriveræs, quiz, væg, lektion) (P0.5) (`live_rum`) | Spor 4 — Eduars Realtime & Numio Agent | 2 | DEVELOPER_TESTED | Belastningstest med 290 samtidige klienter på evo; optimering af 900 ms polling; uafhængig QA. | Etape 3: reel belastningstest på evo. |
+| Live-rum (skriveræs, quiz, væg, lektion) (P0.5) (`live_rum`) | Spor 4 — Eduars Realtime & Numio Agent | 2 | DEVELOPER_TESTED | Levering og skole-IP er udviklermålt på `fix/grokbuild-live-delivery`, men ikke uafhængigt QA-godkendt. 50 klasser og produktion bag proxy er ikke genmålt. | Uafhængig QA af live-levering og join-grænser på denne branch. |
 | Systemmails / Brevo (P0.3) (`systemmails`) | Spor 1 — Eduars Platform Engineer | 1 | DEVELOPER_TESTED | Rigtig levering er blokeret: separat Eduars Brevo API-nøgle, DNS på eduars.com og godkendt testmodtager. | Ejeren opretter Brevo-konto, godkender DNS og vælger testmodtager. |
 | Internationalisering (da / en / de / sv / nb) (`i18n`) | Spor 5 — Eduars Internationalization Agent | 1 | DEVELOPER_TESTED | Redaktionel QA af de/sv/nb; egne URL-ruter for /sv-se/ og /nb-no/; uafhængig QA. | Etape 4: redaktionel oversættelses-QA og sv/nb-ruter. |
 | Classroom Mode & Student Mode (`classroom_student_mode`) | Spor 2 — Eduars Design & UX Agent + Spor 4 — Eduars Realtime & Numio Agent | 1 | UNVERIFIED_ON_DEVELOP | 1080p/4K tavletest, privatlivsbeskyttelse af lærerdata i præsentationstilstand, uafhængig QA. | Etape 2: tavle-QA og privatlivstjek. |

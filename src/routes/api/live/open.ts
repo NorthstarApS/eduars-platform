@@ -6,7 +6,8 @@ export const Route = createFileRoute("/api/live/open")({
   server: {
     handlers: {
       POST: async ({ request }: { request: Request }) => {
-        const rl = checkRateLimit("live.open", clientIpFromRequest(request), { max: 20, windowMs: 60_000 });
+        // A school behind one IP may open many rooms at the start of lessons.
+        const rl = checkRateLimit("live.open", clientIpFromRequest(request), { max: 120, windowMs: 60_000 });
         if (!rl.allowed) return rateLimitResponse(rl);
         try {
           const body = (await request.json()) as { kind?: string; payload?: Record<string, unknown> };

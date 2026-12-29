@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
   "title": "Eduars Permanent Product Maturity Register",
-  "updated_at": "2026-12-29T14:45:00+01:00",
-  "branch": "develop",
+  "updated_at": "2026-12-29T15:20:00+00:00",
+  "branch": "integrate/grokbuild-phase2-claude-live",
   "commit_id": "PENDING_MERGE_COMMIT",
   "build_id": "PENDING_BUILD_ID",
   "build_hash": "PENDING_BUILD_HASH",
@@ -256,12 +256,12 @@
       "level": 2,
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
-      "missing": "Belastningstest med 290 samtidige klienter på evo; optimering af 900 ms polling; uafhængig QA.",
-      "source": "P0.5 individuelle live-rum, hash'et teacherToken, eksponentiel backoff og rate limiting verificeret i unit tests.",
-      "defects": "Belastningstest med 290 samtidige klienter på evo; optimering af 900 ms polling; uafhængig QA.",
-      "last_test": "28. december 2026 (udviklertest — ikke uafhængig QA)",
+      "missing": "Uafhængig QA. 50 samtidige klasser og drift bag proxy er ikke genmålt efter rettelsen.",
+      "source": "Udviklermåling 29. december 2026 på fix/grokbuild-live-delivery: 10×35 og 25×35 med delt IP, 0 tabte leveringer, p95 under 100 ms. Browser: elev så nyt spørgsmål efter 1292 ms.",
+      "defects": "Ikke uafhængigt QA-godkendt. Server-function join har ingen egen rate limit.",
+      "last_test": "29. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
-      "next_task": "Etape 3: reel belastningstest på evo."
+      "next_task": "Uafhængig QA af live-levering og join-grænser."
     },
     {
       "id": "systemmails",
