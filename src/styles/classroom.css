@@ -2803,13 +2803,23 @@
 .edu-palette-item .edu-dock-btn {
   width: 100%;
 }
-.edu-palette-star {
+.edu-palette-star,
+.edu-dock button.edu-palette-star,
+.edu-widget-palette button.edu-palette-star {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 32px;
-  height: 32px;
+  top: 4px;
+  right: 4px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
   font-size: 0.95rem;
+  line-height: 1;
+  z-index: 2;
 }
 .edu-board-overlays {
   flex-wrap: wrap;

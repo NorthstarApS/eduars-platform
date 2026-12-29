@@ -100,6 +100,17 @@ export function QuizTool() {
   }, [lesson?.handle, lesson?.className, lesson?.lessonTitle, play, qIndex, reveal]);
 
   useEffect(() => {
+    if (!handle || !play || lesson) return;
+    void patchLiveRoom({
+      data: {
+        code: handle.code,
+        teacherToken: handle.teacherToken,
+        payload: { title: play.title, questions: play.questions, qIndex, reveal },
+      },
+    });
+  }, [handle, lesson, play, qIndex, reveal]);
+
+  useEffect(() => {
     if (lesson?.room) setLive(lesson.room);
   }, [lesson?.room]);
 

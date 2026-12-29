@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { closeLiveRoom, openLiveRoom, pollLiveRoom, resumeLiveRoom } from "../../lib/classroom/room-api";
+import { closeLiveRoom, openLiveRoom, patchLiveRoom, pollLiveRoom, resumeLiveRoom } from "../../lib/classroom/room-api";
 import type { JsonValue, PublicRoom, RoomKind } from "../../lib/classroom/rooms";
 import { useClassroom } from "./state";
 import { QrCode } from "./QrCode";
@@ -35,7 +35,21 @@ export function RoomLobby({
   const payloadRef = useRef(payload);
   payloadRef.current = payload;
   const startedRef = useRef(false);
+  const closedByUserRef = useRef(false);
   const storageKey = `eduars.live.${kind}`;
+
+  async function publishCurrentQuiz(next: LiveHandle, current: PublicRoom): Promise<PublicRoom> {
+    if (kind !== "quiz") return current;
+    try {
+      const patched = await patchLiveRoom({
+        data: { code: next.code, teacherToken: next.teacherToken, payload: payloadRef.current },
+      });
+      if (patched.ok) return patched.room;
+    } catch {
+      /* keep the resumed room if the replacement publish fails */
+    }
+    return current;
+  }
 
   function remember(next: LiveHandle | null) {
     try {
@@ -64,7 +78,7 @@ export function RoomLobby({
   }
 
   useEffect(() => {
-    if (handle || startedRef.current) return;
+    if (handle || startedRef.current || closedByUserRef.current) return;
     startedRef.current = true;
     let cancelled = false;
     (async () => {
@@ -72,10 +86,12 @@ export function RoomLobby({
       if (saved) {
         const polled = await pollLiveRoom({ data: { code: saved.code } });
         if (!cancelled && polled.ok) {
+          const published = await publishCurrentQuiz(saved, polled.room);
+          if (cancelled) return;
           remember(saved);
           setHandle(saved);
-          setRoom(polled.room);
-          onRoomRef.current?.(polled.room, saved);
+          setRoom(published);
+          onRoomRef.current?.(published, saved);
           return;
         }
         remember(null);
@@ -84,10 +100,12 @@ export function RoomLobby({
         const remote = await resumeLiveRoom({ data: { kind } });
         if (!cancelled && remote.ok) {
           const next = { code: remote.code, teacherToken: remote.teacherToken };
+          const published = await publishCurrentQuiz(next, remote.room);
+          if (cancelled) return;
           remember(next);
           setHandle(next);
-          setRoom(remote.room);
-          onRoomRef.current?.(remote.room, next);
+          setRoom(published);
+          onRoomRef.current?.(published, next);
           return;
         }
       } catch {
@@ -161,6 +179,7 @@ export function RoomLobby({
           onClick={async () => {
             setBusy(true);
             try {
+              closedByUserRef.current = false;
               const res = await openLiveRoom({ data: { kind, payload } });
               const next = { code: res.code, teacherToken: res.teacherToken };
               remember(next);
@@ -199,6 +218,7 @@ export function RoomLobby({
               className="edu-btn"
               type="button"
               onClick={async () => {
+                closedByUserRef.current = true;
                 await closeLiveRoom({ data: { code: handle.code, teacherToken: handle.teacherToken } });
                 remember(null);
                 setHandle(null);
