@@ -4,7 +4,9 @@ import {
   emptyState,
   guestHasWork,
   normalizeClassroomState,
+  normalizeSubjectMaterials,
   stripInventedStarter,
+  SUBJECT_MATERIAL_ROOMS,
   type BoardRecord,
   type ClassRecord,
   type ClassroomState,
@@ -51,7 +53,9 @@ export function guestToolSummary(state: ClassroomState): { hasTools: boolean; de
   const parts: string[] = [];
   if (state.checklist?.length) parts.push(`${state.checklist.length} tjekliste`);
   if (state.brainFavs?.length) parts.push(`${state.brainFavs.length} Brain Break-favoritter`);
-  if (state.videoSetup?.link || state.videoSetup?.title) parts.push("videoforløb");
+  if (state.videoSetup?.link || state.videoSetup?.title || state.videoSetup?.fileName) parts.push("videoforløb");
+  const materialCount = Object.values(state.subjectMaterials ?? {}).reduce((sum, list) => sum + (list?.length ?? 0), 0);
+  if (materialCount) parts.push(`${materialCount} fagmaterialer`);
   return { hasTools: parts.length > 0, detail: parts.join(", ") };
 }
 
@@ -279,7 +283,25 @@ export function collectObjectIds(state: ClassroomState): string[] {
     ...(state.normalPages?.docs ?? []).map((item) => item.id),
     ...(state.normalPages?.trash ?? []).map((item) => item.id),
     ...Object.values(state.books ?? {}).flatMap((books) => books.map((book) => book.id)),
+    ...Object.values(state.subjectMaterials ?? {}).flatMap((materials) => (materials ?? []).map((item) => item.id)),
   ];
+}
+
+function mergeGuestSubjectMaterials(
+  account: ClassroomState["subjectMaterials"] | undefined,
+  guest: ClassroomState["subjectMaterials"] | undefined,
+): ClassroomState["subjectMaterials"] {
+  const next = normalizeSubjectMaterials(account as Record<string, unknown> | undefined);
+  const incoming = normalizeSubjectMaterials(guest as Record<string, unknown> | undefined);
+  for (const room of SUBJECT_MATERIAL_ROOMS) {
+    const seen = new Set(next[room].map((item) => item.id));
+    for (const item of incoming[room]) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      next[room].push({ ...item, id: uid("mat") });
+    }
+  }
+  return next;
 }
 
 function resolutionFor(resolutions: GuestResolution[], kind: GuestMaterialKind, id: string): GuestResolution {
@@ -404,7 +426,12 @@ export function applyGuestMigration(
     for (const [from, to] of remapped.studentMap) studentMap.set(from, to);
     next.classes.push(remapped.record);
     classNames.add(name.trim().toLowerCase());
-    next.books[remapped.record.id] = (guest.books[cls.id] ?? []).map((book) => ({ ...book, id: uid("book") }));
+    next.books[remapped.record.id] = (guest.books[cls.id] ?? []).map((book) => ({
+      ...book,
+      id: uid("book"),
+      status: book.status ?? "available",
+      borrower: book.borrower ?? "",
+    }));
     if (guest.bookGoal[cls.id] != null) next.bookGoal[remapped.record.id] = guest.bookGoal[cls.id];
     if (guest.absent[cls.id]) {
       next.absent[remapped.record.id] = guest.absent[cls.id].map((id) => studentMap.get(id) ?? id).filter((id) => remapped.record.students.some((s) => s.id === id));
@@ -522,7 +549,8 @@ export function applyGuestMigration(
     if (importTools) {
       next.checklist = guest.checklist.length ? mergeChecklist(next.checklist, guest.checklist) : next.checklist;
       next.brainFavs = [...new Set([...next.brainFavs, ...guest.brainFavs])];
-      if (guest.videoSetup.link || guest.videoSetup.title) next.videoSetup = guest.videoSetup;
+      if (guest.videoSetup.link || guest.videoSetup.title || guest.videoSetup.fileName) next.videoSetup = guest.videoSetup;
+      next.subjectMaterials = mergeGuestSubjectMaterials(next.subjectMaterials, guest.subjectMaterials);
     }
     if (guest.writing.text) next.writing = guest.writing;
     if (Object.keys(guest.numio ?? {}).length) next.numio = guest.numio;
@@ -532,9 +560,10 @@ export function applyGuestMigration(
     if (importTools) {
       if (guest.checklist.length) next.checklist = mergeChecklist(next.checklist, guest.checklist);
       if (guest.brainFavs.length) next.brainFavs = [...new Set([...next.brainFavs, ...guest.brainFavs])];
-      if (!next.videoSetup.link && !next.videoSetup.title && (guest.videoSetup.link || guest.videoSetup.title)) {
+      if (!next.videoSetup.link && !next.videoSetup.title && !next.videoSetup.fileName && (guest.videoSetup.link || guest.videoSetup.title || guest.videoSetup.fileName)) {
         next.videoSetup = guest.videoSetup;
       }
+      next.subjectMaterials = mergeGuestSubjectMaterials(next.subjectMaterials, guest.subjectMaterials);
     }
   }
 

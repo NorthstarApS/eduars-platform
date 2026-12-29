@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { uid } from "../../lib/classroom/id";
-import type { Book } from "../../lib/classroom/storage";
+import type { Book, BookStatus } from "../../lib/classroom/storage";
 import { useClassroom } from "../classroom/state";
 
 const COLORS = ["#6945d6", "#1f6b46", "#c45c26", "#392475", "#b8860b", "#3d6f8f"];
+
+function statusLabel(t: ReturnType<typeof useClassroom>["t"], status: BookStatus | undefined) {
+  if (status === "loaned") return t.books.loaned;
+  if (status === "returned") return t.books.returned;
+  return t.books.available;
+}
 
 export function BookshelfTool() {
   const { t, cls, state, setState } = useClassroom();
@@ -15,10 +21,15 @@ export function BookshelfTool() {
   const [editing, setEditing] = useState<Book | null>(null);
   const pages = books.reduce((s, b) => s + (b.pages || 0), 0);
   const months = Array.from(new Set(books.map((b) => b.month.trim()).filter(Boolean)));
+  const loaned = books.filter((b) => b.status === "loaned").length;
 
   function setBooks(next: Book[]) {
     if (!classId) return;
     setState((s) => ({ ...s, books: { ...s.books, [classId]: next } }));
+  }
+
+  function patchBook(id: string, patch: Partial<Book>) {
+    setBooks(books.map((book) => (book.id === id ? { ...book, ...patch } : book)));
   }
 
   if (!cls) {
@@ -40,7 +51,7 @@ export function BookshelfTool() {
         <div>
           <h2>{t.books.goal}</h2>
           <p>
-            {books.length} {t.books.ofBooks} · {pages} {t.books.pages.toLowerCase()}
+            {books.length} {t.books.ofBooks} · {pages} {t.books.pages.toLowerCase()} · {loaned} {t.books.loaned.toLowerCase()}
           </p>
         </div>
         <div className="edu-goal-bar" aria-hidden="true">
@@ -60,6 +71,7 @@ export function BookshelfTool() {
           />
         </label>
       </div>
+      <p className="edu-muted">{t.books.loanHint}</p>
       <div className="edu-row" style={{ marginBottom: 12 }}>
         <button className="edu-pill" type="button" aria-pressed={view === "shelf"} onClick={() => setView("shelf")}>
           {t.books.shelf}
@@ -92,10 +104,12 @@ export function BookshelfTool() {
               key={b.id}
               type="button"
               className="edu-spine"
+              data-status={b.status ?? "available"}
               style={{ background: b.color || COLORS[i % COLORS.length], height: 140 + (b.pages % 50) }}
               onClick={() => setEditing(b)}
             >
               {b.title}
+              <span className="edu-spine-status">{statusLabel(t, b.status)}</span>
             </button>
           ))}
           {months.map((month) => (
@@ -111,11 +125,26 @@ export function BookshelfTool() {
         <ul>
           {books.length === 0 ? <p className="edu-muted">{t.books.empty}</p> : null}
           {books.map((b) => (
-            <li key={b.id}>
-              {b.title} — {b.author} · {b.pages} · {b.reader} · {b.month}
+            <li key={b.id} className="edu-book-loan-row">
+              {b.title} — {b.author} · {b.pages} · {b.reader} · {b.month} · {statusLabel(t, b.status)}
+              {b.status === "loaned" && b.borrower ? ` · ${b.borrower}` : ""}
               <button type="button" onClick={() => setEditing(b)}>
                 {t.books.edit}
               </button>
+              {b.status !== "loaned" ? (
+                <button type="button" onClick={() => patchBook(b.id, { status: "loaned", borrower: b.borrower || b.reader })}>
+                  {t.books.markLoaned}
+                </button>
+              ) : (
+                <button type="button" onClick={() => patchBook(b.id, { status: "returned" })}>
+                  {t.books.markReturned}
+                </button>
+              )}
+              {b.status !== "available" ? (
+                <button type="button" onClick={() => patchBook(b.id, { status: "available", borrower: "" })}>
+                  {t.books.markAvailable}
+                </button>
+              ) : null}
               <button type="button" onClick={() => setBooks(books.filter((x) => x.id !== b.id))}>
                 {t.delete}
               </button>
@@ -169,6 +198,8 @@ function BookForm({
   const [pages, setPages] = useState(initial?.pages ?? 0);
   const [reader, setReader] = useState(initial?.reader ?? "");
   const [month, setMonth] = useState(initial?.month ?? "");
+  const [status, setStatus] = useState<BookStatus>(initial?.status ?? "available");
+  const [borrower, setBorrower] = useState(initial?.borrower ?? "");
   return (
     <form
       className="edu-panel"
@@ -184,6 +215,8 @@ function BookForm({
           reader,
           month,
           color: initial?.color ?? COLORS[title.length % COLORS.length],
+          status,
+          borrower: status === "loaned" ? borrower || reader : borrower,
         });
       }}
     >
@@ -206,6 +239,18 @@ function BookForm({
       <label className="edu-field">
         {t.books.month}
         <input value={month} onChange={(e) => setMonth(e.target.value)} />
+      </label>
+      <label className="edu-field">
+        {t.books.status}
+        <select value={status} onChange={(e) => setStatus(e.target.value as BookStatus)}>
+          <option value="available">{t.books.available}</option>
+          <option value="loaned">{t.books.loaned}</option>
+          <option value="returned">{t.books.returned}</option>
+        </select>
+      </label>
+      <label className="edu-field">
+        {t.books.borrower}
+        <input value={borrower} onChange={(e) => setBorrower(e.target.value)} />
       </label>
       <div className="edu-row">
         <button className="edu-btn edu-btn-primary" type="submit">

@@ -27,6 +27,7 @@ import {
   wordClassRounds,
 } from "../../lib/classroom/content-i18n";
 import { useClassroom } from "../classroom/state";
+import { SubjectMaterialsPanel } from "./SubjectMaterialsPanel";
 
 const CLASSES: WordClass[] = ["navneord", "udsagnsord", "tillægsord", "kendeord", "biord"];
 
@@ -142,6 +143,7 @@ export function DanishTool() {
           </button>
         </section>
       )}
+      <SubjectMaterialsPanel room="dansk" />
     </div>
   );
 }
@@ -206,6 +208,7 @@ export function LanguageTool() {
           {t.subjects.nextRound}
         </button>
       </section>
+      <SubjectMaterialsPanel room="sprog" />
     </div>
   );
 }
@@ -257,6 +260,7 @@ export function HistoryTool() {
         {t.subjects.checkOrder}
       </button>
       {checked !== null ? <p role="status">{checked ? t.subjects.correct : t.subjects.tryAgain}</p> : null}
+      <SubjectMaterialsPanel room="historie" />
     </div>
   );
 }
@@ -333,6 +337,7 @@ export function ScienceTool() {
           </button>
         </section>
       )}
+      <SubjectMaterialsPanel room="naturfag" />
     </div>
   );
 }
@@ -388,6 +393,7 @@ export function GeographyTool() {
           {t.subjects.nextRound}
         </button>
       </section>
+      <SubjectMaterialsPanel room="geografi" />
     </div>
   );
 }
@@ -470,6 +476,7 @@ export function MusicTool() {
           </button>
         </section>
       )}
+      <SubjectMaterialsPanel room="musik" />
     </div>
   );
 }

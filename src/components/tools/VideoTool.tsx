@@ -52,6 +52,8 @@ export function VideoTool() {
   const [after, setAfter] = useState("");
   const [pauses, setPauses] = useState<VideoPause[]>([]);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [source, setSource] = useState<"youtube" | "file">("youtube");
   const [playing, setPlaying] = useState(false);
   const [setupOpen, setSetupOpen] = useState(true);
   const [halt, setHalt] = useState<VideoPause | null>(null);
@@ -62,23 +64,48 @@ export function VideoTool() {
   const hydrated = useRef(false);
   const pauseArmed = useRef(true);
   const haltRef = useRef<VideoPause | null>(null);
+  const setupRef = useRef({ link: "", title: "", before: "", after: "", pauses: [] as VideoPause[], source: "youtube" as "youtube" | "file", fileName: "" });
   const [ytError, setYtError] = useState<string | null>(null);
   const ytId = parseYouTubeId(link);
 
   useEffect(() => {
     if (!ready || hydrated.current) return;
     hydrated.current = true;
-    const p = state.videoSetup ?? { link: "", title: "", before: "", after: "", pauses: [] };
+    const p = state.videoSetup ?? { link: "", title: "", before: "", after: "", pauses: [], source: "youtube" as const, fileName: "" };
     setLink(p.link ?? "");
     setTitle(p.title ?? "");
     setBefore(p.before ?? "");
     setAfter(p.after ?? "");
     setPauses(p.pauses ?? []);
+    setFileName(p.fileName ?? "");
+    setSource(p.source === "file" ? "file" : "youtube");
+    setTab(p.source === "file" ? "file" : "yt");
+    setupRef.current = {
+      link: p.link ?? "",
+      title: p.title ?? "",
+      before: p.before ?? "",
+      after: p.after ?? "",
+      pauses: p.pauses ?? [],
+      source: p.source === "file" ? "file" : "youtube",
+      fileName: p.fileName ?? "",
+    };
   }, [ready, state.videoSetup]);
 
-  function persist(next = { link, title, before, after, pauses }) {
-    setState((s) => ({ ...s, videoSetup: next }));
-
+  function persist(patch: Partial<typeof setupRef.current> = {}) {
+    const next = { ...setupRef.current, ...patch };
+    setupRef.current = next;
+    setState((s) => ({
+      ...s,
+      videoSetup: {
+        link: next.link,
+        title: next.title,
+        before: next.before,
+        after: next.after,
+        pauses: next.pauses,
+        source: next.source === "file" ? "file" : "youtube",
+        fileName: next.fileName ?? "",
+      },
+    }));
   }
 
   function onTime(sec: number) {
@@ -119,7 +146,7 @@ export function VideoTool() {
 
   function updatePauses(next: VideoPause[]) {
     setPauses(next);
-    persist({ link, title, before, after, pauses: next });
+    persist({ pauses: next });
   }
 
   useEffect(() => {
@@ -174,10 +201,28 @@ export function VideoTool() {
         {setupOpen ? (
           <div className="edu-video-drawer">
             <div className="edu-row">
-              <button className="edu-pill" type="button" aria-pressed={tab === "yt"} onClick={() => setTab("yt")}>
+              <button
+                className="edu-pill"
+                type="button"
+                aria-pressed={tab === "yt"}
+                onClick={() => {
+                  setTab("yt");
+                  setSource("youtube");
+                  persist({ source: "youtube" });
+                }}
+              >
                 YouTube
               </button>
-              <button className="edu-pill" type="button" aria-pressed={tab === "file"} onClick={() => setTab("file")}>
+              <button
+                className="edu-pill"
+                type="button"
+                aria-pressed={tab === "file"}
+                onClick={() => {
+                  setTab("file");
+                  setSource("file");
+                  persist({ source: "file" });
+                }}
+              >
                 {t.video.file}
               </button>
             </div>
@@ -189,21 +234,30 @@ export function VideoTool() {
                   onChange={(e) => {
                     const next = e.target.value;
                     setLink(next);
-                    persist({ link: next, title, before, after, pauses });
+                    persist({ link: next, source: "youtube" });
                   }}
                 />
               </label>
             ) : (
-              <input
-                type="file"
-                accept="video/*"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  if (fileUrl?.startsWith("blob:")) URL.revokeObjectURL(fileUrl);
-                  setFileUrl(URL.createObjectURL(f));
-                }}
-              />
+              <div>
+                <input
+                  type="file"
+                  accept="video/*"
+                  aria-label={t.video.file}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    if (fileUrl?.startsWith("blob:")) URL.revokeObjectURL(fileUrl);
+                    setFileUrl(URL.createObjectURL(f));
+                    setFileName(f.name);
+                    setSource("file");
+                    persist({ source: "file", fileName: f.name });
+                  }}
+                />
+                {fileName ? <p>{t.video.fileNameSaved}: {fileName}</p> : null}
+                <p className="edu-muted">{t.video.fileLocal}</p>
+                {fileName && !fileUrl ? <p role="status">{t.video.fileReselect}</p> : null}
+              </div>
             )}
             <label className="edu-field">
               {t.video.title}
@@ -212,12 +266,13 @@ export function VideoTool() {
                 onChange={(e) => {
                   const next = e.target.value;
                   setTitle(next);
-                  persist({ link, title: next, before, after, pauses });
+                  persist({ title: next });
                 }}
                 placeholder={t.video.optional}
               />
             </label>
             <p className="edu-muted">{t.video.privacy}</p>
+            <p className="edu-muted">{t.video.fileNotOnServer}</p>
             <button className="edu-btn edu-btn-primary" type="button" onClick={startPlayback}>
               {t.video.show}
             </button>
@@ -276,7 +331,7 @@ export function VideoTool() {
             onChange={(e) => {
               const next = e.target.value;
               setBefore(next);
-              persist({ link, title, before: next, after, pauses });
+              persist({ before: next });
             }}
             rows={2}
           />
@@ -305,7 +360,7 @@ export function VideoTool() {
             onChange={(e) => {
               const next = e.target.value;
               setAfter(next);
-              persist({ link, title, before, after: next, pauses });
+              persist({ after: next });
             }}
             rows={2}
           />
@@ -335,7 +390,12 @@ export function VideoTool() {
               haltRef.current = null;
               pauseArmed.current = true;
               setHalt(null);
-              persist({ link: "", title: "", before: "", after: "", pauses: [] });
+              setFileName("");
+              setSource("youtube");
+              setTab("yt");
+              if (fileUrl?.startsWith("blob:")) URL.revokeObjectURL(fileUrl);
+              setFileUrl(null);
+              persist({ link: "", title: "", before: "", after: "", pauses: [], source: "youtube", fileName: "" });
               try {
 
               } catch {

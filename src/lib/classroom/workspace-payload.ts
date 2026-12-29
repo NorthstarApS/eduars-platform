@@ -18,8 +18,10 @@ function finiteNumber(value: unknown): boolean {
  * Load-time normalize may repair older snapshots; a save must already be complete.
  */
 const REQUIRED_ARRAYS = ["classes", "lessons", "boards", "checklist", "brainFavs"] as const;
-const REQUIRED_OBJECTS = ["books", "bookGoal", "weekPlan", "videoSetup", "normalPages"] as const;
+const REQUIRED_OBJECTS = ["books", "bookGoal", "weekPlan", "videoSetup", "normalPages", "subjectMaterials"] as const;
 const WEEKDAYS = ["man", "tir", "ons", "tor", "fre"] as const;
+const BOOK_STATUSES = new Set(["available", "loaned", "returned"]);
+const SUBJECT_ROOMS = ["dansk", "sprog", "historie", "naturfag", "geografi", "musik"] as const;
 
 export function validateWorkspacePayload(state: unknown): WorkspacePayloadIssue[] {
   const issues: WorkspacePayloadIssue[] = [];
@@ -79,6 +81,12 @@ export function validateWorkspacePayload(state: unknown): WorkspacePayloadIssue[
         if (typeof book.id !== "string" || !book.id) issues.push({ path: `${path}.id`, code: "book-id" });
         if (typeof book.title !== "string" || !book.title.trim()) issues.push({ path: `${path}.title`, code: "book-title" });
         if (book.pages !== undefined && !finiteNumber(book.pages)) issues.push({ path: `${path}.pages`, code: "book-pages" });
+        if (book.status !== undefined && (typeof book.status !== "string" || !BOOK_STATUSES.has(book.status))) {
+          issues.push({ path: `${path}.status`, code: "book-status" });
+        }
+        if (book.borrower !== undefined && typeof book.borrower !== "string") {
+          issues.push({ path: `${path}.borrower`, code: "book-borrower" });
+        }
       });
     }
   }
@@ -131,6 +139,36 @@ export function validateWorkspacePayload(state: unknown): WorkspacePayloadIssue[
         if (typeof pause.id !== "string" || !pause.id) issues.push({ path: `${path}.id`, code: "video-pause-id" });
         if (!finiteNumber(pause.atSec) || Number(pause.atSec) < 0) issues.push({ path: `${path}.atSec`, code: "video-pause-at" });
         if (typeof pause.question !== "string") issues.push({ path: `${path}.question`, code: "video-pause-question" });
+      });
+    }
+    if (state.videoSetup.source !== undefined && state.videoSetup.source !== "youtube" && state.videoSetup.source !== "file") {
+      issues.push({ path: "videoSetup.source", code: "video-source" });
+    }
+    if (state.videoSetup.fileName !== undefined && typeof state.videoSetup.fileName !== "string") {
+      issues.push({ path: "videoSetup.fileName", code: "video-file-name" });
+    }
+  }
+  if (isRecord(state.subjectMaterials)) {
+    for (const [room, materials] of Object.entries(state.subjectMaterials)) {
+      if (!SUBJECT_ROOMS.includes(room as (typeof SUBJECT_ROOMS)[number])) {
+        issues.push({ path: `subjectMaterials.${room}`, code: "subject-room" });
+        continue;
+      }
+      if (!Array.isArray(materials)) {
+        issues.push({ path: `subjectMaterials.${room}`, code: "subject-materials-not-array" });
+        continue;
+      }
+      materials.forEach((item, index) => {
+        const path = `subjectMaterials.${room}.${index}`;
+        if (!isRecord(item)) {
+          issues.push({ path, code: "subject-material-not-object" });
+          return;
+        }
+        if (typeof item.id !== "string" || !item.id) issues.push({ path: `${path}.id`, code: "subject-material-id" });
+        if (typeof item.title !== "string" || !item.title.trim()) issues.push({ path: `${path}.title`, code: "subject-material-title" });
+        if (item.body !== undefined && typeof item.body !== "string") issues.push({ path: `${path}.body`, code: "subject-material-body" });
+        if (item.createdAt !== undefined && !finiteNumber(item.createdAt)) issues.push({ path: `${path}.createdAt`, code: "subject-material-created" });
+        if (item.updatedAt !== undefined && !finiteNumber(item.updatedAt)) issues.push({ path: `${path}.updatedAt`, code: "subject-material-updated" });
       });
     }
   }

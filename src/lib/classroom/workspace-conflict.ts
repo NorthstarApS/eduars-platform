@@ -169,6 +169,18 @@ function mergeRecord<T>(serverRec: Record<string, T> | undefined, localRec: Reco
   return { ...(serverRec ?? {}), ...(localRec ?? {}) };
 }
 
+function mergeSubjectMaterials(
+  server: ClassroomState["subjectMaterials"] | undefined,
+  local: ClassroomState["subjectMaterials"] | undefined,
+): ClassroomState["subjectMaterials"] {
+  const rooms = new Set([...Object.keys(server ?? {}), ...Object.keys(local ?? {})]);
+  const next: ClassroomState["subjectMaterials"] = {};
+  for (const room of rooms) {
+    next[room] = mergeById(server?.[room] ?? [], local?.[room] ?? []);
+  }
+  return next;
+}
+
 /**
  * Non-destructive union merge: preserves server-only entities while keeping local additions and edits.
  */
@@ -196,7 +208,8 @@ export function mergeWorkspaceStates(local: ClassroomState, server: ClassroomSta
     favorites: Array.from(new Set([...(server.favorites ?? []), ...(local.favorites ?? [])])),
     checklist: mergeById(server.checklist ?? [], local.checklist ?? []),
     brainFavs: Array.from(new Set([...(server.brainFavs ?? []), ...(local.brainFavs ?? [])])),
-    videoSetup: (local.videoSetup?.link || local.videoSetup?.title || local.videoSetup?.pauses?.length) ? local.videoSetup : server.videoSetup,
+    videoSetup: (local.videoSetup?.link || local.videoSetup?.title || local.videoSetup?.pauses?.length || local.videoSetup?.fileName) ? local.videoSetup : server.videoSetup,
+    subjectMaterials: mergeSubjectMaterials(server.subjectMaterials, local.subjectMaterials),
     boardWidgetFavs: Array.from(new Set([...(server.boardWidgetFavs ?? []), ...(local.boardWidgetFavs ?? [])])),
     boardWidgetRecent: Array.from(new Set([...(local.boardWidgetRecent ?? []), ...(server.boardWidgetRecent ?? [])])).slice(0, 8),
   };

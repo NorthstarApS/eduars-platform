@@ -466,6 +466,12 @@
 .edu-video-halt { background: #fff; color: #1b1730; border-radius: 16px; padding: 16px; }
 .edu-video-questions summary { cursor: pointer; font-weight: 800; font-size: 1.15rem; }
 .edu-subject-card { display: grid; gap: 12px; }
+.edu-subject-materials { display: grid; gap: 10px; }
+.edu-subject-material-form { display: grid; gap: 8px; }
+.edu-subject-material-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.edu-subject-material-item { background: #fff; border-radius: 14px; padding: 12px; box-shadow: var(--edu-shadow); display: grid; gap: 8px; }
+.edu-spine-status { display: block; font-size: 0.75rem; font-weight: 700; margin-top: 6px; }
+.edu-book-loan-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .edu-subject-hero { display: flex; gap: 16px; align-items: center; }
 .edu-subject-hero img { width: 88px; height: 88px; object-fit: cover; border-radius: 22px; }
 .edu-animal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }

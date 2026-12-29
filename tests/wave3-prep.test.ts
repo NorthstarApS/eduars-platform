@@ -21,8 +21,9 @@ test("wave3: teacher lesson editor can change minutes, reorder, and delete", () 
 });
 
 test("wave3: video setup persists on change, not only on blur", () => {
-  assert.match(videoTool, /persist\(\{ link: next, title, before, after, pauses \}\)/);
-  assert.match(videoTool, /persist\(\{ link, title: next, before, after, pauses \}\)/);
+  assert.match(videoTool, /persist\(\{ link: next, source: "youtube" \}\)/);
+  assert.match(videoTool, /persist\(\{ title: next \}\)/);
+  assert.match(videoTool, /setupRef/);
   assert.doesNotMatch(videoTool, /onBlur=\{\(\) => persist\(\)\}/);
 });
 

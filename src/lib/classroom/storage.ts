@@ -38,6 +38,7 @@ export type ClassroomState = {
   brainFavs: string[];
   checklist: ChecklistItem[];
   videoSetup: VideoSetup;
+  subjectMaterials: Record<string, SubjectMaterial[]>;
   boardWidgetFavs?: BoardWidgetType[];
   boardWidgetRecent?: BoardWidgetType[];
   quizReports: QuizReport[];
@@ -95,13 +96,29 @@ export type GroupClassSettings = {
 
 export type ChecklistItem = { id: string; text: string; done: boolean };
 
+export const SUBJECT_MATERIAL_ROOMS = ["dansk", "sprog", "historie", "naturfag", "geografi", "musik"] as const;
+export type SubjectMaterialRoom = (typeof SUBJECT_MATERIAL_ROOMS)[number];
+
+export type SubjectMaterial = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
 export type VideoSetup = {
   link: string;
   title: string;
   before: string;
   after: string;
   pauses: { id: string; atSec: number; question: string }[];
+  source: "youtube" | "file";
+  fileName: string;
 };
+
+export const BOOK_STATUSES = ["available", "loaned", "returned"] as const;
+export type BookStatus = (typeof BOOK_STATUSES)[number];
 
 export type QuizReport = {
   id: string;
@@ -143,6 +160,8 @@ export type Book = {
   color: string;
   month: string;
   reader: string;
+  status: BookStatus;
+  borrower: string;
 };
 
 export type Desk = { id: string; x: number; y: number; studentId: string | null };
@@ -252,7 +271,8 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     normalPages: emptyNormalPages(),
     brainFavs: [],
     checklist: [],
-    videoSetup: { link: "", title: "", before: "", after: "", pauses: [] },
+    videoSetup: { link: "", title: "", before: "", after: "", pauses: [], source: "youtube", fileName: "" },
+    subjectMaterials: emptySubjectMaterials(),
     boardWidgetFavs: [],
     boardWidgetRecent: [],
     quizReports: [],
@@ -293,6 +313,36 @@ export function blankBoard(title: string): BoardRecord {
   };
 }
 
+function mergeSubjectMaterials(
+  account: Record<string, SubjectMaterial[]> | undefined,
+  guest: Record<string, SubjectMaterial[]> | undefined,
+): Record<string, SubjectMaterial[]> {
+  const next = normalizeSubjectMaterials(account as Record<string, unknown> | undefined);
+  const incoming = normalizeSubjectMaterials(guest as Record<string, unknown> | undefined);
+  for (const room of SUBJECT_MATERIAL_ROOMS) {
+    const seen = new Set(next[room].map((item) => item.id));
+    for (const item of incoming[room]) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      next[room].push(item);
+    }
+  }
+  return next;
+}
+
+function mergeBooks(
+  account: Record<string, Book[]>,
+  guest: Record<string, Book[]>,
+  accountClassIds: Set<string>,
+): Record<string, Book[]> {
+  const next: Record<string, Book[]> = { ...account };
+  for (const [classId, books] of Object.entries(guest ?? {})) {
+    if (accountClassIds.has(classId) && next[classId]?.length) continue;
+    if (!next[classId]?.length) next[classId] = books;
+  }
+  return next;
+}
+
 export function mergeGuestWorkspace(account: ClassroomState, guest: ClassroomState): ClassroomState {
   const classIds = new Set(account.classes.map((item) => item.id));
   const classes = [...account.classes, ...guest.classes.filter((item) => !classIds.has(item.id))];
@@ -315,6 +365,8 @@ export function mergeGuestWorkspace(account: ClassroomState, guest: ClassroomSta
     groupSettings: { ...guest.groupSettings, ...account.groupSettings },
     stationPlans: { ...(guest.stationPlans ?? {}), ...(account.stationPlans ?? {}) },
     dayPlans: { ...(guest.dayPlans ?? {}), ...(account.dayPlans ?? {}) },
+    subjectMaterials: mergeSubjectMaterials(account.subjectMaterials, guest.subjectMaterials),
+    books: mergeBooks(account.books, guest.books, classIds),
     normalPages: {
       ...(account.normalPages ?? emptyNormalPages()),
       docs,
@@ -390,6 +442,54 @@ function normalizeNormalPageDoc(doc: Partial<NormalPageDoc> | null | undefined):
     updatedAt: finiteStamp(doc?.updatedAt, finiteStamp(doc?.createdAt, now)),
     classId: typeof doc?.classId === "string" ? doc.classId : null,
   };
+}
+
+export function emptySubjectMaterials(): Record<string, SubjectMaterial[]> {
+  return Object.fromEntries(SUBJECT_MATERIAL_ROOMS.map((room) => [room, []]));
+}
+
+export function isBookStatus(value: unknown): value is BookStatus {
+  return value === "available" || value === "loaned" || value === "returned";
+}
+
+export function normalizeBook(book: Partial<Book> | null | undefined): Book | null {
+  if (!book || typeof book !== "object") return null;
+  if (typeof book.id !== "string" || !book.id) return null;
+  if (typeof book.title !== "string") return null;
+  const pages = typeof book.pages === "number" && Number.isFinite(book.pages) ? Math.max(0, book.pages) : 0;
+  return {
+    id: book.id,
+    title: book.title,
+    author: typeof book.author === "string" ? book.author : "",
+    pages,
+    color: typeof book.color === "string" ? book.color : "",
+    month: typeof book.month === "string" ? book.month : "",
+    reader: typeof book.reader === "string" ? book.reader : "",
+    status: isBookStatus(book.status) ? book.status : "available",
+    borrower: typeof book.borrower === "string" ? book.borrower : "",
+  };
+}
+
+export function normalizeSubjectMaterials(
+  input: Record<string, unknown> | null | undefined,
+): Record<string, SubjectMaterial[]> {
+  const next = emptySubjectMaterials();
+  if (!input || typeof input !== "object" || Array.isArray(input)) return next;
+  for (const room of SUBJECT_MATERIAL_ROOMS) {
+    const list = input[room];
+    if (!Array.isArray(list)) continue;
+    next[room] = list
+      .filter((item): item is Partial<SubjectMaterial> => Boolean(item && typeof item === "object"))
+      .filter((item) => typeof item.id === "string" && item.id && typeof item.title === "string")
+      .map((item) => ({
+        id: item.id as string,
+        title: item.title as string,
+        body: typeof item.body === "string" ? item.body : "",
+        createdAt: typeof item.createdAt === "number" && Number.isFinite(item.createdAt) ? item.createdAt : 0,
+        updatedAt: typeof item.updatedAt === "number" && Number.isFinite(item.updatedAt) ? item.updatedAt : 0,
+      }));
+  }
+  return next;
 }
 
 export function emptyNormalPages(): NormalPagesBook {
@@ -554,6 +654,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
       ...(parsed.videoSetup ?? {}),
       pauses: parsed.videoSetup?.pauses ?? [],
     },
+    subjectMaterials: normalizeSubjectMaterials(parsed.subjectMaterials as Record<string, unknown> | undefined),
     boardWidgetFavs: Array.isArray(parsed.boardWidgetFavs) ? parsed.boardWidgetFavs : [],
     boardWidgetRecent: Array.isArray(parsed.boardWidgetRecent) ? parsed.boardWidgetRecent : [],
     wallPending: parsed.wallPending ?? [],
@@ -633,7 +734,17 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
             question: typeof pause.question === "string" ? pause.question : "",
           }))
       : [],
+    source: merged.videoSetup?.source === "file" ? "file" : "youtube",
+    fileName: typeof merged.videoSetup?.fileName === "string" ? merged.videoSetup.fileName : "",
   };
+  const books: Record<string, Book[]> = {};
+  if (merged.books && typeof merged.books === "object") {
+    for (const [classId, list] of Object.entries(merged.books)) {
+      books[classId] = Array.isArray(list) ? list.map((book) => normalizeBook(book)).filter((book): book is Book => Boolean(book)) : [];
+    }
+  }
+  merged.books = books;
+  merged.subjectMaterials = normalizeSubjectMaterials(merged.subjectMaterials as Record<string, unknown> | undefined);
   return merged;
 }
 
@@ -702,7 +813,7 @@ function migrateChecklist(): ChecklistItem[] {
 function migrateVideo(): VideoSetup {
   try {
     const raw = localStorage.getItem("eduars.video");
-    if (!raw) return { link: "", title: "", before: "", after: "", pauses: [] };
+    if (!raw) return { link: "", title: "", before: "", after: "", pauses: [], source: "youtube", fileName: "" };
     const parsed = JSON.parse(raw) as Partial<VideoSetup>;
     return {
       link: parsed.link ?? "",
@@ -710,9 +821,11 @@ function migrateVideo(): VideoSetup {
       before: parsed.before ?? "",
       after: parsed.after ?? "",
       pauses: parsed.pauses ?? [],
+      source: parsed.source === "file" ? "file" : "youtube",
+      fileName: parsed.fileName ?? "",
     };
   } catch {
-    return { link: "", title: "", before: "", after: "", pauses: [] };
+    return { link: "", title: "", before: "", after: "", pauses: [], source: "youtube", fileName: "" };
   }
 }
 
@@ -798,6 +911,8 @@ export function migrateLegacyLocalToolData(
           before: v.before ?? "",
           after: v.after ?? "",
           pauses: Array.isArray(v.pauses) ? v.pauses : [],
+          source: v.source === "file" ? "file" : "youtube",
+          fileName: v.fileName ?? "",
         };
         migrated = true;
       }

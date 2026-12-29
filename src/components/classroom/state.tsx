@@ -561,7 +561,8 @@ function migrateBrowserExtras(state: ClassroomState): ClassroomState {
     ...state,
     checklist: state.checklist ?? [],
     brainFavs: state.brainFavs ?? [],
-    videoSetup: state.videoSetup ?? { link: "", title: "", before: "", after: "", pauses: [] },
+    videoSetup: state.videoSetup ?? { link: "", title: "", before: "", after: "", pauses: [], source: "youtube", fileName: "" },
+    subjectMaterials: state.subjectMaterials ?? {},
   };
   try {
     if (!next.checklist.length) {
@@ -585,6 +586,8 @@ function migrateBrowserExtras(state: ClassroomState): ClassroomState {
             before: parsed.before ?? "",
             after: parsed.after ?? "",
             pauses: Array.isArray(parsed.pauses) ? parsed.pauses : [],
+            source: parsed.source === "file" ? "file" : "youtube",
+            fileName: parsed.fileName ?? "",
           },
         };
       }
