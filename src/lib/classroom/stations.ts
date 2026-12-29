@@ -1,4 +1,4 @@
-import type { ClassRecord, ClassroomState, SavedGroupComposition, StationPlan } from "./storage";
+import type { ClassRecord, ClassroomState, SavedGroupComposition, StationPlan, StationTiming } from "./storage";
 
 export function fingerprintGroups(groups: string[][]): string {
   return JSON.stringify(groups.map((group) => group.slice()));
@@ -69,4 +69,15 @@ export function savedStationPlanToRestore(
 
 export function planHasNames(plan: StationPlan | undefined): boolean {
   return Boolean(plan?.teamNames?.some((team) => team.length) || plan?.teamIds?.some((team) => team.length));
+}
+
+const RUN_MAX_AGE_MS = 12 * 60 * 60_000;
+
+/** Times are always kept. A rotation is only picked up again the same school day. */
+export function stationTimingToRestore(timing: StationTiming | undefined, now: number): StationTiming | null {
+  if (!timing) return null;
+  const seconds = (value: number, fallback: number) => (Number.isFinite(value) && value >= 0 ? value : fallback);
+  const times = { stationSec: seconds(timing.stationSec, 10), transitionSec: seconds(timing.transitionSec, 5) };
+  const fresh = typeof timing.startedAt === "number" && now - timing.startedAt < RUN_MAX_AGE_MS;
+  return fresh ? { ...timing, ...times } : { ...times, startedAt: null, pausedMs: 0, pauseMark: null, extraMs: 0 };
 }

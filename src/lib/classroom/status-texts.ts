@@ -168,3 +168,15 @@ const TOO_MANY: Record<UiLang, string> = {
 export function tooManyText(lang: UiLang): string {
   return TOO_MANY[lang] ?? TOO_MANY.da;
 }
+
+const NOT_SENT: Record<UiLang, string> = {
+  da: "Det blev ikke sendt. Prøv igen. Det, du har skrevet, er her stadig.",
+  en: "It was not sent. Try again. What you wrote is still here.",
+  de: "Das wurde nicht gesendet. Versuche es noch einmal. Dein Text ist noch da.",
+  sv: "Det skickades inte. Försök igen. Det du har skrivit finns kvar.",
+  nb: "Det ble ikke sendt. Prøv igjen. Det du har skrevet, er fortsatt her.",
+};
+
+export function notSentText(lang: UiLang): string {
+  return NOT_SENT[lang] ?? NOT_SENT.da;
+}

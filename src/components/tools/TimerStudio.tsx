@@ -13,8 +13,8 @@ import {
 } from "../../lib/classroom/timer";
 import { fireTimerAlert, playTimerCue, subscribeTimerSound, unlockTimerAudio, type TimerSoundRecord } from "../../lib/classroom/timer-alert";
 import { I18N_LANGS, messages } from "../../lib/classroom/i18n";
-import { fingerprintGroups, groupsForStations, namedTeams, savedStationPlanToRestore, stationPlanFromGroups } from "../../lib/classroom/stations";
-import type { DayPlan, StationPlan } from "../../lib/classroom/storage";
+import { fingerprintGroups, groupsForStations, namedTeams, savedStationPlanToRestore, stationPlanFromGroups, stationTimingToRestore } from "../../lib/classroom/stations";
+import type { DayPlan, StationPlan, StationTiming } from "../../lib/classroom/storage";
 import { setMode, useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
 
@@ -405,8 +405,10 @@ function Stations({ names }: { names: string[] }) {
     if (!cls) return;
     setState((s) => {
       const prev = s.stationPlans?.[cls.id];
-      if (prev && JSON.stringify(prev) === JSON.stringify(plan)) return s;
-      return { ...s, stationPlans: { ...(s.stationPlans ?? {}), [cls.id]: plan } };
+      // Names and groups are changed without touching the times.
+      const next = { ...plan, timing: plan.timing ?? prev?.timing };
+      if (prev && JSON.stringify(prev) === JSON.stringify(next)) return s;
+      return { ...s, stationPlans: { ...(s.stationPlans ?? {}), [cls.id]: next } };
     });
   }
 
@@ -435,6 +437,56 @@ function Stations({ names }: { names: string[] }) {
   const [pausedMs, setPausedMs] = useState(0);
   const [pauseMark, setPauseMark] = useState<number | null>(null);
   const [extra, setExtra] = useState(0);
+  const timing: StationTiming = { stationSec: stMin * 60 + stSec, transitionSec: trMin * 60 + trSec, startedAt, pausedMs, pauseMark, extraMs: extra };
+  const timingKey = JSON.stringify(Object.values(timing));
+  /** What the saved plan should look like on screen before changes here are saved again. */
+  const waitingFor = useRef<string | null>(null);
+  const timingClass = useRef<string | null>(null);
+
+  function currentPlan(patch: Partial<StationPlan>): StationPlan {
+    return {
+      count,
+      teamIds: savedPlan?.teamIds ?? classGroups,
+      teamNames: teams,
+      stationNames,
+      source: savedPlan?.source ?? (classGroups.length ? resolved.source : "manual"),
+      savedId: savedPlan?.savedId ?? resolved.savedId,
+      fingerprint: savedPlan?.fingerprint ?? groupKey,
+      ...patch,
+    };
+  }
+
+  function changeCount(next: number) {
+    setCount(next);
+    persistPlan(currentPlan({ count: next }));
+  }
+
+  useEffect(() => {
+    if (!ready || !cls || timingClass.current === cls.id) return;
+    const first = timingClass.current === null;
+    timingClass.current = cls.id;
+    const restored = stationTimingToRestore(savedPlan?.timing, Date.now()) ?? (first ? timing : { ...timing, startedAt: null, pausedMs: 0, pauseMark: null, extraMs: 0 });
+    setStMin(Math.floor(restored.stationSec / 60));
+    setStSec(restored.stationSec % 60);
+    setTrMin(Math.floor(restored.transitionSec / 60));
+    setTrSec(restored.transitionSec % 60);
+    setStartedAt(restored.startedAt);
+    setPausedMs(restored.pausedMs);
+    setPauseMark(restored.pauseMark);
+    setExtra(restored.extraMs);
+    const { stationSec, transitionSec, startedAt: at, pausedMs: paused, pauseMark: mark, extraMs } = restored;
+    waitingFor.current = JSON.stringify([stationSec, transitionSec, at, paused, mark, extraMs]);
+  }, [ready, cls?.id]);
+
+  useEffect(() => {
+    if (!ready || !cls || timingClass.current !== cls.id) return;
+    if (waitingFor.current !== null) {
+      if (waitingFor.current === timingKey) waitingFor.current = null;
+      return;
+    }
+    persistPlan(currentPlan({ timing }));
+  }, [ready, cls?.id, timingKey]);
+
   const [voice, setVoice] = useState(true);
   const running = startedAt != null && pauseMark == null;
   const now = useNow(running);
@@ -455,7 +507,7 @@ function Stations({ names }: { names: string[] }) {
   );
   const lastShift = useRef(false);
   useEffect(() => {
-    if (snap.inTransition && !lastShift.current) speak(t.timer.shift, "da", voice);
+    if (snap.inTransition && !lastShift.current) speak(t.timer.shift, state.uiLang, voice);
     lastShift.current = snap.inTransition;
   }, [snap.inTransition, t.timer.shift, voice]);
 
@@ -466,11 +518,11 @@ function Stations({ names }: { names: string[] }) {
         <label className="edu-field">
           {t.timer.stationCount}
           <div className="edu-stepper">
-            <button type="button" className="edu-iconbtn" onClick={() => setCount((n) => Math.max(1, n - 1))}>
+            <button type="button" className="edu-iconbtn" onClick={() => changeCount(Math.max(1, count - 1))}>
               −
             </button>
             <strong>{count}</strong>
-            <button type="button" className="edu-iconbtn" onClick={() => setCount((n) => Math.min(8, n + 1))}>
+            <button type="button" className="edu-iconbtn" onClick={() => changeCount(Math.min(8, count + 1))}>
               +
             </button>
           </div>
@@ -612,7 +664,7 @@ function Stations({ names }: { names: string[] }) {
                 .filter(Boolean);
               return (
               <article
-                key={a.station}
+                key={`${i}-${a.station}`}
                 className="edu-station-card"
                 data-station-name={a.station}
                 data-station-team={currentNames.join(", ")}

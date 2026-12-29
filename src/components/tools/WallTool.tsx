@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { uid } from "../../lib/classroom/id";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import type { WallNote } from "../../lib/classroom/storage";
+import { newWallNotes, rejectedNote } from "../../lib/classroom/live-results";
 import { studentCountText } from "../../lib/classroom/status-texts";
 import { useLessonLive } from "../classroom/LessonLive";
 import { RoomLobby } from "../classroom/RoomLobby";
@@ -15,27 +16,21 @@ export function WallTool() {
   const [text, setText] = useState("");
   const [color, setColor] = useState(COLORS[0]);
   const pending = state.wallPending ?? [];
-  const seen = useRef(new Set<string>((state.wallPending ?? []).map((n) => n.id)));
 
   function ingest(room: PublicRoom | null) {
     if (!room) return;
-    const incoming: WallNote[] = [];
-    for (const ev of room.events) {
-      if (ev.type !== "note") continue;
-      const id = String(ev.body.id ?? `${ev.at}-${ev.body.studentId ?? ""}-${ev.body.text ?? ""}`);
-      if (seen.current.has(id)) continue;
-      seen.current.add(id);
-      incoming.push({
-        id,
-        text: String(ev.body.text ?? ""),
-        color: String(ev.body.color ?? COLORS[0]),
-        author: String(ev.body.author ?? ""),
-        status: "pending",
-        createdAt: ev.at,
-      });
-    }
-    if (!incoming.length) return;
-    setState((s) => ({ ...s, wallPending: [...(s.wallPending ?? []), ...incoming.filter((n) => n.text)] }));
+    setState((s) => {
+      const incoming = newWallNotes(room.events, [...(s.wallPending ?? []), ...s.wallApproved].map((n) => n.id), COLORS[0]);
+      return incoming.length ? { ...s, wallPending: [...(s.wallPending ?? []), ...incoming] } : s;
+    });
+  }
+
+  function decide(note: WallNote) {
+    setState((s) => ({
+      ...s,
+      wallApproved: [...s.wallApproved.filter((n) => n.id !== note.id), note],
+      wallPending: (s.wallPending ?? []).filter((n) => n.id !== note.id),
+    }));
   }
 
   useEffect(() => {
@@ -87,17 +82,11 @@ export function WallTool() {
                 <button
                   className="edu-btn"
                   type="button"
-                  onClick={() => {
-                    setState((s) => ({
-                      ...s,
-                      wallApproved: [...s.wallApproved, { ...n, status: "approved" }],
-                      wallPending: (s.wallPending ?? []).filter((x) => x.id !== n.id),
-                    }));
-                  }}
+                  onClick={() => decide({ ...n, status: "approved" })}
                 >
                   {t.wall.approve}
                 </button>
-                <button className="edu-btn" type="button" onClick={() => setState((s) => ({ ...s, wallPending: (s.wallPending ?? []).filter((x) => x.id !== n.id) }))}>
+                <button className="edu-btn" type="button" onClick={() => decide(rejectedNote(n))}>
                   {t.wall.reject}
                 </button>
               </div>
@@ -115,6 +104,9 @@ export function WallTool() {
         {approved.map((n) => (
           <article key={n.id} className="edu-note" style={{ background: n.color }}>
             {n.text}
+            <button className="edu-iconbtn no-print" type="button" aria-label={`${t.delete}: ${n.text}`} title={t.delete} onClick={() => decide(rejectedNote(n))}>
+              ×
+            </button>
           </article>
         ))}
       </section>

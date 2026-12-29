@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PASSAGES, VEHICLES, accuracy, marksFor, progress, wpm } from "../../lib/classroom/typing";
 import { localizePassages, vehicleLabel } from "../../lib/classroom/content-i18n";
 import type { PublicRoom } from "../../lib/classroom/rooms";
+import { finishedRaces } from "../../lib/classroom/live-results";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
@@ -32,6 +33,14 @@ export function TypingRaceTool() {
   const correct = marks.filter((m) => m === "ok").length;
   const speed = startedAt ? wpm(correct, Math.max(1, elapsed)) : 0;
   const acc = accuracy(correct, typed.length);
+  // The room closes on its own after a while. The finished results belong in the teacher's saved work.
+  useEffect(() => {
+    if (!live || !finishedRaces(live, results).length) return;
+    setState((s) => {
+      const fresh = finishedRaces(live, s.typingResults ?? []);
+      return fresh.length ? { ...s, typingResults: [...fresh, ...(s.typingResults ?? [])].slice(0, 200) } : s;
+    });
+  }, [live, results, setState]);
   const texts = passages.filter((p) => p.level === level);
 
   function onType(value: string) {
@@ -44,7 +53,7 @@ export function TypingRaceTool() {
       const name = present.find((s) => s.id === student)?.name ?? t.typing.guest;
       setState((s) => ({
         ...s,
-        typingResults: [{ name, wpm: wpm(passage.text.length, end - (startedAt ?? end)), acc: 1 }, ...(s.typingResults ?? [])].slice(0, 40),
+        typingResults: [{ name, wpm: wpm(passage.text.length, end - (startedAt ?? end)), acc: 1 }, ...(s.typingResults ?? [])].slice(0, 200),
       }));
     }
   }
@@ -224,6 +233,7 @@ export function TypingRaceTool() {
               const ev = [...(live?.events ?? [])].reverse().find((e) => e.type === "progress" && e.body.studentId === s.id);
               const pct = Number(ev?.body.pct ?? 0);
               const speed = Number(ev?.body.wpm ?? 0);
+              if (ev?.body.done === true) return null;
               return (
                 <li key={s.id}>
                   {s.name}: {Math.round(pct * 100)}% · {speed.toFixed(1)} {t.typing.wpm}

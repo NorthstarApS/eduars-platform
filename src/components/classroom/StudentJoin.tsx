@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { uid } from "../../lib/classroom/id";
+import { latestOnly, resumedStart } from "../../lib/classroom/live-results";
 import { joinLiveRoom, leaveLiveRoom, pollLiveRoom, postLiveEvent } from "../../lib/classroom/room-api";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import { PASSAGES, accuracy, marksFor, progress, wpm } from "../../lib/classroom/typing";
 import { messages } from "../../lib/classroom/i18n";
-import { tooManyText } from "../../lib/classroom/status-texts";
+import { notSentText, tooManyText } from "../../lib/classroom/status-texts";
 import { LANGS, type UiLang } from "../../lib/classroom/themes";
 
 const LANG_KEY = "eduars.student.lang";
@@ -61,6 +63,10 @@ export function StudentJoin({ code }: { code: string }) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [word, setWord] = useState("");
   const [exitText, setExitText] = useState("");
+  const [sent, setSent] = useState<"" | "sending" | "sent" | "failed">("");
+  const restoredFor = useRef("");
+  /** Kept until the note has arrived, so trying again never puts it on the wall twice. */
+  const noteId = useRef(uid("note"));
 
   useEffect(() => {
     const existing = readIdentity(code, sim);
@@ -187,6 +193,21 @@ export function StudentJoin({ code }: { code: string }) {
     setError(null);
   }
 
+  /** Tells the student whether it arrived. What they wrote is only cleared once it has. */
+  async function send(type: string, body: Record<string, string | number>, onSent?: () => void) {
+    if (!me || sent === "sending") return;
+    setSent("sending");
+    const ok = await postLiveEvent({ data: { code, type, studentId: me.id, body } }).then((res) => res.ok, () => false);
+    setSent(ok ? "sent" : "failed");
+    if (ok) onSent?.();
+    else setPicked(null);
+  }
+  const sendProgress = useMemo(
+    () => latestOnly((body: Record<string, string | number | boolean>) => postLiveEvent({ data: { code, type: "progress", studentId: me?.id ?? "", body } })),
+    [code, me?.id],
+  );
+  const receipt = sent === "sent" ? <p role="status">{t.live.submitted}</p> : sent === "failed" ? <p role="alert">{notSentText(lang)}</p> : null;
+
   const activity = room?.kind === "lesson" ? String(room.payload.activity ?? "wait") : room?.kind;
   const quiz = activity === "quiz" ? (room?.payload as QuizPayload) : null;
   const q = quiz?.questions?.[quiz.qIndex ?? 0];
@@ -211,13 +232,18 @@ export function StudentJoin({ code }: { code: string }) {
     }
     setPicked(null);
   }, [activity, me, qIndex, room]);
-  useEffect(() => {
-    if (!me || !room || activity !== "typing" || typed) return;
-    const last = [...room.events].reverse().find((event) => event.type === "progress" && event.body.studentId === me.id);
-    const restored = typeof last?.body.text === "string" ? last.body.text : "";
-    if (restored) setTyped(restored);
-  }, [activity, me, room, typed]);
   const passageText = activity === "typing" ? String(room?.payload.text ?? PASSAGES[0].text) : "";
+  useEffect(() => setSent(""), [activity, qIndex]);
+  // Once per text: bring back what the student had written before a reload, and start over when the text changes.
+  useEffect(() => {
+    if (!me || !room || activity !== "typing" || restoredFor.current === passageText) return;
+    const changed = restoredFor.current !== "";
+    restoredFor.current = passageText;
+    const last = [...room.events].reverse().find((event) => event.type === "progress" && event.body.studentId === me.id);
+    const restored = !changed && typeof last?.body.text === "string" ? last.body.text : "";
+    setTyped(restored);
+    setStartedAt(resumedStart(marksFor(passageText, restored).filter((m) => m === "ok").length, Number(last?.body.wpm), Date.now()));
+  }, [activity, me, passageText, room]);
   const marks = activity === "typing" ? marksFor(passageText, typed) : [];
   const pollOptions = activity === "poll" ? ((room?.payload.options as string[]) ?? []) : [];
 
@@ -302,16 +328,14 @@ export function StudentJoin({ code }: { code: string }) {
                   aria-pressed={picked === i}
                   onClick={() => {
                     setPicked(i);
-                    void postLiveEvent({
-                      data: { code, type: "answer", studentId: me.id, body: { option: i, qIndex: quiz!.qIndex ?? 0 } },
-                    });
+                    void send("answer", { option: i, qIndex: quiz!.qIndex ?? 0 });
                   }}
                 >
                   {opt}
                 </button>
               ))}
             </div>
-            {picked != null ? <p>{t.live.submitted}</p> : null}
+            {picked != null && sent !== "sending" ? <p role="status">{t.live.submitted}</p> : sent === "failed" ? receipt : null}
           </div>
         ) : activity === "typing" ? (
           <div className="edu-panel">
@@ -333,19 +357,12 @@ export function StudentJoin({ code }: { code: string }) {
                 setTyped(value);
                 const pct = progress(passageText, value);
                 const correct = marksFor(passageText, value).filter((m) => m === "ok").length;
-                void postLiveEvent({
-                  data: {
-                    code,
-                    type: "progress",
-                    studentId: me.id,
-                    body: {
-                      pct,
-                      wpm: startedAt ? wpm(correct, Date.now() - startedAt) : 0,
-                      acc: accuracy(correct, value.length),
-                      done: value === passageText,
-                      text: value.slice(0, 500),
-                    },
-                  },
+                sendProgress({
+                  pct,
+                  wpm: startedAt ? wpm(correct, Date.now() - startedAt) : 0,
+                  acc: accuracy(correct, value.length),
+                  done: value === passageText,
+                  text: value.slice(0, 500),
                 });
               }}
             />
@@ -362,54 +379,52 @@ export function StudentJoin({ code }: { code: string }) {
                   disabled={picked != null}
                   onClick={() => {
                     setPicked(i);
-                    void postLiveEvent({ data: { code, type: "vote", studentId: me.id, body: { option: i } } });
+                    void send("vote", { option: i });
                   }}
                 >
                   {opt}
                 </button>
               ))}
             </div>
-            {picked != null ? <p>{t.live.submitted}</p> : null}
+            {picked != null && sent !== "sending" ? <p role="status">{t.live.submitted}</p> : sent === "failed" ? receipt : null}
           </div>
         ) : activity === "cloud" ? (
           <div className="edu-panel">
             <p>{String(room.payload.prompt ?? t.cloud.prompt)}</p>
             <label className="edu-field">
               {t.cloud.prompt}
-              <input value={word} onChange={(e) => setWord(e.target.value)} />
+              <input value={word} maxLength={60} onChange={(e) => { setWord(e.target.value); setSent(""); }} />
             </label>
             <button
               className="edu-btn edu-btn-primary"
               type="button"
               onClick={() => {
                 if (!word.trim()) return;
-                void postLiveEvent({ data: { code, type: "word", studentId: me.id, body: { text: word.trim() } } });
-                setWord("");
+                void send("word", { text: word.trim() }, () => setWord(""));
               }}
             >
               {t.cloud.send}
             </button>
+            {receipt}
           </div>
         ) : activity === "exit" ? (
           <div className="edu-panel">
             <p>{String(room.payload.prompt ?? t.exit.prompt)}</p>
             <label className="edu-field">
               {t.exit.prompt}
-              <textarea value={exitText} onChange={(e) => setExitText(e.target.value)} />
+              <textarea value={exitText} maxLength={500} onChange={(e) => { setExitText(e.target.value); setSent(""); }} />
             </label>
             <button
               className="edu-btn edu-btn-primary"
               type="button"
               onClick={() => {
                 if (!exitText.trim()) return;
-                void postLiveEvent({
-                  data: { code, type: "exit", studentId: me.id, body: { text: exitText.trim(), author: me.name } },
-                });
-                setExitText("");
+                void send("exit", { text: exitText.trim(), author: me.name }, () => setExitText(""));
               }}
             >
               {t.exit.send}
             </button>
+            {receipt}
           </div>
         ) : activity === "wait" ? (
           <div className="edu-panel">
@@ -421,26 +436,22 @@ export function StudentJoin({ code }: { code: string }) {
             <p>{t.waiting}</p>
             <label className="edu-field">
               {t.wall.prompt}
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} />
+              <textarea value={note} maxLength={500} onChange={(e) => { setNote(e.target.value); setSent(""); }} />
             </label>
             <button
               className="edu-btn edu-btn-primary"
               type="button"
               onClick={() => {
                 if (!note.trim()) return;
-                void postLiveEvent({
-                  data: {
-                    code,
-                    type: "note",
-                    studentId: me.id,
-                    body: { id: `${me.id}-${Date.now()}`, text: note.trim(), color: "#fde68a", author: me.name },
-                  },
+                void send("note", { id: noteId.current, text: note.trim(), color: "#fde68a", author: me.name }, () => {
+                  noteId.current = uid("note");
+                  setNote("");
                 });
-                setNote("");
               }}
             >
               {t.wall.studentSend}
             </button>
+            {receipt}
           </div>
         )}
       </main>

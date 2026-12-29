@@ -65,6 +65,17 @@ export type StationPlan = {
   source: "groups" | "saved" | "manual";
   savedId: string | null;
   fingerprint: string;
+  /** Times and the rotation in progress. Missing in older plans. */
+  timing?: StationTiming;
+};
+
+export type StationTiming = {
+  stationSec: number;
+  transitionSec: number;
+  startedAt: number | null;
+  pausedMs: number;
+  pauseMark: number | null;
+  extraMs: number;
 };
 
 export type DayPlanBlock = { id: string; title: string; durationMs: number };
