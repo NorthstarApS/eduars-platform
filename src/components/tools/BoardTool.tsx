@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { NumioFrame, type NumioFrameHandle } from "./NumioFrame";
+import { overlayInstanceId, readOverlayRecord, writeOverlayRecord, type NumioStoredRecord } from "../../lib/classroom/numio-host";
 import { uid } from "../../lib/classroom/id";
 import { formatMs, remainingFromEnd } from "../../lib/classroom/timer";
 import { blankBoard, type BoardRecord, type BoardWidget, type BoardWidgetType } from "../../lib/classroom/storage";
 import { toolById, type ToolId } from "../../lib/classroom/registry";
-import { NUMIO_APP_PATH } from "../../lib/site";
 import { NoiseMeter } from "../classroom/NoiseMeter";
 import { useClassroom } from "../classroom/state";
 import { Die } from "./StudioExtras";
@@ -97,6 +98,7 @@ export function BoardTool({
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [overlay, setOverlay] = useState<ToolId | "numio" | null>(overlayProp ?? null);
+  const numioOverlayRef = useRef<NumioFrameHandle>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [boardSheet, setBoardSheet] = useState(false);
   const [paletteTab, setPaletteTab] = useState<"all" | "fav" | "recent" | "text" | "time" | "media" | "class">("all");
@@ -125,7 +127,7 @@ export function BoardTool({
       : measured;
 
   useEffect(() => {
-    if (overlayProp !== undefined) setOverlay(overlayProp);
+    if (overlayProp !== undefined) requestOverlay(overlayProp);
   }, [overlayProp]);
 
   useEffect(() => {
@@ -135,6 +137,21 @@ export function BoardTool({
 
   function patch(fn: (b: BoardRecord) => BoardRecord) {
     setState((s) => ({ ...s, boards: s.boards.map((b) => (b.id === board.id ? fn(b) : b)) }));
+  }
+
+  function flushNumioOverlay() {
+    if (overlay === "numio") numioOverlayRef.current?.flush();
+  }
+
+  function requestOverlay(next: ToolId | "numio" | null) {
+    flushNumioOverlay();
+    setOverlay(next);
+  }
+
+  function persistOverlayNumio(next: NumioStoredRecord) {
+    if (!board || !page) return;
+    const instanceId = overlayInstanceId(board.id, page.id);
+    setState((s) => ({ ...s, numio: writeOverlayRecord(s.numio, instanceId, next) }));
   }
 
   function add(type: BoardWidgetType) {
@@ -386,19 +403,19 @@ export function BoardTool({
         </div>
         <div className="edu-board-sheet-tools">
           {OVERLAYS.map((id) => (
-            <button key={id} type="button" className="edu-btn" onClick={() => { setOverlay(id); setBoardSheet(false); }}>
+            <button key={id} type="button" className="edu-btn" onClick={() => { requestOverlay(id); setBoardSheet(false); }}>
               {id === "numio" ? t.tools.numio.name : t.tools[id].name}
             </button>
           ))}
           {board.pages.map((_, i) => (
-            <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => patch((b) => ({ ...b, active: i }))}>
+            <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, active: i })); }}>
               {t.board.page} {i + 1}
             </button>
           ))}
           <button
             className="edu-btn"
             type="button"
-            onClick={() => patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length }))}
+            onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length })); }}
           >
             {t.board.addPage}
           </button>
@@ -472,12 +489,20 @@ export function BoardTool({
           <div className="edu-board-overlay" role="dialog" aria-label={t.board.toolsOnBoard}>
             <div className="edu-board-overlay-bar">
               <strong>{overlay === "numio" ? t.tools.numio.name : t.tools[overlay].name}</strong>
-              <button className="edu-btn" type="button" onClick={() => setOverlay(null)}>
+              <button className="edu-btn" type="button" onClick={() => requestOverlay(null)}>
                 {t.board.closeOverlay}
               </button>
             </div>
-            {overlay === "numio" ? (
-              <iframe className="edu-numio-frame edu-numio-overlay" title={t.tools.numio.name} src={NUMIO_APP_PATH} />
+            {overlay === "numio" && board && page ? (
+              <NumioFrame
+                ref={numioOverlayRef}
+                instanceId={overlayInstanceId(board.id, page.id)}
+                title={t.tools.numio.name}
+                className="edu-numio-frame edu-numio-overlay"
+                stored={readOverlayRecord(state.numio, overlayInstanceId(board.id, page.id))}
+                conflictLabel={t.board.numioConflict}
+                onPersist={persistOverlayNumio}
+              />
             ) : (
               <div className="edu-board-overlay-body">
                 <CoreTool toolId={overlay} locale="da-dk" />
@@ -491,14 +516,14 @@ export function BoardTool({
       <>
       <div className="edu-row edu-board-pager" style={{ justifyContent: "center", marginTop: 8 }}>
         {board.pages.map((_, i) => (
-          <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => patch((b) => ({ ...b, active: i }))}>
+          <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, active: i })); }}>
             {t.board.page} {i + 1}
           </button>
         ))}
         <button
           className="edu-btn"
           type="button"
-          onClick={() => patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length }))}
+          onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length })); }}
         >
           {t.board.addPage}
         </button>
@@ -512,7 +537,7 @@ export function BoardTool({
       </div>
       <nav className="edu-dock edu-dock-art edu-board-overlays" aria-label={t.board.toolsOnBoard}>
         {OVERLAYS.map((id) => (
-          <button key={id} type="button" className="edu-dock-btn" onClick={() => setOverlay(id)}>
+          <button key={id} type="button" className="edu-dock-btn" onClick={() => requestOverlay(id)}>
             <img src={toolById(id)?.illustration ?? "/illustrations/board.jpg"} alt="" width={36} height={36} />
             <span>{id === "numio" ? t.tools.numio.name : t.tools[id].name}</span>
           </button>
@@ -587,7 +612,7 @@ export function BoardTool({
       ) : presentation || state.mode === "classroom" ? (
       <nav className="edu-dock edu-dock-art edu-board-overlays keep" aria-label={t.board.toolsOnBoard}>
         {OVERLAYS.map((id) => (
-          <button key={id} type="button" className="edu-dock-btn" onClick={() => setOverlay(id)}>
+          <button key={id} type="button" className="edu-dock-btn" onClick={() => requestOverlay(id)}>
             <img src={toolById(id)?.illustration ?? "/illustrations/board.jpg"} alt="" width={36} height={36} />
             <span>{id === "numio" ? t.tools.numio.name : t.tools[id].name}</span>
           </button>
@@ -802,7 +827,32 @@ function WidgetInner({
   if (widget.type === "clock") return <LiveClock />;
   if (widget.type === "timer") return <BoardTimer widget={widget} onChange={onChange} startLabel={t.start} pauseLabel={t.pause} resetLabel={t.reset} />;
   if (widget.type === "numio") {
-    return <iframe className="edu-numio-frame edu-numio-widget" title={t.board.numio} src={NUMIO_APP_PATH} />;
+    return (
+      <NumioFrame
+        instanceId={widget.id}
+        title={t.board.numio}
+        className="edu-numio-frame edu-numio-widget"
+        stored={{
+          numioDoc: typeof widget.data.numioDoc === "string" ? widget.data.numioDoc : undefined,
+          numioRev: typeof widget.data.numioRev === "number" ? widget.data.numioRev : undefined,
+          numioConflictDoc: typeof widget.data.numioConflictDoc === "string" ? widget.data.numioConflictDoc : undefined,
+          numioConflictRev: typeof widget.data.numioConflictRev === "number" ? widget.data.numioConflictRev : undefined,
+        }}
+        readOnly={readOnly}
+        conflictLabel={t.board.numioConflict}
+        onPersist={(next) =>
+          onChange({
+            ...widget,
+            data: {
+              ...widget.data,
+              ...next,
+              numioConflictDoc: next.numioConflictDoc,
+              numioConflictRev: next.numioConflictRev,
+            },
+          })
+        }
+      />
+    );
   }
   if (widget.type === "schedule") {
     const blocks = (widget.data.blocks as Array<{ title: string; minutes: number }>) ?? [];
