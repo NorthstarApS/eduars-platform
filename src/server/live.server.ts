@@ -1,7 +1,51 @@
 import { createHash } from "node:crypto";
 import { query, withTx } from "./db.server";
+import { entitlementsFor } from "./entitlements.server";
 import type { Room, RoomEvent } from "../lib/classroom/rooms";
 import { allTeacherTokenHashes, exportRooms, getRoom, hashTeacherToken, mergeRooms } from "../lib/classroom/rooms";
+
+export class LiveSessionLimitError extends Error {
+  constructor() {
+    super("session-limit");
+    this.name = "LiveSessionLimitError";
+  }
+}
+
+const LIVE_IDLE_SQL = "30 minutes";
+const LIVE_MAX_AGE_SQL = "180 minutes";
+
+export async function countOpenLiveSessions(ownerUserId: string): Promise<number> {
+  const res = await query<{ n: string }>(
+    `select count(*)::text as n
+       from live_sessions
+      where owner_user_id = $1
+        and closed_at is null
+        and last_activity > now() - interval '${LIVE_IDLE_SQL}'
+        and created_at > now() - interval '${LIVE_MAX_AGE_SQL}'`,
+    [ownerUserId],
+  );
+  return Number(res.rows[0]?.n ?? 0);
+}
+
+export async function liveSessionCapFor(ownerUserId: string): Promise<number> {
+  const snap = await entitlementsFor(ownerUserId);
+  const cap = Number(snap.capabilities["live.sessions"]);
+  return Number.isFinite(cap) && cap > 0 ? cap : 4;
+}
+
+export async function withOwnerLiveSessionLock<T>(ownerUserId: string | null, fn: () => Promise<T>): Promise<T> {
+  if (!ownerUserId) return fn();
+  return withTx(async (q) => {
+    await q("select pg_advisory_xact_lock(hashtext($1))", [`eduars-live-sessions:${ownerUserId}`]);
+    return fn();
+  });
+}
+
+export async function assertCanOpenLiveSession(ownerUserId: string | null): Promise<void> {
+  if (!ownerUserId) return;
+  const [open, cap] = await Promise.all([countOpenLiveSessions(ownerUserId), liveSessionCapFor(ownerUserId)]);
+  if (open >= cap) throw new LiveSessionLimitError();
+}
 
 function eventUid(roomCode: string, event: RoomEvent, idx: number): string {
   if (event.uid) return event.uid;

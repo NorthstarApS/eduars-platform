@@ -28,6 +28,7 @@ export function RoomLobby({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
+  const [openError, setOpenError] = useState<string | null>(null);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const joinUrl = handle ? `${origin}/deltag/${handle.code}/?lang=${state.uiLang}` : "";
   const onRoomRef = useRef(onRoom);
@@ -116,6 +117,11 @@ export function RoomLobby({
       try {
         const res = await openLiveRoom({ data: { kind, payload: payloadRef.current } });
         if (cancelled) return;
+        if (!res.ok) {
+          setOpenError(res.error === "session-limit" ? t.live.sessionLimit : t.live.openRoom);
+          return;
+        }
+        setOpenError(null);
         const next = { code: res.code, teacherToken: res.teacherToken };
         remember(next);
         setHandle(next);
@@ -183,6 +189,11 @@ export function RoomLobby({
 
   return (
     <div className={`edu-panel edu-live-lobby${compact ? " edu-live-lobby-compact" : ""}`}>
+      {openError ? (
+        <p role="status" className="edu-remote-error">
+          {openError}
+        </p>
+      ) : null}
       {!handle ? (
         <button
           className="edu-btn edu-btn-primary"
@@ -193,6 +204,11 @@ export function RoomLobby({
             try {
               closedByUserRef.current = false;
               const res = await openLiveRoom({ data: { kind, payload } });
+              if (!res.ok) {
+                setOpenError(res.error === "session-limit" ? t.live.sessionLimit : t.live.openRoom);
+                return;
+              }
+              setOpenError(null);
               const next = { code: res.code, teacherToken: res.teacherToken };
               remember(next);
               setHandle(next);

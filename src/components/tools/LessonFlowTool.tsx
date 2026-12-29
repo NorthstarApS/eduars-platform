@@ -129,7 +129,7 @@ export function LessonFlowTool({ locale }: { locale: Locale }) {
           <BoardTool
             overlay={overlay}
             lessonChrome={
-              <div className="edu-lesson-bar keep">
+              <div className="edu-lesson-bar keep" data-lesson-chrome="1">
                 <strong>
                   {t.live.stepOf} {index + 1}/{lesson.steps.length}
                 </strong>

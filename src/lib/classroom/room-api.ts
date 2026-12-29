@@ -101,11 +101,24 @@ export const openLiveRoom = createServerFn({ method: "POST", strict: false })
     } catch {
       ownerUserId = null;
     }
-    const closedCodes = ownerUserId ? closeOwnerRoomCodes(data.kind, ownerUserId) : [];
-    if (closedCodes.length) await markClosed(store, closedCodes);
-    const room = createRoom(data.kind, data.payload, ownerUserId);
-    await persistOne(store, room.code);
-    return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
+    const live = await import("../../server/live.server").catch(() => null);
+    const open = async () => {
+      const closedCodes = ownerUserId ? closeOwnerRoomCodes(data.kind, ownerUserId) : [];
+      if (closedCodes.length) await markClosed(store, closedCodes);
+      if (live) await live.assertCanOpenLiveSession(ownerUserId);
+      const room = createRoom(data.kind, data.payload, ownerUserId);
+      await persistOne(store, room.code);
+      return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
+    };
+    try {
+      if (live) return await live.withOwnerLiveSessionLock(ownerUserId, open);
+      return await open();
+    } catch (error) {
+      if (error instanceof Error && error.message === "session-limit") {
+        return { ok: false as const, error: "session-limit" as const };
+      }
+      throw error;
+    }
   });
 
 export const joinLiveRoom = createServerFn({ method: "POST", strict: false })

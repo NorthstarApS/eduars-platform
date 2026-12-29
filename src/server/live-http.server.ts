@@ -66,9 +66,13 @@ export async function persistLive(store: Awaited<ReturnType<typeof disk>>) {
 
 export async function openHttpRoom(kind: RoomKind, payload: Record<string, JsonValue>, ownerUserId: string | null) {
   const store = await readyLive();
-  const room = createRoom(kind, payload, ownerUserId);
-  await persistLiveRoom(store, room.code);
-  return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
+  const live = await import("./live.server");
+  return live.withOwnerLiveSessionLock(ownerUserId, async () => {
+    await live.assertCanOpenLiveSession(ownerUserId);
+    const room = createRoom(kind, payload, ownerUserId);
+    await persistLiveRoom(store, room.code);
+    return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
+  });
 }
 
 export async function joinHttpRoom(code: string, name: string, studentId?: string) {

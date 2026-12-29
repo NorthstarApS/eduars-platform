@@ -21,7 +21,17 @@ export const Route = createFileRoute("/api/live/open")({
           }
           const opened = await openHttpRoom(asKind(body.kind), asPayload(body.payload), ownerUserId);
           return Response.json(opened);
-        } catch {
+        } catch (error) {
+          if (error instanceof Error && error.message === "session-limit") {
+            return Response.json(
+              {
+                ok: false,
+                error: "session-limit",
+                message: "Loftet for live-rum er nået. Tidligere rum er bevaret.",
+              },
+              { status: 403 },
+            );
+          }
           return Response.json({ ok: false, error: "bad-request" }, { status: 400 });
         }
       },
