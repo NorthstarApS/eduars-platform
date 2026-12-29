@@ -32,6 +32,7 @@ function withRoomLock<T>(code: string, fn: () => Promise<T>): Promise<T> {
 export async function persistRoomToPostgres(code: string): Promise<boolean> {
   const normalized = code.toUpperCase();
   return withRoomLock(normalized, async () => {
+    // Read the room after the lock is held, so a queued persist writes the latest memory state.
     const room = getRoom(normalized);
     if (!room) return false;
 

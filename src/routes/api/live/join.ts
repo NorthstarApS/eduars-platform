@@ -7,12 +7,15 @@ export const Route = createFileRoute("/api/live/join")({
     handlers: {
       POST: async ({ request }: { request: Request }) => {
         const ip = clientIpFromRequest(request);
-        // Allow multiple full classrooms (35+ students each) behind one school NAT IP
-        const rl = checkRateLimit("live.join", ip, { max: 180, windowMs: 60_000 });
-        if (!rl.allowed) return rateLimitResponse(rl);
-
         const body = (await request.json()) as { code?: string; name?: string; studentId?: string };
-        const result = await joinHttpRoom(String(body.code ?? "").toUpperCase(), String(body.name ?? ""), body.studentId);
+        const code = String(body.code ?? "").toUpperCase();
+        // One classroom behind a school NAT must be able to join, and many classes may share that IP.
+        const roomRl = checkRateLimit("live.join.room", `${ip}:${code || "_"}`, { max: 120, windowMs: 60_000 });
+        if (!roomRl.allowed) return rateLimitResponse(roomRl);
+        const ipRl = checkRateLimit("live.join", ip, { max: 2500, windowMs: 60_000 });
+        if (!ipRl.allowed) return rateLimitResponse(ipRl);
+
+        const result = await joinHttpRoom(code, String(body.name ?? ""), body.studentId);
         if (!result.ok && result.error === "missing") {
           const missRl = checkRateLimit("live.join.missing", ip, { max: 20, windowMs: 60_000 });
           if (!missRl.allowed) return rateLimitResponse(missRl);

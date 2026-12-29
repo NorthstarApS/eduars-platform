@@ -114,7 +114,7 @@ export const joinLiveRoom = createServerFn({ method: "POST", strict: false })
     studentId: d.studentId ? String(d.studentId) : undefined,
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const result = joinStudent(data.code, data.name, data.studentId);
     if (result.ok) await persistOne(store, data.code);
     return result;
@@ -126,7 +126,7 @@ export const joinManyLiveRoom = createServerFn({ method: "POST", strict: false }
     count: Math.max(1, Math.min(40, Number(d.count ?? 35) || 35)),
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const names = Array.from({ length: data.count }, (_, i) => `Elev ${i + 1}`);
     const result = joinManyStudents(data.code, names);
     if (result.ok) await persistOne(store, data.code);
@@ -139,7 +139,7 @@ export const leaveLiveRoom = createServerFn({ method: "POST", strict: false })
     studentId: String(d.studentId ?? ""),
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const result = leaveStudent(data.code, data.studentId);
     if (result.ok) await persistOne(store, data.code);
     return result;
@@ -152,7 +152,7 @@ export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
     code: d.code ? String(d.code).toUpperCase() : "",
   }))
   .handler(async ({ data }) => {
-    await ready();
+    await ready(data.code || undefined);
     if (data.teacherToken) {
       const room = data.code ? getRoom(data.code) : roomByTeacherToken(data.teacherToken);
       if (!room || room.kind !== data.kind || !verifyTeacherToken(room, data.teacherToken)) {
@@ -204,7 +204,7 @@ export const postLiveEvent = createServerFn({ method: "POST", strict: false })
     studentId: d.studentId ? String(d.studentId) : undefined,
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const result = postEvent(data.code, data.type, data.body, data.studentId);
     if (result.ok) await persistOne(store, data.code);
     return result;
@@ -213,7 +213,7 @@ export const postLiveEvent = createServerFn({ method: "POST", strict: false })
 export const simulateLiveAnswers = createServerFn({ method: "POST", strict: false })
   .validator((d: { code: string }) => ({ code: String(d.code ?? "").toUpperCase() }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const result = simulateClassAnswers(data.code);
     if (result.ok) await persistOne(store, data.code);
     return result;
@@ -231,7 +231,7 @@ export const postManyLiveEvents = createServerFn({ method: "POST", strict: false
       : [],
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const result = postManyEvents(data.code, data.events);
     if (result.ok) await persistOne(store, data.code);
     return result;
@@ -244,7 +244,7 @@ export const patchLiveRoom = createServerFn({ method: "POST", strict: false })
     payload: asObj(d.payload),
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const result = setPayload(data.code, data.payload, data.teacherToken);
     if (result.ok) await persistOne(store, data.code);
     return result;
@@ -256,7 +256,7 @@ export const closeLiveRoom = createServerFn({ method: "POST", strict: false })
     teacherToken: String(d.teacherToken ?? ""),
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
+    const store = await ready(data.code);
     const existing = getRoom(data.code);
     const result = closeRoom(data.code, data.teacherToken);
     if (result.ok) await markClosed(store, [data.code, ...(existing?.ownerUserId ? closeOwnerRoomCodes(existing.kind, existing.ownerUserId) : [])]);
