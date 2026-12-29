@@ -567,6 +567,10 @@ const da: Messages = {
     copy: "kopi",
     local: "Lektioner følger lærerkontoen, når du er logget ind. Browseren er kun cache.",
     reuseHint: "Gem lektionen, læg den på ugeplanen, og start den igen en anden dag.",
+    deleteLesson: "Slet lektion",
+    moveUp: "Flyt op",
+    moveDown: "Flyt ned",
+    stepMinutes: "Minutter",
   },
   student: {
     title: "Deltag i klassen",
@@ -620,6 +624,7 @@ const da: Messages = {
     add: "Tilføj punkt",
     empty: "Ingen punkter endnu. Skriv dagens opgaver.",
     placeholder: "Ny opgave",
+    edit: "Ret punkt",
   },
   talk: {
     title: "Taleliste",
@@ -1325,6 +1330,10 @@ const en: Messages = translate(da, enTools, {
     copy: "copy",
     local: "Lessons follow the teacher account when you are signed in. The browser is only a cache.",
     reuseHint: "Save the lesson, put it on the week plan, and start it again another day.",
+    deleteLesson: "Delete lesson",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    stepMinutes: "Minutes",
   },
   seating: {
     addDesk: "Add desk",
@@ -1426,7 +1435,7 @@ const en: Messages = translate(da, enTools, {
   },
   week: {
     lead: "Put a saved lesson on a weekday and start it when the lesson begins.",
-    local: "The week plan is stored in this browser on this machine.",
+    local: "The week plan follows the teacher account when you are signed in. The browser is only a cache.",
     needLesson: "Save a lesson in the lesson builder first.",
     pick: "Lesson",
     emptyDay: "No lesson",
@@ -1491,6 +1500,7 @@ const en: Messages = translate(da, enTools, {
     add: "Add item",
     empty: "No items yet. Write today's tasks.",
     placeholder: "New task",
+    edit: "Edit item",
   },
   talk: {
     title: "Talk list",
@@ -2012,6 +2022,10 @@ brain: {
     copy: "Kopie",
     local: "Stunden folgen dem Lehrkraftkonto, wenn Sie angemeldet sind. Der Browser ist nur ein Zwischenspeicher.",
     reuseHint: "Speichern Sie die Stunde, legen Sie sie auf den Wochenplan und starten Sie sie an einem anderen Tag erneut.",
+    deleteLesson: "Stunde löschen",
+    moveUp: "Nach oben",
+    moveDown: "Nach unten",
+    stepMinutes: "Minuten",
   },
   noise: {
     title: "Lärmmesser",
@@ -2034,6 +2048,7 @@ brain: {
     add: "Punkt hinzufügen",
     empty: "Noch keine Punkte. Schreiben Sie die Aufgaben des Tages.",
     placeholder: "Neue Aufgabe",
+    edit: "Punkt bearbeiten",
   },
   talk: {
     title: "Redeliste",
@@ -2684,6 +2699,10 @@ brain: {
     copy: "kopia",
     local: "Lektioner följer lärarkontot när du är inloggad. Webbläsaren är bara cache.",
     reuseHint: "Spara lektionen, lägg den på veckoplanen och starta den igen en annan dag.",
+    deleteLesson: "Radera lektion",
+    moveUp: "Flytta upp",
+    moveDown: "Flytta ner",
+    stepMinutes: "Minuter",
   },
   noise: {
     title: "Ljudmätare",
@@ -2706,6 +2725,7 @@ brain: {
     add: "Lägg till punkt",
     empty: "Inga punkter ännu. Skriv dagens uppgifter.",
     placeholder: "Ny uppgift",
+    edit: "Redigera punkt",
   },
   talk: {
     title: "Tallista",
@@ -3356,6 +3376,10 @@ brain: {
     copy: "kopi av økta",
     local: "Økter følger lærerkontoen når du er logget inn. Nettleseren er bare hurtiglager.",
     reuseHint: "Lagre økta, legg den på ukeplanen og start den igjen en annen dag.",
+    deleteLesson: "Slett økt",
+    moveUp: "Flytt opp",
+    moveDown: "Flytt ned",
+    stepMinutes: "Tal minutt",
   },
   noise: {
     title: "Lydmåleren",
@@ -3378,6 +3402,7 @@ brain: {
     add: "Legg til punkt",
     empty: "Ingen punkter ennå. Skriv dagens oppgaver.",
     placeholder: "Ny oppgave",
+    edit: "Rediger punkt",
   },
   talk: {
     title: "Talelisten",

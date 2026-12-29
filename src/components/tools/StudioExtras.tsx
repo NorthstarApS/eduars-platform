@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { uid } from "../../lib/classroom/id";
 import { NoiseMeter } from "../classroom/NoiseMeter";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useLessonLive } from "../classroom/LessonLive";
@@ -80,7 +81,13 @@ export function ChecklistTool() {
                   checked={item.done}
                   onChange={() => save(items.map((x) => (x.id === item.id ? { ...x, done: !x.done } : x)))}
                 />
-                <span data-done={item.done}>{item.text}</span>
+                <input
+                  className="edu-check-draft"
+                  aria-label={t.checklist.edit}
+                  value={item.text}
+                  data-done={item.done}
+                  onChange={(e) => save(items.map((x) => (x.id === item.id ? { ...x, text: e.target.value } : x)))}
+                />
               </label>
               <button type="button" className="edu-btn" onClick={() => save(items.filter((x) => x.id !== item.id))}>
                 ×
@@ -93,7 +100,7 @@ export function ChecklistTool() {
           onSubmit={(e) => {
             e.preventDefault();
             if (!draft.trim()) return;
-            save([...items, { id: String(Date.now()), text: draft.trim(), done: false }]);
+            save([...items, { id: uid("chk"), text: draft.trim(), done: false }]);
             setDraft("");
           }}
         >

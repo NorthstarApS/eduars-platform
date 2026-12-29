@@ -607,6 +607,33 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
   }
   const active = merged.normalPages.docs.find((doc) => doc.id === merged.normalPages.activeId) ?? merged.normalPages.docs[0];
   merged.normalPagesText = active?.text ?? merged.normalPagesText;
+  const lessonIds = new Set(merged.lessons.map((lesson) => lesson.id));
+  merged.weekPlan = {
+    man: typeof merged.weekPlan.man === "string" && lessonIds.has(merged.weekPlan.man) ? merged.weekPlan.man : null,
+    tir: typeof merged.weekPlan.tir === "string" && lessonIds.has(merged.weekPlan.tir) ? merged.weekPlan.tir : null,
+    ons: typeof merged.weekPlan.ons === "string" && lessonIds.has(merged.weekPlan.ons) ? merged.weekPlan.ons : null,
+    tor: typeof merged.weekPlan.tor === "string" && lessonIds.has(merged.weekPlan.tor) ? merged.weekPlan.tor : null,
+    fre: typeof merged.weekPlan.fre === "string" && lessonIds.has(merged.weekPlan.fre) ? merged.weekPlan.fre : null,
+  };
+  merged.checklist = (Array.isArray(merged.checklist) ? merged.checklist : [])
+    .filter((item) => item && typeof item.id === "string" && item.id && typeof item.text === "string")
+    .map((item) => ({ id: item.id, text: item.text, done: Boolean(item.done) }));
+  merged.brainFavs = (Array.isArray(merged.brainFavs) ? merged.brainFavs : []).filter((id) => typeof id === "string" && id);
+  merged.videoSetup = {
+    link: typeof merged.videoSetup?.link === "string" ? merged.videoSetup.link : "",
+    title: typeof merged.videoSetup?.title === "string" ? merged.videoSetup.title : "",
+    before: typeof merged.videoSetup?.before === "string" ? merged.videoSetup.before : "",
+    after: typeof merged.videoSetup?.after === "string" ? merged.videoSetup.after : "",
+    pauses: Array.isArray(merged.videoSetup?.pauses)
+      ? merged.videoSetup.pauses
+          .filter((pause) => pause && typeof pause.id === "string" && pause.id)
+          .map((pause) => ({
+            id: pause.id,
+            atSec: Number.isFinite(pause.atSec) ? Math.max(0, pause.atSec) : 0,
+            question: typeof pause.question === "string" ? pause.question : "",
+          }))
+      : [],
+  };
   return merged;
 }
 

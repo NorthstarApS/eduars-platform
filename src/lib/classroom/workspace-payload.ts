@@ -17,10 +17,24 @@ function finiteNumber(value: unknown): boolean {
  * Reject payloads that would fail projection or overwrite saved fields with holes.
  * Load-time normalize may repair older snapshots; a save must already be complete.
  */
+const REQUIRED_ARRAYS = ["classes", "lessons", "boards", "checklist", "brainFavs"] as const;
+const REQUIRED_OBJECTS = ["books", "bookGoal", "weekPlan", "videoSetup", "normalPages"] as const;
+const WEEKDAYS = ["man", "tir", "ons", "tor", "fre"] as const;
+
 export function validateWorkspacePayload(state: unknown): WorkspacePayloadIssue[] {
   const issues: WorkspacePayloadIssue[] = [];
   if (!isRecord(state)) {
     return [{ path: "state", code: "state-not-object" }];
+  }
+  for (const key of REQUIRED_ARRAYS) {
+    if (!(key in state) || !Array.isArray(state[key])) {
+      issues.push({ path: key, code: `${key}-required-array` });
+    }
+  }
+  for (const key of REQUIRED_OBJECTS) {
+    if (!(key in state) || !isRecord(state[key])) {
+      issues.push({ path: key, code: `${key}-required-object` });
+    }
   }
   if ("lessons" in state && !Array.isArray(state.lessons)) {
     issues.push({ path: "lessons", code: "lessons-not-array" });
@@ -46,9 +60,79 @@ export function validateWorkspacePayload(state: unknown): WorkspacePayloadIssue[
         if (typeof step.id !== "string" || !step.id) issues.push({ path: `${path}.id`, code: "step-id" });
         if (typeof step.toolId !== "string" || !step.toolId.trim()) issues.push({ path: `${path}.toolId`, code: "step-tool-id" });
         if (typeof step.title !== "string") issues.push({ path: `${path}.title`, code: "step-title" });
-        if (step.minutes !== undefined && !finiteNumber(step.minutes)) issues.push({ path: `${path}.minutes`, code: "step-minutes" });
+        if (!finiteNumber(step.minutes) || Number(step.minutes) <= 0) issues.push({ path: `${path}.minutes`, code: "step-minutes" });
       });
     });
+  }
+  if (isRecord(state.books)) {
+    for (const [classId, books] of Object.entries(state.books)) {
+      if (!Array.isArray(books)) {
+        issues.push({ path: `books.${classId}`, code: "books-not-array" });
+        continue;
+      }
+      books.forEach((book, index) => {
+        const path = `books.${classId}.${index}`;
+        if (!isRecord(book)) {
+          issues.push({ path, code: "book-not-object" });
+          return;
+        }
+        if (typeof book.id !== "string" || !book.id) issues.push({ path: `${path}.id`, code: "book-id" });
+        if (typeof book.title !== "string" || !book.title.trim()) issues.push({ path: `${path}.title`, code: "book-title" });
+        if (book.pages !== undefined && !finiteNumber(book.pages)) issues.push({ path: `${path}.pages`, code: "book-pages" });
+      });
+    }
+  }
+  if (isRecord(state.bookGoal)) {
+    for (const [classId, goal] of Object.entries(state.bookGoal)) {
+      if (!finiteNumber(goal) || Number(goal) < 1) issues.push({ path: `bookGoal.${classId}`, code: "book-goal" });
+    }
+  }
+  if (isRecord(state.weekPlan)) {
+    for (const day of WEEKDAYS) {
+      const value = state.weekPlan[day];
+      if (value != null && (typeof value !== "string" || !value)) {
+        issues.push({ path: `weekPlan.${day}`, code: "week-plan-lesson-id" });
+      }
+    }
+  }
+  if (Array.isArray(state.checklist)) {
+    state.checklist.forEach((item, index) => {
+      const path = `checklist.${index}`;
+      if (!isRecord(item)) {
+        issues.push({ path, code: "checklist-not-object" });
+        return;
+      }
+      if (typeof item.id !== "string" || !item.id) issues.push({ path: `${path}.id`, code: "checklist-id" });
+      if (typeof item.text !== "string") issues.push({ path: `${path}.text`, code: "checklist-text" });
+      if (typeof item.done !== "boolean") issues.push({ path: `${path}.done`, code: "checklist-done" });
+    });
+  }
+  if (Array.isArray(state.brainFavs)) {
+    state.brainFavs.forEach((id, index) => {
+      if (typeof id !== "string" || !id) issues.push({ path: `brainFavs.${index}`, code: "brain-fav-id" });
+    });
+  }
+  if (isRecord(state.videoSetup)) {
+    for (const key of ["link", "title", "before", "after"] as const) {
+      if (state.videoSetup[key] !== undefined && typeof state.videoSetup[key] !== "string") {
+        issues.push({ path: `videoSetup.${key}`, code: "video-text" });
+      }
+    }
+    if (state.videoSetup.pauses !== undefined && !Array.isArray(state.videoSetup.pauses)) {
+      issues.push({ path: "videoSetup.pauses", code: "video-pauses-not-array" });
+    }
+    if (Array.isArray(state.videoSetup.pauses)) {
+      state.videoSetup.pauses.forEach((pause, index) => {
+        const path = `videoSetup.pauses.${index}`;
+        if (!isRecord(pause)) {
+          issues.push({ path, code: "video-pause-not-object" });
+          return;
+        }
+        if (typeof pause.id !== "string" || !pause.id) issues.push({ path: `${path}.id`, code: "video-pause-id" });
+        if (!finiteNumber(pause.atSec) || Number(pause.atSec) < 0) issues.push({ path: `${path}.atSec`, code: "video-pause-at" });
+        if (typeof pause.question !== "string") issues.push({ path: `${path}.question`, code: "video-pause-question" });
+      });
+    }
   }
   if ("normalPages" in state && state.normalPages != null && !isRecord(state.normalPages)) {
     issues.push({ path: "normalPages", code: "normal-pages-not-object" });

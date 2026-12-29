@@ -184,7 +184,14 @@ export function VideoTool() {
             {tab === "yt" ? (
               <label className="edu-field">
                 {t.video.link}
-                <input value={link} onChange={(e) => setLink(e.target.value)} onBlur={() => persist()} />
+                <input
+                  value={link}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setLink(next);
+                    persist({ link: next, title, before, after, pauses });
+                  }}
+                />
               </label>
             ) : (
               <input
@@ -202,8 +209,11 @@ export function VideoTool() {
               {t.video.title}
               <input
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onBlur={() => persist({ link, title, before, after, pauses })}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setTitle(next);
+                  persist({ link, title: next, before, after, pauses });
+                }}
                 placeholder={t.video.optional}
               />
             </label>
@@ -261,7 +271,15 @@ export function VideoTool() {
         </h2>
         <label className="edu-field">
           {t.video.before}
-          <textarea value={before} onChange={(e) => setBefore(e.target.value)} onBlur={() => persist()} rows={2} />
+          <textarea
+            value={before}
+            onChange={(e) => {
+              const next = e.target.value;
+              setBefore(next);
+              persist({ link, title, before: next, after, pauses });
+            }}
+            rows={2}
+          />
         </label>
         <p className="edu-muted">{t.video.during}</p>
         {pauses.map((p) => (
@@ -282,7 +300,15 @@ export function VideoTool() {
         </button>
         <label className="edu-field">
           {t.video.after}
-          <textarea value={after} onChange={(e) => setAfter(e.target.value)} onBlur={() => persist()} rows={2} />
+          <textarea
+            value={after}
+            onChange={(e) => {
+              const next = e.target.value;
+              setAfter(next);
+              persist({ link, title, before, after: next, pauses });
+            }}
+            rows={2}
+          />
         </label>
         <div className="edu-row">
           <button

@@ -52,7 +52,11 @@ export function BookshelfTool() {
             type="number"
             min={1}
             value={goal}
-            onChange={(e) => setState((s) => ({ ...s, bookGoal: { ...s.bookGoal, [classId]: Number(e.target.value) } }))}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              if (!Number.isFinite(next) || next < 1) return;
+              setState((s) => ({ ...s, bookGoal: { ...s.bookGoal, [classId]: Math.round(next) } }));
+            }}
           />
         </label>
       </div>
@@ -133,6 +137,14 @@ export function BookshelfTool() {
             setOpen(false);
             setEditing(null);
           }}
+          onDelete={
+            editing
+              ? () => {
+                  setBooks(books.filter((b) => b.id !== editing.id));
+                  setEditing(null);
+                }
+              : undefined
+          }
         />
       ) : null}
     </div>
@@ -144,11 +156,13 @@ function BookForm({
   initial,
   onClose,
   onSave,
+  onDelete,
 }: {
   t: ReturnType<typeof useClassroom>["t"];
   initial: Book | null;
   onClose: () => void;
   onSave: (b: Book) => void;
+  onDelete?: () => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [author, setAuthor] = useState(initial?.author ?? "");
@@ -166,7 +180,7 @@ function BookForm({
           id: initial?.id ?? uid("book"),
           title: title.trim(),
           author,
-          pages,
+          pages: Number.isFinite(pages) && pages >= 0 ? pages : 0,
           reader,
           month,
           color: initial?.color ?? COLORS[title.length % COLORS.length],
@@ -200,6 +214,11 @@ function BookForm({
         <button className="edu-btn" type="button" onClick={onClose}>
           {t.cancel}
         </button>
+        {onDelete ? (
+          <button className="edu-btn" type="button" onClick={onDelete}>
+            {t.delete}
+          </button>
+        ) : null}
       </div>
     </form>
   );

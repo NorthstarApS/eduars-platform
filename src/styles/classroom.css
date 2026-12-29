@@ -479,6 +479,9 @@
 .edu-map path[data-on="1"] { stroke: #5b4bdb; stroke-width: 4; }
 .edu-notes { display: flex; gap: 10px; flex-wrap: wrap; }
 .edu-note-btn { min-width: 72px; min-height: 72px; border-radius: 16px; border: 0; background: #efe7ff; font-weight: 800; }
+.edu-lesson-step { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; background: #fff; border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.edu-lesson-step .edu-field { margin: 0; min-width: 88px; }
+.edu-lesson-step input[type="number"] { width: 72px; }
 .edu-week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .edu-week article { background: #fff; border-radius: 16px; padding: 14px; min-height: 180px; box-shadow: var(--edu-shadow); }
 @media (max-width: 900px) {

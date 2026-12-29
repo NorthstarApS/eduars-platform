@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { uid } from "../../lib/classroom/id";
 import { LESSON_TOOLS } from "../../lib/classroom/registry";
-import type { LessonRecord } from "../../lib/classroom/storage";
+import { WEEKDAYS, type LessonRecord } from "../../lib/classroom/storage";
 import type { ToolId } from "../../lib/classroom/registry";
 import type { Locale } from "../../lib/site";
 import { useClassroom } from "../classroom/state";
@@ -78,6 +78,37 @@ export function LessonFlowTool({ locale }: { locale: Locale }) {
         activeLessonId: next.id,
       };
     });
+  }
+
+  function deleteLesson() {
+    const removing = lesson.id;
+    setState((s) => {
+      const lessons = s.lessons.filter((item) => item.id !== removing);
+      const weekPlan = { ...s.weekPlan };
+      for (const day of WEEKDAYS) {
+        if (weekPlan[day] === removing) weekPlan[day] = null;
+      }
+      return {
+        ...s,
+        lessons,
+        weekPlan,
+        activeLessonId: lessons[0]?.id ?? null,
+      };
+    });
+    const remaining = state.lessons.filter((item) => item.id !== removing);
+    setDraft(remaining[0] ?? { id: uid("les"), title: t.lesson.title, steps: [] });
+  }
+
+  function moveStep(index: number, dir: -1 | 1) {
+    const nextIndex = index + dir;
+    if (nextIndex < 0 || nextIndex >= lesson.steps.length) return;
+    const steps = [...lesson.steps];
+    const current = steps[index];
+    const swap = steps[nextIndex];
+    if (!current || !swap) return;
+    steps[index] = swap;
+    steps[nextIndex] = current;
+    persist({ ...lesson, steps });
   }
 
   const lesson = draft;
@@ -180,11 +211,40 @@ export function LessonFlowTool({ locale }: { locale: Locale }) {
         >
           {t.lesson.duplicate}
         </button>
+        {state.lessons.some((item) => item.id === lesson.id) ? (
+          <button className="edu-btn" type="button" onClick={() => deleteLesson()}>
+            {t.lesson.deleteLesson}
+          </button>
+        ) : null}
         <h2>{t.lesson.prepare}</h2>
         <input value={lesson.title} onChange={(e) => persist({ ...lesson, title: e.target.value })} />
         {lesson.steps.map((s, i) => (
-          <div key={s.id} className="edu-chip">
-            {i + 1}. {t.tools[s.toolId as keyof typeof t.tools]?.name ?? s.toolId} · {s.minutes} {t.lesson.minutes}
+          <div key={s.id} className="edu-lesson-step">
+            <span>
+              {i + 1}. {t.tools[s.toolId as keyof typeof t.tools]?.name ?? s.toolId}
+            </span>
+            <label className="edu-field">
+              {t.lesson.stepMinutes}
+              <input
+                type="number"
+                min={1}
+                max={180}
+                value={s.minutes}
+                onChange={(e) => {
+                  const minutes = Math.max(1, Math.min(180, Number(e.target.value) || 1));
+                  persist({
+                    ...lesson,
+                    steps: lesson.steps.map((step) => (step.id === s.id ? { ...step, minutes } : step)),
+                  });
+                }}
+              />
+            </label>
+            <button type="button" className="edu-btn" onClick={() => moveStep(i, -1)} disabled={i === 0}>
+              {t.lesson.moveUp}
+            </button>
+            <button type="button" className="edu-btn" onClick={() => moveStep(i, 1)} disabled={i === lesson.steps.length - 1}>
+              {t.lesson.moveDown}
+            </button>
             <button type="button" onClick={() => persist({ ...lesson, steps: lesson.steps.filter((x) => x.id !== s.id) })}>
               ×
             </button>
