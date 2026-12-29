@@ -2,6 +2,22 @@ import { chromium } from "playwright";
 import { createHmac } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 
+/** Only the teacher's key gives the whole class. It is kept in the teacher's own browser. */
+async function teacherHeaders(page, code) {
+  const token = await page.evaluate((wanted) => {
+    for (const key of Object.keys(localStorage).filter((name) => name.startsWith("eduars.live."))) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+        if (saved?.code === wanted) return saved.teacherToken;
+      } catch {
+        /* not a saved room */
+      }
+    }
+    return "";
+  }, code);
+  return { "x-eduars-teacher-token": token };
+}
+
 const base = process.env.EDUARS_BASE || "http://127.0.0.1:4188";
 const stamp = Date.now();
 const password = `Accept-${stamp}-Aa1`;
@@ -289,7 +305,7 @@ try {
   await page2.getByRole("button", { name: "Lad 35 elever svare" }).click();
   await page2.getByText(/elever har svaret på quiz/).waitFor({ timeout: 25000 });
   const quizAnswerText = await page2.getByText(/elever har svaret på quiz/).innerText();
-  const quizPoll = await page2.request.get(`${base}/api/live/poll?code=${encodeURIComponent((await page2.locator(".edu-join-code").innerText()).trim())}`);
+  const quizPoll = await page2.request.get(`${base}/api/live/poll?code=${encodeURIComponent((await page2.locator(".edu-join-code").innerText()).trim())}`, { headers: await teacherHeaders(page2, (await page2.locator(".edu-join-code").innerText()).trim()) });
   const quizPollBody = await quizPoll.json();
   const quizAnswersLive = (quizPollBody.room?.events ?? []).filter((e) => e.type === "answer").length;
   await page2.screenshot({ path: `${shotDir}/accept-h-quiz.png` });
@@ -312,7 +328,7 @@ try {
   await page2.locator(".edu-lesson-live-room").getByText("Elev 35").waitFor({ timeout: 10000 });
   await page2.screenshot({ path: `${shotDir}/accept-h-35.png`, fullPage: true });
   const code = (await page2.locator(".edu-join-code").innerText()).trim();
-  const poll = await page2.request.get(`${base}/api/live/poll?code=${encodeURIComponent(code)}`);
+  const poll = await page2.request.get(`${base}/api/live/poll?code=${encodeURIComponent(code)}`, { headers: await teacherHeaders(page2, code) });
   const pollBody = await poll.json();
   const students = pollBody.room?.students ?? pollBody.students ?? [];
   const studentCount = students.length;

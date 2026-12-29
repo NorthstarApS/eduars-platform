@@ -22,8 +22,11 @@ async function join(code, name) {
   return { ok: Boolean(json.ok), status: res.status, ms: Date.now() - started };
 }
 
-async function poll(code) {
-  const res = await fetch(`${base}/api/live/poll?code=${encodeURIComponent(code)}`);
+async function poll(room) {
+  // Only the teacher's key gives the whole class.
+  const res = await fetch(`${base}/api/live/poll?code=${encodeURIComponent(room.code)}`, {
+    headers: { "x-eduars-teacher-token": room.teacherToken },
+  });
   return res.json();
 }
 
@@ -33,8 +36,8 @@ const t0 = Date.now();
 const joinsA = await Promise.all(Array.from({ length: 35 }, (_, i) => join(roomA.code, `Elev A${i + 1}`)));
 const joinsB = await Promise.all(Array.from({ length: 12 }, (_, i) => join(roomB.code, `Elev B${i + 1}`)));
 const elapsedMs = Date.now() - t0;
-const polledA = await poll(roomA.code);
-const polledB = await poll(roomB.code);
+const polledA = await poll(roomA);
+const polledB = await poll(roomB);
 const failed = [...joinsA, ...joinsB].filter((j) => !j.ok).length;
 const times = [...joinsA, ...joinsB].map((j) => j.ms).sort((a, b) => a - b);
 const p95 = times[Math.min(times.length - 1, Math.floor(times.length * 0.95))];
