@@ -1,0 +1,6 @@
+{
+  "secret": "synthetic-vector-secret",
+  "timestamp": "1767268800000",
+  "raw": "{\"id\":\"wc:1001:test-pakke:completed:1\",\"type\":\"purchase.completed\",\"productCode\":\"test-pakke\",\"orderId\":\"1001\",\"occurredAt\":\"2026-01-01T12:00:00.000Z\"}",
+  "signature": "e1120f50572f018e60fc8d84ebe55dd09ccd81f2ad5ca0485f0dc24e885a9cef"
+}

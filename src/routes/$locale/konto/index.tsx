@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { accountTexts, authErrorText, langFromLocale } from "../../../lib/account-texts";
 import { authClient } from "../../../lib/auth-client";
 import { exportTeacherData, getPlatformSession } from "../../../lib/platform-api";
 import { localePath, type Locale } from "../../../lib/site";
 import { clearClassroomLocal, loadState } from "../../../lib/classroom/storage";
+import { CLAIM_RETURN, pathAfterLogin } from "../../../lib/skoleabc-claim";
 import { messages } from "../../../lib/classroom/i18n";
 import type { UiLang } from "../../../lib/classroom/themes";
 
@@ -27,6 +28,8 @@ function AccountPage() {
   const [verifyUrl, setVerifyUrl] = useState<string | null>(null);
   const [session, setSession] = useState<Awaited<ReturnType<typeof getPlatformSession>> | null>(null);
   const [ready, setReady] = useState(false);
+  const [after, setAfter] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [orgName, setOrgName] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
   const [shareTitle, setShareTitle] = useState("");
@@ -68,7 +71,9 @@ function AccountPage() {
     const texts = accountTexts(langFromLocale(locale));
     if (params.has("error")) setMessage(texts.linkExpired);
     else if (params.has("bekraeftet")) setMessage(texts.verified);
+    else if (params.get("videre") === CLAIM_RETURN) setMessage(texts.claimSignIn);
     if (params.has("nulstil")) setMode("reset");
+    if (params.has("videre")) setAfter(pathAfterLogin(locale, params.get("videre")));
     if (params.size) window.history.replaceState(window.history.state, "", window.location.pathname);
   }, [locale]);
 
@@ -77,8 +82,13 @@ function AccountPage() {
     void refresh();
   }, [locale]);
 
+  // Redeeming a SkoleABC code sends the teacher here to sign in, and back again afterwards.
+  useEffect(() => {
+    if (after && session?.user) void navigate({ to: after, replace: true });
+  }, [after, session, navigate]);
+
   const accountUrl = localePath(locale as Locale, "/konto/");
-  const verifiedUrl = `${accountUrl}?bekraeftet=1`;
+  const verifiedUrl = `${accountUrl}?bekraeftet=1${after ? `&videre=${CLAIM_RETURN}` : ""}`;
 
   if (!ready) {
     return (
@@ -99,6 +109,9 @@ function AccountPage() {
         <div className="actions">
           <Link className="btn" to={localePath(locale as Locale, "/klasse/")}>
             {t.continueClass}
+          </Link>
+          <Link className="btn quiet" to={localePath(locale as Locale, "/konto/indloes/")}>
+            {a.claimLink}
           </Link>
           <button
             className="btn quiet"
@@ -266,7 +279,7 @@ function AccountPage() {
           } else {
             const res =
               mode === "magic"
-                ? await authClient.signIn.magicLink({ email, callbackURL: accountUrl })
+                ? await authClient.signIn.magicLink({ email, callbackURL: after ? `${accountUrl}?videre=${CLAIM_RETURN}` : accountUrl })
                 : await authClient.requestPasswordReset({ email, redirectTo: accountUrl });
             setMessage(res.error ? authErrorText(res.error, a) : a.mailSent);
             if (!res.error) await showLocalLink();
