@@ -1477,6 +1477,9 @@
   flex: 1;
   min-height: 0;
 }
+.edu-lesson-live .edu-board-wrap:has(.edu-board-overlay) {
+  min-height: min(62vh, 720px);
+}
 .edu-lesson-live .edu-board-stage,
 [data-mode="classroom"] .edu-lesson-live .edu-board-stage {
   min-height: 0 !important;

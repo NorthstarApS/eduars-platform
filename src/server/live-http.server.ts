@@ -2,6 +2,8 @@ import {
   createRoom,
   getRoom,
   joinStudent,
+  leaveStudent,
+  postEvent,
   publicRoom,
   type JsonValue,
   type RoomKind,
@@ -80,4 +82,22 @@ export async function pollHttpRoom(code: string) {
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
   return { ok: true as const, room: publicRoom(room) };
+}
+
+const STUDENT_EVENT_TYPES = new Set(["answer", "vote", "note", "word", "exit", "progress"]);
+
+export async function eventHttpRoom(code: string, type: string, body: Record<string, JsonValue>, studentId: string) {
+  if (!STUDENT_EVENT_TYPES.has(type)) return { ok: false as const, error: "bad-type" as const };
+  if (!studentId) return { ok: false as const, error: "not-joined" as const };
+  const store = await readyLive(code);
+  const result = postEvent(code, type, body, studentId);
+  if (result.ok) await persistLiveRoom(store, code);
+  return result;
+}
+
+export async function leaveHttpRoom(code: string, studentId: string) {
+  const store = await readyLive(code);
+  const result = leaveStudent(code, studentId);
+  if (result.ok) await persistLiveRoom(store, code);
+  return result;
 }

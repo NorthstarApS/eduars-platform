@@ -308,7 +308,7 @@ export function publicRoom(room: Room) {
     kind: room.kind,
     payload: room.payload,
     students: room.students.map((s) => ({ id: s.id, name: s.name, connected: s.connected !== false })),
-    events: room.events.slice(-200),
+    events: room.events.slice(-400),
     createdAt: room.createdAt,
     lastActivity: room.lastActivity,
   };

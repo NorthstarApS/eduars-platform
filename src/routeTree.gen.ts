@@ -32,7 +32,9 @@ import { Route as LocaleVaerktoejerIndexRouteImport } from './routes/$locale/vae
 import { Route as LocaleVaerktoejerSlugRouteImport } from './routes/$locale/vaerktoejer/$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiEntitlementsTestRouteImport } from './routes/api/entitlements/test'
+import { Route as ApiLiveEventRouteImport } from './routes/api/live/event'
 import { Route as ApiLiveJoinRouteImport } from './routes/api/live/join'
+import { Route as ApiLiveLeaveRouteImport } from './routes/api/live/leave'
 import { Route as ApiLiveOpenRouteImport } from './routes/api/live/open'
 import { Route as ApiLivePollRouteImport } from './routes/api/live/poll'
 import { Route as ApiMailPreviewRouteImport } from './routes/api/mail/preview'
@@ -154,9 +156,19 @@ const ApiEntitlementsTestRoute = ApiEntitlementsTestRouteImport.update({
   path: '/api/entitlements/test',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLiveEventRoute = ApiLiveEventRouteImport.update({
+  id: '/api/live/event',
+  path: '/api/live/event',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLiveJoinRoute = ApiLiveJoinRouteImport.update({
   id: '/api/live/join',
   path: '/api/live/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLiveLeaveRoute = ApiLiveLeaveRouteImport.update({
+  id: '/api/live/leave',
+  path: '/api/live/leave',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLiveOpenRoute = ApiLiveOpenRouteImport.update({
@@ -206,7 +218,9 @@ export interface FileRoutesByFullPath {
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
+  '/api/live/event': typeof ApiLiveEventRoute
   '/api/live/join': typeof ApiLiveJoinRoute
+  '/api/live/leave': typeof ApiLiveLeaveRoute
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
@@ -234,7 +248,9 @@ export interface FileRoutesByTo {
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
+  '/api/live/event': typeof ApiLiveEventRoute
   '/api/live/join': typeof ApiLiveJoinRoute
+  '/api/live/leave': typeof ApiLiveLeaveRoute
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
@@ -266,7 +282,9 @@ export interface FileRoutesById {
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
+  '/api/live/event': typeof ApiLiveEventRoute
   '/api/live/join': typeof ApiLiveJoinRoute
+  '/api/live/leave': typeof ApiLiveLeaveRoute
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
@@ -299,7 +317,9 @@ export interface FileRouteTypes {
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
+    | '/api/live/event'
     | '/api/live/join'
+    | '/api/live/leave'
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
@@ -327,7 +347,9 @@ export interface FileRouteTypes {
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
+    | '/api/live/event'
     | '/api/live/join'
+    | '/api/live/leave'
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
@@ -358,7 +380,9 @@ export interface FileRouteTypes {
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
+    | '/api/live/event'
     | '/api/live/join'
+    | '/api/live/leave'
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
@@ -379,7 +403,9 @@ export interface RootRouteChildren {
   ApiWorkspaceRoute: typeof ApiWorkspaceRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiEntitlementsTestRoute: typeof ApiEntitlementsTestRoute
+  ApiLiveEventRoute: typeof ApiLiveEventRoute
   ApiLiveJoinRoute: typeof ApiLiveJoinRoute
+  ApiLiveLeaveRoute: typeof ApiLiveLeaveRoute
   ApiLiveOpenRoute: typeof ApiLiveOpenRoute
   ApiLivePollRoute: typeof ApiLivePollRoute
   ApiMailPreviewRoute: typeof ApiMailPreviewRoute
@@ -550,11 +576,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEntitlementsTestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/live/event': {
+      id: '/api/live/event'
+      path: '/api/live/event'
+      fullPath: '/api/live/event'
+      preLoaderRoute: typeof ApiLiveEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/live/join': {
       id: '/api/live/join'
       path: '/api/live/join'
       fullPath: '/api/live/join'
       preLoaderRoute: typeof ApiLiveJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/live/leave': {
+      id: '/api/live/leave'
+      path: '/api/live/leave'
+      fullPath: '/api/live/leave'
+      preLoaderRoute: typeof ApiLiveLeaveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/live/open': {
@@ -671,7 +711,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWorkspaceRoute: ApiWorkspaceRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiEntitlementsTestRoute: ApiEntitlementsTestRoute,
+  ApiLiveEventRoute: ApiLiveEventRoute,
   ApiLiveJoinRoute: ApiLiveJoinRoute,
+  ApiLiveLeaveRoute: ApiLiveLeaveRoute,
   ApiLiveOpenRoute: ApiLiveOpenRoute,
   ApiLivePollRoute: ApiLivePollRoute,
   ApiMailPreviewRoute: ApiMailPreviewRoute,

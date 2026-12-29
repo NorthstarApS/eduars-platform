@@ -255,7 +255,33 @@ export function BoardTool({
     });
   }, [fillScreen, state.mode]);
 
+  const overlayDialog = overlay ? (
+    <div className="edu-board-overlay" role="dialog" aria-label={t.board.toolsOnBoard}>
+      <div className="edu-board-overlay-bar">
+        <strong>{overlay === "numio" ? t.tools.numio.name : t.tools[overlay].name}</strong>
+        <button className="edu-btn" type="button" onClick={() => setOverlay(null)}>
+          {t.board.closeOverlay}
+        </button>
+      </div>
+      {overlay === "numio" ? (
+        <iframe className="edu-numio-frame edu-numio-overlay" title={t.tools.numio.name} src={NUMIO_APP_PATH} />
+      ) : (
+        <div className="edu-board-overlay-body">
+          <CoreTool toolId={overlay} locale="da-dk" />
+        </div>
+      )}
+    </div>
+  ) : null;
+
   if (!board || !page) {
+    if (lessonChrome) {
+      return (
+        <div className="edu-main edu-board-home" data-present={presentation ? "1" : undefined}>
+          {lessonChrome}
+          <div className="edu-board-wrap">{overlayDialog}</div>
+        </div>
+      );
+    }
     return (
       <div className="edu-main edu-board-home">
         {lessonChrome}
@@ -468,23 +494,7 @@ export function BoardTool({
               />
             ))}
         </div>
-        {overlay ? (
-          <div className="edu-board-overlay" role="dialog" aria-label={t.board.toolsOnBoard}>
-            <div className="edu-board-overlay-bar">
-              <strong>{overlay === "numio" ? t.tools.numio.name : t.tools[overlay].name}</strong>
-              <button className="edu-btn" type="button" onClick={() => setOverlay(null)}>
-                {t.board.closeOverlay}
-              </button>
-            </div>
-            {overlay === "numio" ? (
-              <iframe className="edu-numio-frame edu-numio-overlay" title={t.tools.numio.name} src={NUMIO_APP_PATH} />
-            ) : (
-              <div className="edu-board-overlay-body">
-                <CoreTool toolId={overlay} locale="da-dk" />
-              </div>
-            )}
-          </div>
-        ) : null}
+        {overlayDialog}
         </div>
       </div>
       {editing ? (
