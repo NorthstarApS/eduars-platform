@@ -289,12 +289,13 @@ export function StudentJoin({ code }: { code: string }) {
               {(quiz!.qIndex ?? 0) + 1} / {quiz!.questions.length}
             </p>
             <h2>{q.prompt}</h2>
-            <div className="edu-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <div className="edu-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
               {q.options.map((opt, i) => (
                 <button
                   key={i}
                   type="button"
                   className="edu-toolcard edu-student-answer"
+                  style={{ minWidth: 0, overflowWrap: "anywhere" }}
                   disabled={picked != null}
                   data-picked={picked === i ? "true" : "false"}
                   aria-pressed={picked === i}
