@@ -4,6 +4,7 @@
 **Role:** Developer implementation and developer testing only  
 **Branch:** `feature/grokbuild-wave3-prep`  
 **Base:** frozen independently QA-verified commit `2a6ea49fba7d36cf9ae9432145a0788a5b3f0506`  
+**Implementation:** `f838ce45998a35c352a298570185b6a905a519bf`  
 **Worktree:** `/mnt/ai-data2/eduars/worktrees/grokbuild-wave3-prep`  
 **Status:** Developer-tested. **NOT_RELEASE_READY**. This work does not raise maturity, does not mark any module release-ready, and does not recommend a `develop` or `main` merge. Independent QA must retest later.
 
@@ -72,7 +73,7 @@ Measured on production build `127.0.0.1:5316`. Teacher actions used the real Chr
 |---|---|---|
 | Create/edit lesson: title, 25 minutes, reorder | **PASS** | First step `Tjekliste`, minutes `25` |
 | Assign edited lesson to Monday | **PASS** | Week plan showed the lesson and **Start mandagens time** |
-| Add and edit a book | **PASS** | Edited title visible after save |
+| Add and edit a book | **PASS** | Edited title visible after save. Delete from the edit form is in the UI; the final journey did not click delete |
 | Video title typed and left without blur | **PASS** | Title recovered after navigating away and back |
 | Normal pages 2400 characters | **PASS** | UI showed `1.000 ns` |
 | Checklist add and edit | **PASS** | Edited item text remained |
@@ -80,8 +81,8 @@ Measured on production build `127.0.0.1:5316`. Teacher actions used the real Chr
 | Fagrum pages open | **PASS** | All six rooms opened; none offered teacher-created materials |
 | Snapshot after UI save | **PASS** | Lesson, week plan, book, page, checklist, video, brain favourite in `workspace_snapshots.state` |
 | Reload after wiping `eduars.classroom.v1` | **PASS** | Server restored the prep materials |
-| Fresh login in a separate profile, cookie count 0 | **PASS** | Lesson, book, and checklist recovered |
-| Teacher B isolation | **PASS** | Teacher B did not see teacher A lesson, book, or class |
+| Fresh login in a separate profile, cookie count 0 | **PASS** | Lesson, book, and checklist recovered. Week plan, video, pages, and brain favourite were recovered on the same-profile reload, not on this fresh-login check |
+| Teacher B isolation | **PASS** | Teacher B did not see teacher A lesson or book. The harness also required teacher A class name to be absent from teacher B bookshelf |
 | Incomplete workspace payload | **PASS** | HTTP 400 `invalid-workspace-payload`; revision unchanged |
 | Viewports 1366×768, 1920×1080, 390×844 | **PASS** | No horizontal overflow on the exercised prep pages |
 
@@ -102,7 +103,7 @@ Measured on production build `127.0.0.1:5316`. Teacher actions used the real Chr
 | `npm run typecheck` | Passed |
 | `npm test` | 2 + 199 passed, 0 failed |
 | `NODE_ENV=production npm run build` | Passed |
-| Public GitHub Actions | Eduars CI run `52618922066` on `f838ce4` completed successfully |
+| Public GitHub Actions | Eduars CI run `52618922066` on `f838ce4` completed successfully. Tip CI is recorded in the director note after the docs commit |
 
 ## Remaining work
 
@@ -111,6 +112,8 @@ Measured on production build `127.0.0.1:5316`. Teacher actions used the real Chr
 - Boghylde still has reader and month, not a loan/status journey.
 - Local video files stay on the device; only the YouTube/setup fields follow the account.
 - Week-plan **Start mandagens time** was visible after assign; a full start-from-week-plan teaching run was not re-measured in the final journey.
+- Lesson delete and bookshelf delete are in the UI and covered by source tests. The final Chromium journey edited those modules and did not click delete.
+- Fresh-login recovery in a separate profile was measured for lesson, book, and checklist. Other prep fields were measured on same-profile reload after wiping localStorage.
 - Wave 2 quality is still not level 5. This pass does not raise any module to professional or release-ready.
 - OIDC remains blocked without secrets.
 - Materialeværksted, Aktivitetsløb, and Projektværksted were left untouched.
