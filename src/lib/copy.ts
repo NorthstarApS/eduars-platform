@@ -580,7 +580,12 @@ const de: Copy = {
   ],
 };
 
-export const COPY: Record<Locale, Copy> = { "da-dk": da, "en-gb": en, "de-de": de };
+// sv-se and nb-no resolve as URL locales for studio, but they are not marketing landings.
+// Marketing copy falls back to English until editorial Swedish/Norwegian marketing text exists.
+const sv: Copy = { ...en, htmlLang: "sv-SE" };
+const nb: Copy = { ...en, htmlLang: "nb-NO" };
+
+export const COPY: Record<Locale, Copy> = { "da-dk": da, "en-gb": en, "de-de": de, "sv-se": sv, "nb-no": nb };
 
 export function copyFor(locale: Locale): Copy {
   return COPY[locale];

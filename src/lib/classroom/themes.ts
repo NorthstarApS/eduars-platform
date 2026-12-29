@@ -24,9 +24,18 @@ export function localeToUiLang(locale: string): UiLang {
   return "da";
 }
 
-export function uiLangToLocale(lang: UiLang): "da-dk" | "en-gb" | "de-de" | null {
-  if (lang === "da") return "da-dk";
+export function uiLangToLocale(lang: UiLang): "da-dk" | "en-gb" | "de-de" | "sv-se" | "nb-no" {
   if (lang === "en") return "en-gb";
   if (lang === "de") return "de-de";
-  return null;
+  if (lang === "sv") return "sv-se";
+  if (lang === "nb") return "nb-no";
+  return "da-dk";
+}
+
+export function uiLangToHtmlLang(lang: UiLang): string {
+  if (lang === "en") return "en-GB";
+  if (lang === "de") return "de-DE";
+  if (lang === "sv") return "sv-SE";
+  if (lang === "nb") return "nb-NO";
+  return "da-DK";
 }

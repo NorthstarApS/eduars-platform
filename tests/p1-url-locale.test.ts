@@ -14,8 +14,8 @@ test("P1.1: URL locale maps cleanly to UiLang and back", () => {
   assert.equal(uiLangToLocale("da"), "da-dk");
   assert.equal(uiLangToLocale("en"), "en-gb");
   assert.equal(uiLangToLocale("de"), "de-de");
-  assert.equal(uiLangToLocale("sv"), null);
-  assert.equal(uiLangToLocale("nb"), null);
+  assert.equal(uiLangToLocale("sv"), "sv-se");
+  assert.equal(uiLangToLocale("nb"), "nb-no");
 });
 
 test("P1.1: applyUrlLocale overrides stored Danish uiLang when visiting /de-de/klasse/ or /en-gb/klasse/", () => {
@@ -30,4 +30,16 @@ test("P1.1: applyUrlLocale overrides stored Danish uiLang when visiting /de-de/k
   const english = applyUrlLocale(storedDanish, localeToUiLang("en-gb"));
   assert.equal(english.uiLang, "en");
   assert.equal(messages(english.uiLang).newClass, "New class");
+});
+
+test("P1.1: applyUrlLocale overrides stored Danish uiLang when visiting /sv-se/klasse/ or /nb-no/klasse/", () => {
+  const storedDanish = emptyState("da");
+
+  const swedish = applyUrlLocale(storedDanish, localeToUiLang("sv-se"));
+  assert.equal(swedish.uiLang, "sv");
+  assert.equal(messages(swedish.uiLang).newClass, "Ny klass");
+
+  const norwegian = applyUrlLocale(storedDanish, localeToUiLang("nb-no"));
+  assert.equal(norwegian.uiLang, "nb");
+  assert.equal(messages(norwegian.uiLang).newClass, "Opprett klasse");
 });

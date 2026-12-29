@@ -1,4 +1,4 @@
-import { HREFLANG, LOCALES, SITE, type Locale, type PagePath } from "./site";
+import { HREFLANG, MARKETING_LOCALES, SITE, isMarketingLocale, type Locale, type PagePath } from "./site";
 
 export type SeoInput = {
   locale?: Locale;
@@ -8,6 +8,7 @@ export type SeoInput = {
   image?: string;
   type?: "website" | "article";
   jsonLd?: unknown[];
+  robots?: string;
 };
 
 export function canonicalFor(locale: Locale | undefined, path: string): string {
@@ -16,9 +17,14 @@ export function canonicalFor(locale: Locale | undefined, path: string): string {
   return `${SITE}/${locale}${suffix === "/" ? "/" : suffix}`;
 }
 
+export function marketingRobots(locale: Locale | undefined): string {
+  if (locale && !isMarketingLocale(locale)) return "noindex, nofollow";
+  return "index, follow";
+}
+
 export function hreflangLinks(path: string) {
   const suffix = path === "/" ? "/" : path.endsWith("/") ? path : `${path}/`;
-  const links = LOCALES.map((locale) => ({
+  const links = MARKETING_LOCALES.map((locale) => ({
     rel: "alternate",
     hrefLang: HREFLANG[locale],
     href: `${SITE}/${locale}${suffix === "/" ? "/" : suffix}`,
@@ -38,7 +44,7 @@ export function seoHead(input: SeoInput) {
     meta: [
       { title: input.title },
       { name: "description", content: input.description },
-      { name: "robots", content: "index, follow" },
+      { name: "robots", content: input.robots ?? marketingRobots(input.locale) },
       { property: "og:title", content: input.title },
       { property: "og:description", content: input.description },
       { property: "og:type", content: input.type ?? "website" },
@@ -54,7 +60,7 @@ export function seoHead(input: SeoInput) {
       { rel: "canonical", href: canonical },
       ...(input.locale ? hreflangLinks(input.path) : [
         { rel: "alternate", hrefLang: "x-default", href: `${SITE}/` },
-        ...LOCALES.map((locale) => ({
+        ...MARKETING_LOCALES.map((locale) => ({
           rel: "alternate",
           hrefLang: HREFLANG[locale],
           href: `${SITE}/${locale}/`,
@@ -106,7 +112,7 @@ export function softwareJsonLd(locale: Locale, description: string) {
     operatingSystem: "Web browser",
     url: `${SITE}/numio/`,
     description,
-    inLanguage: locale === "da-dk" ? "da-DK" : locale === "de-de" ? "de-DE" : "en-GB",
+    inLanguage: HREFLANG[locale],
     publisher: { "@type": "Organization", name: "Viniko" },
     isAccessibleForFree: true,
   };

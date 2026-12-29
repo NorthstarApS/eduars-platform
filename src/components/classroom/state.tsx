@@ -27,7 +27,7 @@ import {
 } from "../../lib/classroom/guest-migrate";
 import { guestCopy } from "../../lib/classroom/guest-i18n";
 import { messages, type Messages } from "../../lib/classroom/i18n";
-import type { ModeId, ThemeId, UiLang } from "../../lib/classroom/themes";
+import { uiLangToHtmlLang, type ModeId, type ThemeId, type UiLang } from "../../lib/classroom/themes";
 import { getPlatformSession, loadTeacherWorkspace, saveTeacherWorkspace } from "../../lib/platform-api";
 import { CLASSROOM_SYNC, isPresentationPath, publishClassroomSync } from "../../lib/classroom/present-sync";
 import {
@@ -472,7 +472,7 @@ export function ClassroomProvider({
   }, []);
 
   useEffect(() => {
-    if (typeof document !== "undefined") document.documentElement.lang = state.uiLang;
+    if (typeof document !== "undefined") document.documentElement.lang = uiLangToHtmlLang(state.uiLang);
   }, [state.uiLang]);
   const t = messages(state.uiLang);
   const cls = activeClass(state);
