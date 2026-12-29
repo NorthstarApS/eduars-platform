@@ -192,6 +192,7 @@ export function mergeWorkspaceStates(local: ClassroomState, server: ClassroomSta
     groupRules: mergeRecord(server.groupRules, local.groupRules),
     groupSettings: mergeRecord(server.groupSettings, local.groupSettings),
     stationPlans: mergeRecord(server.stationPlans, local.stationPlans),
+    dayPlans: mergeRecord(server.dayPlans, local.dayPlans),
     favorites: Array.from(new Set([...(server.favorites ?? []), ...(local.favorites ?? [])])),
     checklist: mergeById(server.checklist ?? [], local.checklist ?? []),
     brainFavs: Array.from(new Set([...(server.brainFavs ?? []), ...(local.brainFavs ?? [])])),

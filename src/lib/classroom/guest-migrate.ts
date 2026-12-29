@@ -376,6 +376,7 @@ export function applyGuestMigration(
       groupRules: { ...account.groupRules },
       groupSettings: { ...account.groupSettings },
       stationPlans: { ...(account.stationPlans ?? {}) },
+      dayPlans: { ...(account.dayPlans ?? {}) },
       absent: { ...account.absent },
       normalPages: {
         ...(account.normalPages ?? emptyNormalPages()),
@@ -438,6 +439,9 @@ export function applyGuestMigration(
         ...plan,
         teamIds: (plan.teamIds ?? []).map((team) => team.map((id) => studentMap.get(id) ?? id).filter((id) => remapped.record.students.some((s) => s.id === id))),
       };
+    }
+    if (guest.dayPlans?.[cls.id]) {
+      next.dayPlans[remapped.record.id] = { ...guest.dayPlans[cls.id] };
     }
     if (guest.groupRules[cls.id]) {
       next.groupRules[remapped.record.id] = guest.groupRules[cls.id]

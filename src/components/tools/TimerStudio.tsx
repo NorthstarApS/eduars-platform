@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { dayPlanStorageKey, dayPlanToRestore, emptyDayPlanRun } from "../../lib/classroom/dayplan";
 import { uid } from "../../lib/classroom/id";
 import {
   formatMs,
@@ -10,9 +11,10 @@ import {
   type ScheduleBlock,
   type TimerKind,
 } from "../../lib/classroom/timer";
+import { fireTimerAlert, unlockTimerAudio } from "../../lib/classroom/timer-alert";
 import { I18N_LANGS, messages } from "../../lib/classroom/i18n";
 import { fingerprintGroups, groupsForStations, namedTeams, savedStationPlanToRestore, stationPlanFromGroups } from "../../lib/classroom/stations";
-import type { StationPlan } from "../../lib/classroom/storage";
+import type { DayPlan, StationPlan } from "../../lib/classroom/storage";
 import { setMode, useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
 
@@ -42,29 +44,70 @@ function isDefaultScheduleTitles(blocks: ScheduleBlock[]) {
 }
 
 function speak(text: string, lang: string, on: boolean) {
-  if (!on || typeof speechSynthesis === "undefined") return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === "da" ? "da-DK" : lang === "de" ? "de-DE" : lang === "sv" ? "sv-SE" : lang === "nb" ? "nb-NO" : "en-GB";
-  speechSynthesis.speak(u);
+  fireTimerAlert(text, lang, on);
+}
+
+function kindFromHash(): TimerKind {
+  if (typeof window === "undefined") return "countdown";
+  const hash = window.location.hash.replace(/^#/, "").toLowerCase();
+  if (hash === "dagsplan" || hash === "schedule" || hash === "dayplan") return "schedule";
+  if (hash === "stationer" || hash === "stations") return "stations";
+  if (hash === "stopur" || hash === "stopwatch") return "stopwatch";
+  if (hash === "random" || hash === "tilfaeldig") return "random";
+  if (hash === "interval") return "interval";
+  return "countdown";
+}
+
+function hashForKind(kind: TimerKind) {
+  if (kind === "schedule") return "dagsplan";
+  if (kind === "stations") return "stationer";
+  if (kind === "countdown") return "";
+  return kind;
 }
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
-    const id = window.setInterval(() => setNow(Date.now()), 100);
-    return () => window.clearInterval(id);
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = window.setInterval(tick, 200);
+    let worker: Worker | null = null;
+    let workerUrl: string | null = null;
+    try {
+      workerUrl = URL.createObjectURL(
+        new Blob(["setInterval(function(){ postMessage(Date.now()); }, 200);"], { type: "text/javascript" }),
+      );
+      worker = new Worker(workerUrl);
+      worker.onmessage = () => tick();
+    } catch {
+      worker = null;
+    }
+    const onVis = () => tick();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", onVis);
+    return () => {
+      window.clearInterval(id);
+      worker?.terminate();
+      if (workerUrl) URL.revokeObjectURL(workerUrl);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", onVis);
+    };
   }, [active]);
   return now;
 }
 
 export function TimerStudio() {
   const { t, state, present } = useClassroom();
-  const [kind, setKind] = useState<TimerKind>("countdown");
+  const [kind, setKind] = useState<TimerKind>(() => kindFromHash());
   const tabs: TimerKind[] = ["countdown", "stations", "schedule", "stopwatch", "random", "interval"];
+  useEffect(() => {
+    const onHash = () => setKind(kindFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   return (
-    <div className="edu-main edu-timer-page">
+    <div className="edu-main edu-timer-page" data-timer-kind={kind}>
       <div className="edu-tabs">
         {tabs.map((k) => (
           <button
@@ -73,7 +116,12 @@ export function TimerStudio() {
             type="button"
             aria-pressed={kind === k}
             aria-label={t.timer[k]}
-            onClick={() => setKind(k)}
+            onClick={() => {
+              setKind(k);
+              const next = hashForKind(k);
+              const url = `${window.location.pathname}${window.location.search}${next ? `#${next}` : ""}`;
+              window.history.replaceState(null, "", url);
+            }}
           >
             {t.timer[k]}
           </button>
@@ -92,7 +140,7 @@ export function TimerStudio() {
 function Clock({ ms, label, running, totalMs }: { ms: number; label: string; running: boolean; totalMs?: number }) {
   const progress = totalMs && totalMs > 0 ? Math.max(0, Math.min(1, ms / totalMs)) : 1;
   return (
-    <div className="edu-clock-face" aria-live="polite" style={{ ["--edu-timer-progress" as string]: String(progress) }}>
+    <div className="edu-clock-face" aria-live="polite" data-remain-ms={Math.max(0, Math.round(ms))} style={{ ["--edu-timer-progress" as string]: String(progress) }}>
       <div>
         <time className="edu-big-time">{formatMs(ms)}</time>
         <div className="edu-status">{label}</div>
@@ -116,6 +164,24 @@ function Countdown({ speakLang }: { speakLang: string }) {
   const remain = running ? remainingFromEnd(endsAt, now) : remainHeld;
   const done = running && remain === 0;
   const spoke = useRef(false);
+  function persistCountdown(next: { endsAt: number | null; remainMs: number; running: boolean }) {
+    setState((s) => ({
+      ...s,
+      teaching: {
+        status: next.running ? (s.teaching?.status ?? "live") : (s.teaching?.status ?? "paused"),
+        lessonId: s.teaching?.lessonId ?? null,
+        classId: s.teaching?.classId ?? s.activeClassId,
+        stepIndex: s.teaching?.stepIndex ?? 0,
+        timer: {
+          kind: "countdown",
+          endsAt: next.endsAt,
+          remainMs: next.remainMs,
+          running: next.running,
+          pausedAt: next.running ? null : Date.now(),
+        },
+      },
+    }));
+  }
   useEffect(() => {
     if (done && !spoke.current) {
       spoke.current = true;
@@ -123,6 +189,16 @@ function Countdown({ speakLang }: { speakLang: string }) {
     }
     if (!done) spoke.current = false;
   }, [done, speakLang, t.timer.done, voice]);
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "visible" && endsAt != null && remainingFromEnd(endsAt, Date.now()) === 0 && !spoke.current) {
+        spoke.current = true;
+        speak(t.timer.done, speakLang, voice);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [endsAt, speakLang, t.timer.done, voice]);
 
   return (
     <ToolSplit>
@@ -159,6 +235,7 @@ function Countdown({ speakLang }: { speakLang: string }) {
           <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} />
           {t.timer.speakShift}
         </label>
+        <p className="edu-muted">{t.timer.soundOn}</p>
       </aside>
       <section className="edu-stage edu-clay-stage edu-countdown-stage">
         <img className="edu-timer-hero" src="/illustrations/timer.jpg" alt="" width={88} height={88} />
@@ -174,33 +251,16 @@ function Countdown({ speakLang }: { speakLang: string }) {
             className="edu-btn edu-btn-primary"
             type="button"
             onClick={() => {
+              unlockTimerAudio();
               if (running) {
                 setRemainHeld(remain);
                 setEndsAt(null);
-                setState((s) => ({
-                  ...s,
-                  teaching: {
-                    status: s.teaching?.status ?? "paused",
-                    lessonId: s.teaching?.lessonId ?? null,
-                    classId: s.teaching?.classId ?? s.activeClassId,
-                    stepIndex: s.teaching?.stepIndex ?? 0,
-                    timer: { kind: "countdown", endsAt: null, remainMs: remain, running: false, pausedAt: Date.now() },
-                  },
-                }));
+                persistCountdown({ endsAt: null, remainMs: remain, running: false });
               } else {
                 const base = remainHeld || (min * 60 + sec) * 1000;
                 const nextEnd = Date.now() + Math.max(0, base);
                 setEndsAt(nextEnd);
-                setState((s) => ({
-                  ...s,
-                  teaching: {
-                    status: s.teaching?.status ?? "live",
-                    lessonId: s.teaching?.lessonId ?? null,
-                    classId: s.teaching?.classId ?? s.activeClassId,
-                    stepIndex: s.teaching?.stepIndex ?? 0,
-                    timer: { kind: "countdown", endsAt: nextEnd, remainMs: base, running: true, pausedAt: null },
-                  },
-                }));
+                persistCountdown({ endsAt: nextEnd, remainMs: base, running: true });
               }
             }}
           >
@@ -211,8 +271,15 @@ function Countdown({ speakLang }: { speakLang: string }) {
             type="button"
             onClick={() => {
               const extra = 60_000;
-              if (running && endsAt) setEndsAt(endsAt + extra);
-              else setRemainHeld(remainHeld + extra);
+              if (running && endsAt) {
+                const nextEnd = endsAt + extra;
+                setEndsAt(nextEnd);
+                persistCountdown({ endsAt: nextEnd, remainMs: remain + extra, running: true });
+              } else {
+                const nextRemain = remainHeld + extra;
+                setRemainHeld(nextRemain);
+                persistCountdown({ endsAt: null, remainMs: nextRemain, running: false });
+              }
             }}
           >
             {t.timer.plusMin}
@@ -221,8 +288,10 @@ function Countdown({ speakLang }: { speakLang: string }) {
             className="edu-btn"
             type="button"
             onClick={() => {
+              const nextRemain = (min * 60 + sec) * 1000;
               setEndsAt(null);
-              setRemainHeld((min * 60 + sec) * 1000);
+              setRemainHeld(nextRemain);
+              persistCountdown({ endsAt: null, remainMs: nextRemain, running: false });
             }}
           >
             {t.reset}
@@ -463,6 +532,8 @@ function Stations({ names }: { names: string[] }) {
               <article
                 key={a.station}
                 className="edu-station-card"
+                data-station-name={a.station}
+                data-station-team={currentNames.join(", ")}
                 data-shift={snap.inTransition ? "true" : "false"}
                 style={{ ["--card-tint" as string]: ["#dcd4fa", "#cdefe2", "#ffdcd0", "#d4e9fa", "#fff1c7", "#f4d9eb"][i % 6] }}
               >
@@ -514,6 +585,7 @@ function Stations({ names }: { names: string[] }) {
             className="edu-btn edu-btn-primary"
             type="button"
             onClick={() => {
+              unlockTimerAudio();
               if (startedAt == null) {
                 setStartedAt(Date.now());
                 setPausedMs(0);
@@ -567,36 +639,151 @@ function chunk<T>(arr: T[], size: number): T[][] {
 }
 
 function Schedule() {
-  const { t } = useClassroom();
-  const [blocks, setBlocks] = useState<ScheduleBlock[]>(() => defaultScheduleBlocks(t.timer));
+  const { t, cls, state, setState, ready } = useClassroom();
+  const planKey = dayPlanStorageKey(cls?.id);
+  const saved = dayPlanToRestore(state.dayPlans?.[planKey]);
+  const [title, setTitle] = useState(saved?.title || t.timer.dayPlanTitle);
+  const [blocks, setBlocks] = useState<ScheduleBlock[]>(() => (saved?.blocks?.length ? saved.blocks : defaultScheduleBlocks(t.timer)));
+  const [startedAt, setStartedAt] = useState<number | null>(saved?.run?.startedAt ?? null);
+  const [pausedMs, setPausedMs] = useState(saved?.run?.pausedMs ?? 0);
+  const [pauseMark, setPauseMark] = useState<number | null>(saved?.run?.pauseMark ?? null);
+  const [savedNote, setSavedNote] = useState(false);
+  const hydrated = useRef(false);
   useEffect(() => {
-    setBlocks((cur) => (isDefaultScheduleTitles(cur) ? defaultScheduleBlocks(t.timer) : cur));
-  }, [t.timer.blockGather, t.timer.blockWork]);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [pausedMs, setPausedMs] = useState(0);
-  const [pauseMark, setPauseMark] = useState<number | null>(null);
+    setBlocks((cur) => (isDefaultScheduleTitles(cur) && !state.dayPlans?.[planKey] ? defaultScheduleBlocks(t.timer) : cur));
+  }, [t.timer.blockGather, t.timer.blockWork, planKey, state.dayPlans]);
+  useEffect(() => {
+    if (!ready) return;
+    const plan = dayPlanToRestore(state.dayPlans?.[planKey]);
+    if (plan) {
+      setTitle(plan.title || t.timer.dayPlanTitle);
+      setBlocks(plan.blocks);
+      setStartedAt(plan.run?.startedAt ?? null);
+      setPausedMs(plan.run?.pausedMs ?? 0);
+      setPauseMark(plan.run?.pauseMark ?? null);
+    } else if (!hydrated.current) {
+      setTitle(t.timer.dayPlanTitle);
+      setBlocks(defaultScheduleBlocks(t.timer));
+      setStartedAt(null);
+      setPausedMs(0);
+      setPauseMark(null);
+    }
+    hydrated.current = true;
+  }, [ready, planKey, saved?.updatedAt]);
   const running = startedAt != null && pauseMark == null;
   const now = useNow(running);
   const snap = scheduleSnapshot(blocks, startedAt, pauseMark ?? now, pausedMs);
+  const done = snap.done && startedAt != null;
+  const spoke = useRef(false);
+  useEffect(() => {
+    if (done && !spoke.current) {
+      spoke.current = true;
+      speak(t.timer.done, state.uiLang, true);
+    }
+    if (!done) spoke.current = false;
+  }, [done, state.uiLang, t.timer.done]);
+
+  function persistPlan(next: { title?: string; blocks?: ScheduleBlock[]; run?: DayPlan["run"] }) {
+    const nextTitle = next.title ?? title;
+    const nextBlocks = next.blocks ?? blocks;
+    const nextRun = next.run === undefined ? { startedAt, pausedMs, pauseMark } : next.run;
+    const plan: DayPlan = {
+      title: nextTitle,
+      blocks: nextBlocks,
+      updatedAt: Date.now(),
+      run: nextRun,
+    };
+    setState((s) => {
+      const prev = s.dayPlans?.[planKey];
+      if (prev && JSON.stringify({ ...prev, updatedAt: 0 }) === JSON.stringify({ ...plan, updatedAt: 0 })) return s;
+      return { ...s, dayPlans: { ...(s.dayPlans ?? {}), [planKey]: plan } };
+    });
+  }
+
   return (
     <ToolSplit className="edu-timer-studio">
       <aside className="edu-panel">
+        <h2>{t.timer.schedule}</h2>
+        <p className="edu-muted">{t.timer.dayPlanHint}</p>
+        <label className="edu-field">
+          {t.timer.dayPlanTitle}
+          <input
+            data-dayplan-title=""
+            value={title}
+            onChange={(e) => {
+              const value = e.target.value;
+              setTitle(value);
+              persistPlan({ title: value });
+            }}
+          />
+        </label>
         {blocks.map((b, i) => (
-          <div key={b.id} className="edu-field">
-            <input value={b.title} onChange={(e) => setBlocks((xs) => xs.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
+          <div key={b.id} className="edu-field edu-dayplan-block" data-dayplan-block={b.title}>
+            <input
+              value={b.title}
+              aria-label={t.timer.dayPlanTitle}
+              onChange={(e) => {
+                const next = blocks.map((x, j) => (j === i ? { ...x, title: e.target.value } : x));
+                setBlocks(next);
+                persistPlan({ blocks: next });
+              }}
+            />
             <input
               type="number"
-              value={Math.round(b.durationMs / 60000)}
-              onChange={(e) => setBlocks((xs) => xs.map((x, j) => (j === i ? { ...x, durationMs: Number(e.target.value) * 60000 } : x)))}
+              min={1}
+              value={Math.max(1, Math.round(b.durationMs / 60000))}
+              onChange={(e) => {
+                const minutes = Math.max(1, Number(e.target.value) || 1);
+                const next = blocks.map((x, j) => (j === i ? { ...x, durationMs: minutes * 60000 } : x));
+                setBlocks(next);
+                persistPlan({ blocks: next });
+              }}
             />
+            <button
+              className="edu-iconbtn"
+              type="button"
+              aria-label={t.timer.removeBlock}
+              disabled={blocks.length <= 1}
+              onClick={() => {
+                const next = blocks.filter((_, j) => j !== i);
+                setBlocks(next);
+                persistPlan({ blocks: next, run: emptyDayPlanRun() });
+                setStartedAt(null);
+                setPausedMs(0);
+                setPauseMark(null);
+              }}
+            >
+              ×
+            </button>
           </div>
         ))}
-        <button className="edu-btn" type="button" onClick={() => setBlocks((xs) => [...xs, { id: uid("b"), title: t.timer.addBlock, durationMs: 5 * 60000 }])}>
+        <button
+          className="edu-btn"
+          type="button"
+          onClick={() => {
+            const next = [...blocks, { id: uid("b"), title: t.timer.addBlock, durationMs: 5 * 60000 }];
+            setBlocks(next);
+            persistPlan({ blocks: next });
+          }}
+        >
           {t.timer.addBlock}
         </button>
+        <button
+          className="edu-btn edu-btn-primary"
+          type="button"
+          onClick={() => {
+            persistPlan({});
+            setSavedNote(true);
+          }}
+        >
+          {t.timer.saveDayPlan}
+        </button>
+        {savedNote || saved ? <p className="edu-muted">{t.timer.dayPlanSaved}</p> : null}
       </aside>
       <section className="edu-stage edu-clay-stage edu-schedule-stage">
-        <h2 className="edu-schedule-now">{snap.block?.title}</h2>
+        <h2 className="edu-schedule-now" data-dayplan-now={snap.block?.title ?? ""}>
+          {snap.block?.title}
+        </h2>
         <div className="edu-schedule-layout">
           <Clock ms={snap.remainingMs} label={snap.done ? t.timer.done : t.timer.schedule} running={running} totalMs={Math.max(1, snap.block?.durationMs ?? 1)} />
           <ol className="edu-schedule-track">
@@ -615,17 +802,37 @@ function Schedule() {
             className="edu-btn edu-btn-primary"
             type="button"
             onClick={() => {
-              if (startedAt == null) setStartedAt(Date.now());
-              else if (pauseMark == null) setPauseMark(Date.now());
-              else {
-                setPausedMs((p) => p + Date.now() - pauseMark);
+              unlockTimerAudio();
+              if (startedAt == null) {
+                const run = { startedAt: Date.now(), pausedMs: 0, pauseMark: null };
+                setStartedAt(run.startedAt);
+                setPausedMs(0);
                 setPauseMark(null);
+                persistPlan({ run });
+              } else if (pauseMark == null) {
+                const mark = Date.now();
+                setPauseMark(mark);
+                persistPlan({ run: { startedAt, pausedMs, pauseMark: mark } });
+              } else {
+                const nextPaused = pausedMs + Date.now() - pauseMark;
+                setPausedMs(nextPaused);
+                setPauseMark(null);
+                persistPlan({ run: { startedAt, pausedMs: nextPaused, pauseMark: null } });
               }
             }}
           >
             {running ? t.pause : t.start}
           </button>
-          <button className="edu-btn" type="button" onClick={() => { setStartedAt(null); setPausedMs(0); setPauseMark(null); }}>
+          <button
+            className="edu-btn"
+            type="button"
+            onClick={() => {
+              setStartedAt(null);
+              setPausedMs(0);
+              setPauseMark(null);
+              persistPlan({ run: emptyDayPlanRun() });
+            }}
+          >
             {t.reset}
           </button>
           <button className="edu-btn" type="button" onClick={() => {

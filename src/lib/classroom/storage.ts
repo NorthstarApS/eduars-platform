@@ -30,6 +30,7 @@ export type ClassroomState = {
   groupRules: Record<string, GroupRule[]>;
   groupSettings: Record<string, GroupClassSettings>;
   stationPlans: Record<string, StationPlan>;
+  dayPlans: Record<string, DayPlan>;
   teaching: TeachingState | null;
   numio: Record<string, unknown>;
   normalPagesText: string;
@@ -63,6 +64,21 @@ export type StationPlan = {
   source: "groups" | "saved" | "manual";
   savedId: string | null;
   fingerprint: string;
+};
+
+export type DayPlanBlock = { id: string; title: string; durationMs: number };
+
+export type DayPlanRun = {
+  startedAt: number | null;
+  pausedMs: number;
+  pauseMark: number | null;
+};
+
+export type DayPlan = {
+  title: string;
+  blocks: DayPlanBlock[];
+  updatedAt: number;
+  run: DayPlanRun | null;
 };
 
 export type GroupClassSettings = {
@@ -229,6 +245,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     groupRules: {},
     groupSettings: {},
     stationPlans: {},
+    dayPlans: {},
     teaching: null,
     numio: {},
     normalPagesText: "",
@@ -297,6 +314,7 @@ export function mergeGuestWorkspace(account: ClassroomState, guest: ClassroomSta
     groupRules: { ...guest.groupRules, ...account.groupRules },
     groupSettings: { ...guest.groupSettings, ...account.groupSettings },
     stationPlans: { ...(guest.stationPlans ?? {}), ...(account.stationPlans ?? {}) },
+    dayPlans: { ...(guest.dayPlans ?? {}), ...(account.dayPlans ?? {}) },
     normalPages: {
       ...(account.normalPages ?? emptyNormalPages()),
       docs,
@@ -525,6 +543,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     groupRules: parsed.groupRules ?? {},
     groupSettings: normalizeGroupSettingsMap(parsed.groupSettings),
     stationPlans: parsed.stationPlans ?? {},
+    dayPlans: parsed.dayPlans ?? {},
     teaching: parsed.teaching ?? null,
     numio: parsed.numio ?? {},
     normalPagesText: typeof parsed.normalPagesText === "string" ? parsed.normalPagesText : "",
