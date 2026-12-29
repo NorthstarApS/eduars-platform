@@ -81,6 +81,8 @@ Samlet HTTP-fejlrate i den målte rejse: **0 / 258 = 0 %**.
 
 Regression: `tests/p2-live-35-lesson.test.ts`.
 
+Offentlig GitHub Actions: Eduars CI run `52571752672` på `3585f52` er completed successfully. Typecheck, migrationer, tests og production build bestod.
+
 ## Residualer til uafhængig QA
 
 - Ved lektionens afslutning viste gem-pillen `Synkroniseringsfejl`. Snapshot revision 48 og den nye profil havde alligevel lektion, quizrapporter og 34 godkendte sedler. QA skal gentage afslutning og gem.
