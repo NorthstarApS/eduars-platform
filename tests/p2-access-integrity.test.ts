@@ -4,7 +4,7 @@ import { ensurePersonalWorkspace } from "../src/server/authz.server.ts";
 import { getPool, query } from "../src/server/db.server.ts";
 import { entitlementsFor } from "../src/server/entitlements.server.ts";
 import { addMemberByEmail, createSchoolOrg, listOrgsFor, listShared } from "../src/server/org.server.ts";
-import { claimGrant, handleSkoleAbcEvent, type SkoleAbcEvent } from "../src/server/skoleabc.server.ts";
+import { claimGrant, claimTokenFor, handleSkoleAbcEvent, signPayload, type SkoleAbcEvent } from "../src/server/skoleabc.server.ts";
 import { loadWorkspace } from "../src/server/workspace.server.ts";
 
 process.env.EDUARS_SKOLEABC_WEBHOOK_SECRET ||= "synthetic-test-secret";
@@ -98,6 +98,77 @@ test("P2 SkoleABC: a redelivered event is handled once", async () => {
   const results = await Promise.all(Array.from({ length: 4 }, () => handleSkoleAbcEvent(purchase)));
   assert.equal(results.filter((r) => "duplicate" in r && !r.duplicate).length, 1);
   assert.equal((await query("select 1 from product_grants where product_code = $1", [product])).rowCount, 1);
+});
+
+test("P2 SkoleABC: a redelivered purchase gives the same code, which is never stored", async () => {
+  const product = `p2-lost-${run}`;
+  const purchase = event("purchase.completed", product, { orderId: "1" });
+  const results = await Promise.all(Array.from({ length: 4 }, () => handleSkoleAbcEvent(purchase)));
+  const tokens = results.map((r) => ("claimToken" in r ? r.claimToken : undefined));
+  assert.equal(new Set(tokens).size, 1);
+  assert.match(tokens[0] ?? "", /^claim_[A-Za-z0-9_-]{43}$/);
+  const stored = await query<{ row: string }>(
+    `select g::text as row from product_grants g where product_code = $1
+     union all select r::text from webhook_receipts r where idempotency_key = $2
+     union all select a::text from audit_events a where target = $1`,
+    [product, purchase.id],
+  );
+  assert.ok(stored.rows.length >= 3);
+  assert.equal(stored.rows.some((r) => r.row.includes(tokens[0] ?? "")), false);
+
+  const a = await user("lost");
+  assert.equal((await claimGrant(a.id, tokens[0] ?? "")).ok, true);
+  assert.deepEqual(await handleSkoleAbcEvent(purchase), { ok: true, duplicate: true, claimToken: tokens[0] }, "also after it is used");
+  assert.notEqual(claimTokenFor(purchase.id), claimTokenFor(`${purchase.id}x`));
+});
+
+test("P2 SkoleABC: a refunded or cancelled purchase gives no code on redelivery", async () => {
+  for (const type of ["purchase.refunded", "purchase.cancelled"] as const) {
+    const product = `p2-nocode-${type}-${run}`;
+    const purchase = event("purchase.completed", product, { orderId: "1" });
+    await handleSkoleAbcEvent(purchase);
+    assert.equal(await outcome(event(type, product, { orderId: "1" })), "revoked");
+    assert.deepEqual(await handleSkoleAbcEvent(purchase), { ok: true, duplicate: true, revoked: true });
+    const a = await user(`nocode${type.slice(9)}`);
+    assert.equal((await claimGrant(a.id, claimTokenFor(purchase.id))).ok, false);
+  }
+});
+
+test("P2 SkoleABC: a purchase from before derived codes is redelivered as before", async () => {
+  const purchase = event("purchase.completed", `p2-old-${run}`, { orderId: "1" });
+  await handleSkoleAbcEvent(purchase);
+  await query("update product_grants set claim_token_hash = 'old-random-code' where source_event_id = $1", [purchase.id]);
+  assert.deepEqual(await handleSkoleAbcEvent(purchase), { ok: true, duplicate: true });
+});
+
+test("P2 SkoleABC: a refund that arrives before its purchase keeps the purchase closed", async () => {
+  const product = `p2-early-${run}`;
+  const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute)).toISOString();
+  const purchase = event("purchase.completed", product, { orderId: "1", occurredAt: at(1) });
+  assert.equal(await outcome(event("purchase.refunded", product, { orderId: "1", occurredAt: at(2) })), "unmatched");
+  assert.deepEqual(await handleSkoleAbcEvent(purchase), { ok: true, duplicate: false, revoked: true });
+  assert.deepEqual(await handleSkoleAbcEvent(purchase), { ok: true, duplicate: true, revoked: true });
+  const a = await user("early");
+  assert.equal((await claimGrant(a.id, claimTokenFor(purchase.id))).ok, false);
+
+  assert.ok(await buy(product, { orderId: "2", occurredAt: at(1) }), "another order is not affected");
+  assert.ok(await buy(`${product}-x`, { orderId: "1", occurredAt: at(1) }), "nor another product");
+  assert.ok(await buy(product, { orderId: "1", occurredAt: at(3) }), "nor a later purchase on the order");
+  // Now the refund finds the first purchase, but the second one is still on its way.
+  assert.equal(await outcome(event("purchase.cancelled", product, { orderId: "1", occurredAt: at(5) })), "revoked");
+  assert.equal(await buy(product, { orderId: "1", occurredAt: at(4) }), "");
+  assert.equal(await buy(product, { orderId: "1", occurredAt: "not a date" }), "", "an unreadable time gives no access");
+});
+
+test("P2 SkoleABC: signature matches the example the WooCommerce draft is tested against", () => {
+  const before = process.env.EDUARS_SKOLEABC_WEBHOOK_SECRET;
+  process.env.EDUARS_SKOLEABC_WEBHOOK_SECRET = "synthetic-vector-secret";
+  try {
+    const raw = '{"id":"wc:1001:test-pakke:completed:1","type":"purchase.completed","productCode":"test-pakke","orderId":"1001","occurredAt":"2026-01-01T12:00:00.000Z"}';
+    assert.equal(signPayload(raw, "1767268800000"), "e1120f50572f018e60fc8d84ebe55dd09ccd81f2ad5ca0485f0dc24e885a9cef");
+  } finally {
+    process.env.EDUARS_SKOLEABC_WEBHOOK_SECRET = before;
+  }
 });
 
 test("P2 SkoleABC: simultaneous claims give access to one user and import the pack once", async () => {

@@ -2,8 +2,10 @@ import { createHmac, timingSafeEqual, createHash } from "node:crypto";
 import { query, withTx } from "./db.server";
 import { optionalEnv } from "./env.server";
 import { uid } from "../lib/classroom/id";
+import { checkRateLimit, rateLimitResponse } from "./rate-limit.server";
 import { ensurePersonalWorkspace } from "./authz.server";
 import { loadWorkspace, saveWorkspace } from "./workspace.server";
+import { cleanClaimCode } from "../lib/skoleabc-claim";
 import { SKOLEABC_PACK_LESSONS, SKOLEABC_PACK_QUIZZES, SKOLEABC_PACK_TITLE } from "../lib/skoleabc-pack";
 
 export type SkoleAbcEvent = {
@@ -36,6 +38,15 @@ export function verifySignature(raw: string, timestamp: string, signature: strin
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
+/**
+ * The claim code is derived from the event id, so a redelivered purchase gives the same code even
+ * though only its hash is stored. The prefix keeps it apart from signatures, which start with a timestamp.
+ */
+export function claimTokenFor(eventId: string) {
+  if (!secret()) throw new Error("skoleabc-secret-missing");
+  return `claim_${createHmac("sha256", secret()).update(`claim-token:v1:${eventId}`).digest("base64url")}`;
+}
+
 /** Stored on the receipt, so refunds without a safe match can be followed up by hand. */
 type RefundOutcome = "revoked" | "already-revoked" | "unmatched";
 
@@ -50,19 +61,24 @@ export async function handleSkoleAbcEvent(event: SkoleAbcEvent) {
        on conflict (source, idempotency_key) do nothing returning id`,
       [uid("wh"), event.id, event],
     );
-    if (!receipt.rowCount) return { ok: true as const, duplicate: true as const };
+    if (!receipt.rowCount) {
+      return { ok: true as const, duplicate: true as const, ...(event.type === "purchase.completed" ? await reissueClaim(q, event) : {}) };
+    }
 
     if (event.type === "purchase.completed") {
-      const claim = uid("claim");
+      const claim = claimTokenFor(event.id);
+      // The refund may have arrived first. The purchase is still recorded, but closed from the start.
+      const status = (await earlierRefund(q, event, orderId)) ?? "pending";
       await q(
         `insert into product_grants (id, claim_token_hash, product_code, status, order_ref, source_event_id)
-         values ($1,$2,$3,'pending',$4,$5)`,
-        [uid("grant"), sha256(claim), event.productCode, orderId, event.id],
+         values ($1,$2,$3,$4,$5,$6)`,
+        [uid("grant"), sha256(claim), event.productCode, status, orderId, event.id],
       );
       await q("insert into audit_events (action, target, payload) values ('skoleabc.purchase',$1,$2)", [
         event.productCode,
         { eventId: event.id },
       ]);
+      if (status !== "pending") return { ok: true as const, duplicate: false as const, revoked: true as const };
       return { ok: true as const, duplicate: false as const, claimToken: claim };
     }
 
@@ -75,6 +91,38 @@ export async function handleSkoleAbcEvent(event: SkoleAbcEvent) {
 
     return { ok: false as const, error: "unknown-event" as const };
   });
+}
+
+/** Gives the code again for a redelivered purchase, unless the purchase has been refunded or cancelled. */
+async function reissueClaim(q: typeof query, event: SkoleAbcEvent) {
+  const claim = claimTokenFor(event.id);
+  // Purchases from before derived codes have another hash. They get no code here, as before.
+  const res = await q<{ status: string }>(
+    "select status from product_grants where source_event_id = $1 and product_code = $2 and claim_token_hash = $3",
+    [event.id, event.productCode, sha256(claim)],
+  );
+  if (!res.rows[0]) return {};
+  return ["pending", "claimed"].includes(res.rows[0].status) ? { claimToken: claim } : { revoked: true as const };
+}
+
+/**
+ * Looks for a refund or cancellation of the same order that happened after this purchase but was
+ * received before it. A later purchase on the same order is a new one and stays open. Times that
+ * cannot be read count as a refund of this purchase, so nobody gets access by mistake.
+ */
+async function earlierRefund(q: typeof query, event: SkoleAbcEvent, orderId: string | null) {
+  if (!orderId) return null;
+  const res = await q<{ type: string; occurred_at: string | null }>(
+    `select payload->>'type' as type, payload->>'occurredAt' as occurred_at from webhook_receipts
+     where source = 'skoleabc' and payload->>'type' in ('purchase.refunded', 'purchase.cancelled')
+       and payload->>'productCode' = $1 and trim(payload->>'orderId') = $2
+     order by received_at desc`,
+    [event.productCode, orderId],
+  );
+  const bought = Date.parse(event.occurredAt);
+  const match = res.rows.find((row) => !(Date.parse(row.occurred_at ?? "") < bought));
+  if (!match) return null;
+  return match.type === "purchase.refunded" ? "refunded" : "cancelled";
 }
 
 type GrantRow = { id: string; user_id: string | null; status: string };
@@ -125,8 +173,8 @@ async function recordRefund(q: typeof query, event: SkoleAbcEvent, orderId: stri
 }
 
 export async function claimGrant(userId: string, claimToken: string) {
-  const hash = sha256(claimToken);
-  const productCode = await withTx(async (q) => {
+  const hash = sha256(cleanClaimCode(claimToken));
+  const claim = await withTx(async (q) => {
     // One statement decides the winner, so two simultaneous claims cannot both get access.
     const claimed = await q<{ id: string; product_code: string }>(
       `update product_grants set status = 'claimed', user_id = $2, claimed_at = now()
@@ -140,24 +188,42 @@ export async function claimGrant(userId: string, claimToken: string) {
         "select product_code from product_grants where claim_token_hash = $1 and status = 'claimed' and user_id = $2",
         [hash, userId],
       );
-      return own.rows[0]?.product_code ?? null;
+      return own.rows[0] ? { productCode: own.rows[0].product_code, again: true } : null;
     }
     await q(
       "insert into entitlements (id, subject_type, subject_id, source, status, payload) values ($1,'user',$2,'skoleabc_access','active',$3)",
       [uid("ent"), userId, { productCode: grant.product_code, pack: SKOLEABC_PACK_TITLE, grantId: grant.id }],
     );
-    return grant.product_code;
+    return { productCode: grant.product_code, again: false };
   });
-  if (!productCode) return { ok: false as const, error: "invalid-claim" as const };
+  // One answer for unknown, used, refunded and cancelled codes, so it cannot be used to probe codes.
+  if (!claim) return { ok: false as const, error: "invalid-claim" as const };
 
-  await importPack(userId);
+  try {
+    await importPack(userId);
+  } catch (error) {
+    // The access is already saved. The same user can send the code again to get the material.
+    console.error(`[skoleabc] pack import failed: ${error instanceof Error ? error.message : "unknown"}`);
+    return { ok: false as const, error: "import-failed" as const };
+  }
   return {
     ok: true as const,
-    productCode,
+    alreadyClaimed: claim.again,
+    productCode: claim.productCode,
     packTitle: SKOLEABC_PACK_TITLE,
     lessonTitles: SKOLEABC_PACK_LESSONS.map((lesson) => lesson.title),
     quizTitles: SKOLEABC_PACK_QUIZZES.map((quiz) => quiz.title),
   };
+}
+
+/** The answer to POST /api/skoleabc/claim for a signed-in user. */
+export async function claimResponse(userId: string, request: Request): Promise<Response> {
+  const limit = checkRateLimit("skoleabc.claim", userId, { max: 20, windowMs: 60_000 });
+  if (!limit.allowed) return rateLimitResponse(limit);
+  const body = (await request.json().catch(() => null)) as { claimToken?: unknown } | null;
+  const result = await claimGrant(userId, typeof body?.claimToken === "string" ? body.claimToken : "");
+  const status = result.ok ? 200 : result.error === "import-failed" ? 503 : 400;
+  return Response.json(result, { status, headers: { "cache-control": "no-store" } });
 }
 
 /** Adds missing pack material. Starts over from fresh data if the teacher saved in the meantime. */
