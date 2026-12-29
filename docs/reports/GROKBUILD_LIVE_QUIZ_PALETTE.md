@@ -68,7 +68,7 @@ QA-baseline på port `4391` og databasen `eduars_qa_indep_20261229` er ikke rør
 | `npm test` | 2 + 147 bestået, 0 fejlet |
 | `NODE_ENV=production npm run build` | Bestået |
 
-GitHub CI aflæses efter push af denne branch.
+Offentlig GitHub Actions: Eduars CI run `52557880625` på `f6c425d` er completed successfully. Typecheck, migrationer, tests og production build bestod.
 
 ## Afgrænsning
 
