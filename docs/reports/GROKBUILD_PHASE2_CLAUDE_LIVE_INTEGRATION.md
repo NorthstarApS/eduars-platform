@@ -59,6 +59,7 @@ Database `eduars_grokbuild_integrate`. Port `127.0.0.1:5288`. Lokal mail. Syntet
 | `npm run build:hash` | `a7a542361d09259c11b265f3f0788ede266835d28d4233ebf5d2c4d6286b0623` |
 | `php integrations/skoleabc-woocommerce/tests/run.php` | 51 af 51 |
 | Browser, Chromium på 127.0.0.1:5288 | 18 af 18 udviklertjek bestået |
+| GitHub CI | Eduars CI #21 på `18c4c41` completed successfully |
 
 Browser: to lærere oprettet med lokal mail, klasser med syntetiske elever, live-rum, elev-join, lærerens næste spørgsmål synligt for eleven, indløsningsside, 1920×1080 og 390 px smoke. To lærere kunne ikke læse hinandens klasser. Webhook uden signatur og med forældet signatur gav 401. Elev-poll og elevside lækkede ikke teacher token.
 
