@@ -134,6 +134,7 @@ Incomplete payload during the live lesson: HTTP 400 `invalid-event`, events 35 â
 | `npm run typecheck` | Passed |
 | `npm test` | 2 + 186 passed, 0 failed |
 | `NODE_ENV=production npm run build` | Passed |
+| Public GitHub Actions | Eduars CI run `52607983108` on `bfc4123` completed successfully |
 
 Regression added in `tests/p2-live-35-lesson.test.ts`:
 
