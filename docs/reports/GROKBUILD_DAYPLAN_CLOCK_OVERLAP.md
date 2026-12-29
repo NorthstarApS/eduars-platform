@@ -98,6 +98,7 @@ Countdown clock size is unchanged.
 | Production build hash (`.output`, 281 files) | `b829e29d2a84c0ddaaea04afef992b392fca331e228379816f4940986118953c` |
 | Secret scan of the diff | no live secrets |
 | GitHub CI on `ba5642d` | PASS, [Eduars CI #52590638726](https://github.com/NorthstarApS/eduars-platform/actions/runs/52590638726) |
+| GitHub CI on report tip `af105e3` | PASS, [Eduars CI #52591897190](https://github.com/NorthstarApS/eduars-platform/actions/runs/52591897190) |
 
 Browser: Playwright, Chromium `/usr/bin/chromium-browser`, production server on `127.0.0.1:5308`. Viewports 1920×1080, 1440×900 and 390×844.
 
