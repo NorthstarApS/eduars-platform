@@ -77,6 +77,17 @@ test("TimerStudio persists day plans and countdown reset", () => {
   assert.match(src, /#dagsplan|dagsplan/);
 });
 
+test("day-plan and station clocks stay inside stretched layout columns", () => {
+  const css = readFileSync("src/styles/classroom.css", "utf8");
+  assert.match(css, /\.edu-timer-page \.edu-stage\.edu-clay-stage\.edu-schedule-stage[\s\S]*align-items:\s*stretch/);
+  assert.match(css, /\.edu-timer-page \.edu-stage\.edu-clay-stage\.edu-station-stage[\s\S]*align-items:\s*stretch/);
+  assert.match(css, /\.edu-schedule-stage \.edu-clock-face[\s\S]*max-width:\s*100%/);
+  assert.match(css, /\.edu-station-stage \.edu-clock-face[\s\S]*max-width:\s*100%/);
+  assert.match(css, /\.edu-schedule-layout[\s\S]*align-self:\s*stretch/);
+  assert.match(css, /\.edu-station-layout[\s\S]*minmax\(220px,\s*0\.78fr\)/);
+  assert.match(css, /\[data-mode="classroom"\] \.edu-timer-page \.edu-adaptive[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
+
 test("dayPlans persist in workspace_snapshots.state", async () => {
   const ts = Date.now();
   const userId = "usr_wave1_" + ts;
