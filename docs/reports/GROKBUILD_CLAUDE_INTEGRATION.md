@@ -35,7 +35,7 @@ Isoleret database `eduars_grokbuild`. Lokal mail. Ingen rigtige elevdata.
 | `NODE_ENV=production npm run build` | Bestået |
 | `npm run build:hash` | `7990cc456d70e24aeba9cc2f4ddfeeaf1e3c69455faaa1d1d7994e1fd6b6e04c` |
 | `php tests/run.php` | 51 af 51 bestået |
-| GitHub CI | Afventer push |
+| GitHub CI | Kunne ikke aflæses. `gh` findes ikke, og GitHub API svarer 404 uden token. Repoet er privat. |
 
 ## Kendte begrænsninger
 
