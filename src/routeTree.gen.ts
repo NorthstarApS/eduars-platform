@@ -26,12 +26,15 @@ import { Route as LocaleKlasseToolRouteImport } from './routes/$locale/klasse/$t
 import { Route as LocaleKlasseBibliotekRouteImport } from './routes/$locale/klasse/bibliotek'
 import { Route as LocaleKlasseVisRouteImport } from './routes/$locale/klasse/vis'
 import { Route as LocaleKontoIndexRouteImport } from './routes/$locale/konto/index'
+import { Route as LocaleKontoIndloesRouteImport } from './routes/$locale/konto/indloes'
 import { Route as LocaleKontoNulstilRouteImport } from './routes/$locale/konto/nulstil'
 import { Route as LocaleVaerktoejerIndexRouteImport } from './routes/$locale/vaerktoejer/index'
 import { Route as LocaleVaerktoejerSlugRouteImport } from './routes/$locale/vaerktoejer/$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiEntitlementsTestRouteImport } from './routes/api/entitlements/test'
+import { Route as ApiLiveEventRouteImport } from './routes/api/live/event'
 import { Route as ApiLiveJoinRouteImport } from './routes/api/live/join'
+import { Route as ApiLiveLeaveRouteImport } from './routes/api/live/leave'
 import { Route as ApiLiveOpenRouteImport } from './routes/api/live/open'
 import { Route as ApiLivePollRouteImport } from './routes/api/live/poll'
 import { Route as ApiMailPreviewRouteImport } from './routes/api/mail/preview'
@@ -123,6 +126,11 @@ const LocaleKontoIndexRoute = LocaleKontoIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LocaleKontoRoute,
 } as any)
+const LocaleKontoIndloesRoute = LocaleKontoIndloesRouteImport.update({
+  id: '/indloes',
+  path: '/indloes',
+  getParentRoute: () => LocaleKontoRoute,
+} as any)
 const LocaleKontoNulstilRoute = LocaleKontoNulstilRouteImport.update({
   id: '/nulstil',
   path: '/nulstil',
@@ -148,9 +156,19 @@ const ApiEntitlementsTestRoute = ApiEntitlementsTestRouteImport.update({
   path: '/api/entitlements/test',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLiveEventRoute = ApiLiveEventRouteImport.update({
+  id: '/api/live/event',
+  path: '/api/live/event',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLiveJoinRoute = ApiLiveJoinRouteImport.update({
   id: '/api/live/join',
   path: '/api/live/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLiveLeaveRoute = ApiLiveLeaveRouteImport.update({
+  id: '/api/live/leave',
+  path: '/api/live/leave',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLiveOpenRoute = ApiLiveOpenRouteImport.update({
@@ -195,11 +213,14 @@ export interface FileRoutesByFullPath {
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
+  '/$locale/konto/indloes': typeof LocaleKontoIndloesRoute
   '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
+  '/api/live/event': typeof ApiLiveEventRoute
   '/api/live/join': typeof ApiLiveJoinRoute
+  '/api/live/leave': typeof ApiLiveLeaveRoute
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
@@ -222,11 +243,14 @@ export interface FileRoutesByTo {
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
+  '/$locale/konto/indloes': typeof LocaleKontoIndloesRoute
   '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
+  '/api/live/event': typeof ApiLiveEventRoute
   '/api/live/join': typeof ApiLiveJoinRoute
+  '/api/live/leave': typeof ApiLiveLeaveRoute
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
@@ -253,11 +277,14 @@ export interface FileRoutesById {
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
+  '/$locale/konto/indloes': typeof LocaleKontoIndloesRoute
   '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
   '/$locale/vaerktoejer/$slug': typeof LocaleVaerktoejerSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/entitlements/test': typeof ApiEntitlementsTestRoute
+  '/api/live/event': typeof ApiLiveEventRoute
   '/api/live/join': typeof ApiLiveJoinRoute
+  '/api/live/leave': typeof ApiLiveLeaveRoute
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
@@ -285,11 +312,14 @@ export interface FileRouteTypes {
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
     | '/$locale/klasse/vis'
+    | '/$locale/konto/indloes'
     | '/$locale/konto/nulstil'
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
+    | '/api/live/event'
     | '/api/live/join'
+    | '/api/live/leave'
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
@@ -312,11 +342,14 @@ export interface FileRouteTypes {
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
     | '/$locale/klasse/vis'
+    | '/$locale/konto/indloes'
     | '/$locale/konto/nulstil'
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
+    | '/api/live/event'
     | '/api/live/join'
+    | '/api/live/leave'
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
@@ -342,11 +375,14 @@ export interface FileRouteTypes {
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
     | '/$locale/klasse/vis'
+    | '/$locale/konto/indloes'
     | '/$locale/konto/nulstil'
     | '/$locale/vaerktoejer/$slug'
     | '/api/auth/$'
     | '/api/entitlements/test'
+    | '/api/live/event'
     | '/api/live/join'
+    | '/api/live/leave'
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
@@ -367,7 +403,9 @@ export interface RootRouteChildren {
   ApiWorkspaceRoute: typeof ApiWorkspaceRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiEntitlementsTestRoute: typeof ApiEntitlementsTestRoute
+  ApiLiveEventRoute: typeof ApiLiveEventRoute
   ApiLiveJoinRoute: typeof ApiLiveJoinRoute
+  ApiLiveLeaveRoute: typeof ApiLiveLeaveRoute
   ApiLiveOpenRoute: typeof ApiLiveOpenRoute
   ApiLivePollRoute: typeof ApiLivePollRoute
   ApiMailPreviewRoute: typeof ApiMailPreviewRoute
@@ -496,6 +534,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleKontoIndexRouteImport
       parentRoute: typeof LocaleKontoRoute
     }
+    '/$locale/konto/indloes': {
+      id: '/$locale/konto/indloes'
+      path: '/indloes'
+      fullPath: '/$locale/konto/indloes'
+      preLoaderRoute: typeof LocaleKontoIndloesRouteImport
+      parentRoute: typeof LocaleKontoRoute
+    }
     '/$locale/konto/nulstil': {
       id: '/$locale/konto/nulstil'
       path: '/nulstil'
@@ -531,11 +576,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEntitlementsTestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/live/event': {
+      id: '/api/live/event'
+      path: '/api/live/event'
+      fullPath: '/api/live/event'
+      preLoaderRoute: typeof ApiLiveEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/live/join': {
       id: '/api/live/join'
       path: '/api/live/join'
       fullPath: '/api/live/join'
       preLoaderRoute: typeof ApiLiveJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/live/leave': {
+      id: '/api/live/leave'
+      path: '/api/live/leave'
+      fullPath: '/api/live/leave'
+      preLoaderRoute: typeof ApiLiveLeaveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/live/open': {
@@ -595,11 +654,13 @@ const LocaleKlasseRouteWithChildren = LocaleKlasseRoute._addFileChildren(
 )
 
 interface LocaleKontoRouteChildren {
+  LocaleKontoIndloesRoute: typeof LocaleKontoIndloesRoute
   LocaleKontoNulstilRoute: typeof LocaleKontoNulstilRoute
   LocaleKontoIndexRoute: typeof LocaleKontoIndexRoute
 }
 
 const LocaleKontoRouteChildren: LocaleKontoRouteChildren = {
+  LocaleKontoIndloesRoute: LocaleKontoIndloesRoute,
   LocaleKontoNulstilRoute: LocaleKontoNulstilRoute,
   LocaleKontoIndexRoute: LocaleKontoIndexRoute,
 }
@@ -650,7 +711,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWorkspaceRoute: ApiWorkspaceRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiEntitlementsTestRoute: ApiEntitlementsTestRoute,
+  ApiLiveEventRoute: ApiLiveEventRoute,
   ApiLiveJoinRoute: ApiLiveJoinRoute,
+  ApiLiveLeaveRoute: ApiLiveLeaveRoute,
   ApiLiveOpenRoute: ApiLiveOpenRoute,
   ApiLivePollRoute: ApiLivePollRoute,
   ApiMailPreviewRoute: ApiMailPreviewRoute,

@@ -121,7 +121,16 @@ export function LessonFlowTool({ locale }: { locale: Locale }) {
                   type="button"
                   onClick={() => {
                     setLive(false);
-                    setState((s) => ({ ...s, mode: "studio" }));
+                    setState((s) => ({ ...s, mode: "studio", teaching: s.teaching ? { ...s.teaching, status: "ended" } : s.teaching }));
+                    void saveTeachingRun({
+                      data: {
+                        lessonId: lesson.id,
+                        classId: state.activeClassId ?? null,
+                        status: "ended",
+                        stepIndex: index,
+                        timer: { endedAt: Date.now() },
+                      },
+                    }).catch(() => undefined);
                     try {
                       const raw = localStorage.getItem("eduars.live.lesson") ?? sessionStorage.getItem("eduars.live.lesson");
                       const saved = raw ? (JSON.parse(raw) as { code?: string; teacherToken?: string }) : null;

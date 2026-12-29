@@ -308,7 +308,7 @@ export function publicRoom(room: Room) {
     kind: room.kind,
     payload: room.payload,
     students: room.students.map((s) => ({ id: s.id, name: s.name, connected: s.connected !== false })),
-    events: room.events.slice(-200),
+    events: room.events.slice(-400),
     createdAt: room.createdAt,
     lastActivity: room.lastActivity,
   };
@@ -357,13 +357,19 @@ export function mergeRooms(list: Room[]) {
       rooms.set(room.code, { ...room, ownerUserId: room.ownerUserId ?? null });
       continue;
     }
+    // A stale database or disk snapshot must not overwrite a newer in-memory change.
+    const incomingNewer = room.lastActivity > existing.lastActivity;
     rooms.set(room.code, {
       ...existing,
-      ...room,
-      ownerUserId: room.ownerUserId ?? existing.ownerUserId,
-      teacherToken: room.teacherToken || existing.teacherToken,
-      teacherTokenHash: room.teacherTokenHash || existing.teacherTokenHash,
+      ...(incomingNewer ? room : {}),
+      ownerUserId: (incomingNewer ? room.ownerUserId : existing.ownerUserId) ?? existing.ownerUserId ?? room.ownerUserId ?? null,
+      teacherToken: existing.teacherToken || room.teacherToken,
+      teacherTokenHash: incomingNewer
+        ? room.teacherTokenHash || existing.teacherTokenHash
+        : existing.teacherTokenHash || room.teacherTokenHash,
       teacherTokenHashes: [...new Set([...allTeacherTokenHashes(existing), ...allTeacherTokenHashes(room)])].slice(-5),
+      payload: incomingNewer ? room.payload : existing.payload,
+      lastActivity: Math.max(existing.lastActivity, room.lastActivity),
       events: room.events.length >= existing.events.length ? room.events : existing.events,
       students: room.students.length >= existing.students.length ? room.students : existing.students,
     });

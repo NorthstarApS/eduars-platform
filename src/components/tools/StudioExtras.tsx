@@ -231,11 +231,13 @@ export function Die({ face }: { face: number }) {
 
 export function PollTool() {
   const { t } = useClassroom();
+  const lesson = useLessonLive();
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
   const [live, setLive] = useState<PublicRoom | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
+    if (lesson) return;
     let cancelled = false;
     try {
       const raw = localStorage.getItem("eduars.live.poll") ?? sessionStorage.getItem("eduars.live.poll");
@@ -256,7 +258,28 @@ export function PollTool() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [lesson]);
+  useEffect(() => {
+    if (lesson?.room) setLive(lesson.room);
+  }, [lesson?.room]);
+  useEffect(() => {
+    if (!lesson?.handle || !open) return;
+    const cleanOptions = options.map((opt) => opt.trim()).filter(Boolean);
+    if (!question.trim() || cleanOptions.length < 2) return;
+    void patchLiveRoom({
+      data: {
+        code: lesson.handle.code,
+        teacherToken: lesson.handle.teacherToken,
+        payload: {
+          activity: "poll",
+          question: question.trim(),
+          options: cleanOptions,
+          className: lesson.className,
+          lessonTitle: lesson.lessonTitle,
+        },
+      },
+    });
+  }, [lesson?.handle, lesson?.className, lesson?.lessonTitle, open, options, question]);
   const votes = useMemo(() => {
     const source = Array.isArray(live?.payload.options) ? (live?.payload.options as string[]) : options;
     const counts = source.map(() => 0);
@@ -278,16 +301,24 @@ export function PollTool() {
   if (open) {
     return (
       <div className="edu-main edu-live-play">
-        <RoomLobby
-          kind="poll"
-          compact
-          autoStart
-          payload={{ question, options }}
-          onRoom={(room) => {
-            setLive(room);
-            if (!room) setOpen(false);
-          }}
-        />
+        {lesson ? (
+          <section className="edu-panel keep">
+            <p>
+              {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
+            </p>
+          </section>
+        ) : (
+          <RoomLobby
+            kind="poll"
+            compact
+            autoStart
+            payload={{ question, options }}
+            onRoom={(room) => {
+              setLive(room);
+              if (!room) setOpen(false);
+            }}
+          />
+        )}
         <section className="edu-clay-stage">
           <h1>{shownQuestion || t.poll.title}</h1>
           {shownOptions.map((opt, i) => (
@@ -339,6 +370,7 @@ export function PollTool() {
 
 export function WordCloudTool() {
   const { t } = useClassroom();
+  const lesson = useLessonLive();
   const [prompt, setPrompt] = useState("");
   const [live, setLive] = useState<PublicRoom | null>(null);
   const words = useMemo(() => {
@@ -354,17 +386,43 @@ export function WordCloudTool() {
     return [...bag.entries()].sort((a, b) => b[1] - a[1]);
   }, [live]);
   const max = words[0]?.[1] ?? 1;
+  useEffect(() => {
+    if (lesson?.room) setLive(lesson.room);
+  }, [lesson?.room]);
+  useEffect(() => {
+    if (!lesson?.handle) return;
+    void patchLiveRoom({
+      data: {
+        code: lesson.handle.code,
+        teacherToken: lesson.handle.teacherToken,
+        payload: {
+          activity: "cloud",
+          prompt: prompt.trim() || t.cloud.prompt,
+          className: lesson.className,
+          lessonTitle: lesson.lessonTitle,
+        },
+      },
+    });
+  }, [lesson?.handle, lesson?.className, lesson?.lessonTitle, prompt, t.cloud.prompt]);
   return (
     <div className="edu-main edu-live-play">
       <aside>
-        <section className="edu-panel">
+        <section className="edu-panel keep">
           <h1>{t.cloud.title}</h1>
           <label className="edu-field">
             {t.cloud.prompt}
             <input value={prompt} onChange={(e) => setPrompt(e.target.value)} />
           </label>
         </section>
-        <RoomLobby kind="cloud" compact autoStart payload={{ prompt }} onRoom={setLive} />
+        {lesson ? (
+          <section className="edu-panel keep">
+            <p>
+              {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
+            </p>
+          </section>
+        ) : (
+          <RoomLobby kind="cloud" compact autoStart payload={{ prompt }} onRoom={setLive} />
+        )}
       </aside>
       <section className="edu-clay-stage edu-cloud">
         {words.length === 0 ? (

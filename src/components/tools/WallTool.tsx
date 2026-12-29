@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uid } from "../../lib/classroom/id";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import type { WallNote } from "../../lib/classroom/storage";
+import { useLessonLive } from "../classroom/LessonLive";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useClassroom } from "../classroom/state";
 
@@ -9,6 +10,7 @@ const COLORS = ["#fde68a", "#bbf7d0", "#bfdbfe", "#fbcfe8", "#ddd6fe"];
 
 export function WallTool() {
   const { t, state, setState } = useClassroom();
+  const lesson = useLessonLive();
   const [text, setText] = useState("");
   const [color, setColor] = useState(COLORS[0]);
   const pending = state.wallPending ?? [];
@@ -35,12 +37,24 @@ export function WallTool() {
     setState((s) => ({ ...s, wallPending: [...(s.wallPending ?? []), ...incoming.filter((n) => n.text)] }));
   }
 
+  useEffect(() => {
+    if (lesson?.room) ingest(lesson.room);
+  }, [lesson?.room]);
+
   const approved = state.wallApproved.filter((n) => n.status === "approved");
 
   return (
     <div className="edu-main edu-live-play">
       <aside>
-        <RoomLobby kind="wall" compact autoStart payload={{}} onRoom={ingest} />
+        {lesson ? (
+          <section className="edu-panel keep">
+            <p>
+              {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
+            </p>
+          </section>
+        ) : (
+          <RoomLobby kind="wall" compact autoStart payload={{}} onRoom={ingest} />
+        )}
         <div className="edu-panel keep">
           <label className="edu-field">
             {t.wall.prompt}

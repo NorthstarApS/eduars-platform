@@ -73,12 +73,12 @@ export function QuizTool() {
 
   useEffect(() => {
     if (!lesson || play || editing) return;
-    const first = ready[0];
+    const first = mine.find((q) => q.questions.length) ?? ready[0];
     if (!first) return;
     setPlay(first);
     setQIndex(0);
     setReveal(false);
-  }, [editing, lesson, play, ready]);
+  }, [editing, lesson, mine, play, ready]);
 
   useEffect(() => {
     if (!lesson?.handle || !play) return;
@@ -98,6 +98,17 @@ export function QuizTool() {
       },
     });
   }, [lesson?.handle, lesson?.className, lesson?.lessonTitle, play, qIndex, reveal]);
+
+  useEffect(() => {
+    if (!handle || !play || lesson) return;
+    void patchLiveRoom({
+      data: {
+        code: handle.code,
+        teacherToken: handle.teacherToken,
+        payload: { title: play.title, questions: play.questions, qIndex, reveal },
+      },
+    });
+  }, [handle, lesson, play, qIndex, reveal]);
 
   useEffect(() => {
     if (lesson?.room) setLive(lesson.room);
