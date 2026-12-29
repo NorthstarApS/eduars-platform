@@ -1534,3 +1534,10 @@
     zoom: 1.6;
   }
 }
+
+/* Class wall: notes keep their own height, long words stay inside, and the teacher's remove button sits below the text. */
+.edu-wall { align-items: start; align-content: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.edu-wall .edu-note { overflow-wrap: break-word; hyphens: auto; min-width: 0; }
+.edu-wall .edu-note:has(> .edu-iconbtn) { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 4px; }
+.edu-wall .edu-note > .edu-iconbtn { align-self: flex-end; margin-right: -10px; background: transparent; border-color: transparent; box-shadow: none; }
+@media print { .edu-wall .edu-note > .edu-iconbtn { display: none; } }
