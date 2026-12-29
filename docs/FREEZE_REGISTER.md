@@ -83,3 +83,22 @@ Fejl og afvigelser fundet af uafhængig QA på RC1 (`99f3f52`):
 Blokeret/ikke verificeret: reel Brevo-levering `BLOCKED`; redaktionel QA af `de`/`sv`/`nb` `UNVERIFIED`.
 
 RC1 forbliver frosset og ændres ikke. Rettelser sker i `develop` og kræver en ny releasekandidat med ny uafhængig QA; RC1's afvisning arves ikke som godkendelse af senere builds.
+
+---
+
+## Build: `rc2-2026-12-29-92d5372`
+
+- **Branch:** `release/2026-12-29-rc2`
+- **Kilde-commit (kode under test):** `92d53721a943c8e6fd79e79e834b9287b40aca20`
+- **Fuld `.output` Build-hash (SHA-256, 281 filer):** `eaaf548139e2db435a1629b71cb4183a05d900164f0ede1b85fc58406a350e57`
+- **Klient-entry:** `/assets/index-CXksHzZR.js` (`72c750f208b76e16dc7b859f16a1cef002b5ae806346529b0d04dc6000bab314`)
+- **Server-entry:** `server/index.mjs` (`0d7661c76668fe0baa789f098e8c52b6c164e344a8dcc2fd16b6d8bc4bb827d2`)
+- **Node:** `v20.20.2`
+- **Miljø:** `evo` (`10.0.0.10`), isoleret RC2 `127.0.0.1:5304`, database `eduars_rc2_20261229` (migration `001`–`007` + Better Auth)
+- **Automatiske tests:** typecheck PASS; `npm test` 2 + 172 PASS; production build PASS
+- **Backup/gendannelse:** udført på `eduars_rc2_20261229` og gendannet til `eduars_rc2_restore_20261229` (ikke 28. december-backup)
+- **Godkendelsesstatus:** `NOT_RELEASE_READY` — **IKKE GODKENDT TIL RELEASE**. Uafhængig QA af den kombinerede kildecommit gav `COMBINED_CRITERIA_HOLD / NOT_RELEASE_READY` og anbefalede ikke merge til `develop`.
+- **OIDC:** `BLOCKED` — OAuth-hemmeligheder mangler i grokbot-miljøfiler; afventer secrets og ejer-scope.
+- **RC1:** `release/2026-12-28-rc1` @ `99f3f5275cfe70586c4bdb35bf86339e4dc778dd` er urørt.
+
+RC2 er en isoleret testkandidat til rettelser. Den må ikke merges til `develop` eller `main`, og den erstatter ikke frossen staging.
