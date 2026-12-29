@@ -1,6 +1,7 @@
 # GrokBuild QA defect closure — 2026-12-29
 
 **Branch:** `fix/grokbuild-qa-20261229`  
+**Commit:** `5a34a9a95914ff6f342dee6a53a5756c57a0f73b` plus this report update  
 **Base:** `origin/develop` `04ff730833cd24611d1c8087bc0447796108a236` (unchanged after fetch)  
 **Worktree:** `/mnt/ai-data2/eduars/worktrees/fix-grokbuild-qa-20261229`  
 **Isolated verification:** `127.0.0.1:5294`, database `eduars_grokbuild_qa_fix`  
@@ -111,6 +112,7 @@ The independent QA environment on commit `04ff730`, port `4391`, database `eduar
 | Browser accept checks | 24/24 PASS |
 | Favorites/groups/seating after server restart | PASS |
 | Fullscreen seating | PASS (`document.fullscreenElement` = `.edu-seating-shell`) |
+| Public GitHub CI on `5a34a9a` | PASS — https://github.com/NorthstarApS/eduars-platform/actions/runs/52559825098 |
 
 Migration 007 was applied on the isolated database before testing. `workspace_snapshots.state` remains authoritative.
 
