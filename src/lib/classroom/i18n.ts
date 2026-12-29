@@ -223,7 +223,8 @@ const da: Messages = {
     dayPlanHint: "Blokke gemmes på klassen og kan åbnes igen efter genstart.",
     saveDayPlan: "Gem dagsplan",
     dayPlanSaved: "Dagsplanen er gemt.",
-    soundOn: "Lyd ved slut",
+    soundOn: "Lyd ved start, pause og slut",
+    soundTest: "Afspil testlyd",
   },
   brain: {
     spin: "Drej",
@@ -1121,7 +1122,8 @@ const en: Messages = translate(da, enTools, {
     dayPlanHint: "Blocks are saved on the class and can be opened again after a restart.",
     saveDayPlan: "Save day plan",
     dayPlanSaved: "The day plan is saved.",
-    soundOn: "Sound when finished",
+    soundOn: "Sound on start, pause and finish",
+    soundTest: "Play test sound",
   },
   quiz: {
     banner: "Make your own quiz or pick a ready one. Students join with a code on their devices.",
@@ -1803,7 +1805,8 @@ const de: Messages = translate(da, deTools, {
     dayPlanHint: "Blöcke werden in der Klasse gespeichert und können nach einem Neustart wieder geöffnet werden.",
     saveDayPlan: "Tagesplan speichern",
     dayPlanSaved: "Der Tagesplan ist gespeichert.",
-    soundOn: "Ton bei Ende",
+    soundOn: "Ton bei Start, Pause und Ende",
+    soundTest: "Testton abspielen",
   },
   quiz: {
     banner: "Erstellen Sie ein eigenes Quiz oder wählen Sie ein fertiges. Die Lernenden nehmen mit einem Code auf ihren Geräten teil.",
@@ -2472,7 +2475,8 @@ const sv: Messages = translate(da, svTools, {
     dayPlanHint: "Blocken sparas på klassen och kan öppnas igen efter omstart.",
     saveDayPlan: "Spara dagsplan",
     dayPlanSaved: "Dagsplanen är sparad.",
-    soundOn: "Ljud vid slut",
+    soundOn: "Ljud vid start, paus och slut",
+    soundTest: "Spela testljud",
   },
   quiz: {
     banner: "Skapa ett eget quiz eller välj ett färdigt. Eleverna deltar med en kod på sina enheter.",
@@ -3141,7 +3145,8 @@ const nb: Messages = translate(da, nbTools, {
     dayPlanHint: "Blokker lagres på klassen og kan åpnes igjen etter omstart.",
     saveDayPlan: "Lagre dagsplan",
     dayPlanSaved: "Dagsplanen er lagret.",
-    soundOn: "Lyd ved slutt",
+    soundOn: "Lyd ved start, pause og slutt",
+    soundTest: "Spill testlyd",
   },
   quiz: {
     banner: "Lag deres egen quiz, eller velg en ferdig. Elevene deltar med en kode på enhetene sine.",

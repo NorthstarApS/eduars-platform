@@ -18,6 +18,24 @@ export function remainingFromEnd(endsAt: number, now: number): number {
   return Math.max(0, endsAt - now);
 }
 
+export function catchUpCountdown(endsAt: number | null, remainHeld: number, now: number) {
+  if (endsAt == null) {
+    return { remainMs: Math.max(0, remainHeld), done: false, running: false };
+  }
+  const remainMs = remainingFromEnd(endsAt, now);
+  return { remainMs, done: remainMs === 0, running: remainMs > 0 };
+}
+
+export function catchUpSchedule(
+  blocks: ScheduleBlock[],
+  startedAt: number | null,
+  now: number,
+  pausedMs = 0,
+  pauseMark: number | null = null,
+) {
+  return scheduleSnapshot(blocks, startedAt, pauseMark ?? now, pausedMs);
+}
+
 export function elapsedFromStart(startedAt: number, now: number, pausedMs = 0): number {
   return Math.max(0, now - startedAt - pausedMs);
 }

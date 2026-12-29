@@ -202,21 +202,66 @@ export function leaveStudent(code: string, studentId: string) {
   return { ok: true as const, student, room: publicRoom(room) };
 }
 
+function asNonNegInt(value: JsonValue | undefined): number | null {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) return value;
+  if (typeof value === "string" && /^\d+$/.test(value)) return Number(value);
+  return null;
+}
+
+export function validateLiveEvent(type: string, body: Record<string, JsonValue>) {
+  if (type === "answer") {
+    const option = asNonNegInt(body.option ?? body.choice);
+    const qIndex = asNonNegInt(body.qIndex ?? body.q ?? 0);
+    if (option == null || qIndex == null) return { ok: false as const, error: "invalid-event" as const };
+    return { ok: true as const, body: { ...body, option, qIndex } };
+  }
+  if (type === "vote") {
+    const option = asNonNegInt(body.option);
+    if (option == null) return { ok: false as const, error: "invalid-event" as const };
+    return { ok: true as const, body: { ...body, option } };
+  }
+  if (type === "note" || type === "word" || type === "exit") {
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+    if (!text || text.length > 500) return { ok: false as const, error: "invalid-event" as const };
+    return { ok: true as const, body: { ...body, text } };
+  }
+  if (type === "progress") {
+    const pct = Number(body.pct);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 1) return { ok: false as const, error: "invalid-event" as const };
+    const next: Record<string, JsonValue> = { ...body, pct };
+    if (body.wpm != null) {
+      const wpm = Number(body.wpm);
+      if (!Number.isFinite(wpm) || wpm < 0) return { ok: false as const, error: "invalid-event" as const };
+      next.wpm = wpm;
+    }
+    if (body.acc != null) {
+      const acc = Number(body.acc);
+      if (!Number.isFinite(acc) || acc < 0 || acc > 1) return { ok: false as const, error: "invalid-event" as const };
+      next.acc = acc;
+    }
+    return { ok: true as const, body: next };
+  }
+  return { ok: false as const, error: "invalid-event" as const };
+}
+
 export function postEvent(code: string, type: string, body: Record<string, JsonValue>, studentId?: string) {
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
   if (studentId && !room.students.some((s) => s.id === studentId)) {
     return { ok: false as const, error: "not-joined" as const };
   }
+  const checked = validateLiveEvent(type, body);
+  if (!checked.ok) return checked;
+  const clean = checked.body;
   if (studentId && (type === "vote" || type === "answer")) {
-    const qIndex = type === "answer" ? Number(body.qIndex ?? 0) : null;
+    const qIndex = type === "answer" ? Number(clean.qIndex ?? 0) : null;
     room.events = room.events.filter((event) => {
       if (event.type !== type || event.body.studentId !== studentId) return true;
-      if (type === "answer") return Number(event.body.qIndex ?? 0) !== qIndex;
+      if (type === "answer") return Number(event.body.qIndex ?? event.body.q ?? 0) !== qIndex;
       return false;
     });
   }
-  room.events.push({ at: nowMs(), type, body: studentId ? { ...body, studentId } : body });
+  room.events.push({ at: nowMs(), type, body: studentId ? { ...clean, studentId } : clean });
   trimEvents(room);
   touch(room);
   return { ok: true as const, room: publicRoom(room) };

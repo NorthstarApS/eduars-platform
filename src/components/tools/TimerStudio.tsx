@@ -11,7 +11,7 @@ import {
   type ScheduleBlock,
   type TimerKind,
 } from "../../lib/classroom/timer";
-import { fireTimerAlert, unlockTimerAudio } from "../../lib/classroom/timer-alert";
+import { fireTimerAlert, playTimerCue, subscribeTimerSound, unlockTimerAudio, type TimerSoundRecord } from "../../lib/classroom/timer-alert";
 import { I18N_LANGS, messages } from "../../lib/classroom/i18n";
 import { fingerprintGroups, groupsForStations, namedTeams, savedStationPlanToRestore, stationPlanFromGroups } from "../../lib/classroom/stations";
 import type { DayPlan, StationPlan } from "../../lib/classroom/storage";
@@ -45,6 +45,45 @@ function isDefaultScheduleTitles(blocks: ScheduleBlock[]) {
 
 function speak(text: string, lang: string, on: boolean) {
   fireTimerAlert(text, lang, on);
+}
+
+function useTimerSound() {
+  const [sound, setSound] = useState<TimerSoundRecord | null>(null);
+  useEffect(() => subscribeTimerSound(setSound), []);
+  return sound;
+}
+
+function useCatchUpMark(active: boolean) {
+  const [caughtUpAt, setCaughtUpAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const mark = () => {
+      if (document.visibilityState === "visible") setCaughtUpAt(Date.now());
+    };
+    document.addEventListener("visibilitychange", mark);
+    window.addEventListener("pageshow", mark);
+    document.addEventListener("resume", mark);
+    return () => {
+      document.removeEventListener("visibilitychange", mark);
+      window.removeEventListener("pageshow", mark);
+      document.removeEventListener("resume", mark);
+    };
+  }, [active]);
+  return caughtUpAt;
+}
+
+function SoundProbe({ sound }: { sound: TimerSoundRecord | null }) {
+  return (
+    <p
+      className="edu-muted"
+      data-timer-sound={sound?.kind ?? ""}
+      data-timer-sound-at={sound?.at ?? ""}
+      data-timer-sound-peak={sound ? sound.peak.toFixed(4) : ""}
+      data-timer-sound-beep={sound ? (sound.beep ? "true" : "false") : ""}
+    >
+      {sound ? `${sound.kind} · ${sound.peak.toFixed(3)}` : ""}
+    </p>
+  );
 }
 
 function kindFromHash(): TimerKind {
@@ -86,12 +125,16 @@ function useNow(active: boolean) {
     const onVis = () => tick();
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", onVis);
+    window.addEventListener("pageshow", onVis);
+    document.addEventListener("resume", onVis);
     return () => {
       window.clearInterval(id);
       worker?.terminate();
       if (workerUrl) URL.revokeObjectURL(workerUrl);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("focus", onVis);
+      window.removeEventListener("pageshow", onVis);
+      document.removeEventListener("resume", onVis);
     };
   }, [active]);
   return now;
@@ -164,6 +207,8 @@ function Countdown({ speakLang }: { speakLang: string }) {
   const remain = running ? remainingFromEnd(endsAt, now) : remainHeld;
   const done = running && remain === 0;
   const spoke = useRef(false);
+  const sound = useTimerSound();
+  const caughtUpAt = useCatchUpMark(running);
   function persistCountdown(next: { endsAt: number | null; remainMs: number; running: boolean }) {
     setState((s) => ({
       ...s,
@@ -236,8 +281,26 @@ function Countdown({ speakLang }: { speakLang: string }) {
           {t.timer.speakShift}
         </label>
         <p className="edu-muted">{t.timer.soundOn}</p>
+        <button
+          className="edu-btn"
+          type="button"
+          data-timer-sound-test=""
+          onClick={() => {
+            unlockTimerAudio();
+            playTimerCue("test");
+          }}
+        >
+          {t.timer.soundTest}
+        </button>
+        <SoundProbe sound={sound} />
       </aside>
-      <section className="edu-stage edu-clay-stage edu-countdown-stage">
+      <section
+        className="edu-stage edu-clay-stage edu-countdown-stage"
+        data-timer-running={running ? "true" : "false"}
+        data-timer-ends-at={endsAt ?? ""}
+        data-timer-caught-up-at={caughtUpAt ?? ""}
+        data-timer-done={done ? "true" : "false"}
+      >
         <img className="edu-timer-hero" src="/illustrations/timer.jpg" alt="" width={88} height={88} />
         {restored ? <p className="edu-muted">{t.timer.restored}</p> : null}
         <Clock
@@ -256,11 +319,13 @@ function Countdown({ speakLang }: { speakLang: string }) {
                 setRemainHeld(remain);
                 setEndsAt(null);
                 persistCountdown({ endsAt: null, remainMs: remain, running: false });
+                playTimerCue("pause");
               } else {
                 const base = remainHeld || (min * 60 + sec) * 1000;
                 const nextEnd = Date.now() + Math.max(0, base);
                 setEndsAt(nextEnd);
                 persistCountdown({ endsAt: nextEnd, remainMs: base, running: true });
+                playTimerCue("start");
               }
             }}
           >
@@ -375,6 +440,8 @@ function Stations({ names }: { names: string[] }) {
   const [voice, setVoice] = useState(true);
   const running = startedAt != null && pauseMark == null;
   const now = useNow(running);
+  const sound = useTimerSound();
+  const caughtUpAt = useCatchUpMark(running);
   const snap = stationSnapshot(
     {
       stationCount: count,
@@ -508,8 +575,25 @@ function Stations({ names }: { names: string[] }) {
           <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} />
           {t.timer.speakShift}
         </label>
+        <button
+          className="edu-btn"
+          type="button"
+          data-timer-sound-test=""
+          onClick={() => {
+            unlockTimerAudio();
+            playTimerCue("test");
+          }}
+        >
+          {t.timer.soundTest}
+        </button>
+        <SoundProbe sound={sound} />
       </aside>
-      <section className="edu-stage edu-clay-stage edu-station-stage">
+      <section
+        className="edu-stage edu-clay-stage edu-station-stage"
+        data-timer-running={running ? "true" : "false"}
+        data-timer-caught-up-at={caughtUpAt ?? ""}
+        data-station-round={snap.round}
+      >
         <h2 className="edu-station-round">
           {t.timer.round} {snap.round} {t.timer.of} {snap.rounds}
         </h2>
@@ -590,10 +674,14 @@ function Stations({ names }: { names: string[] }) {
                 setStartedAt(Date.now());
                 setPausedMs(0);
                 setPauseMark(null);
-              } else if (pauseMark == null) setPauseMark(Date.now());
-              else {
+                playTimerCue("start");
+              } else if (pauseMark == null) {
+                setPauseMark(Date.now());
+                playTimerCue("pause");
+              } else {
                 setPausedMs((p) => p + (Date.now() - pauseMark));
                 setPauseMark(null);
+                playTimerCue("start");
               }
             }}
           >
@@ -672,9 +760,12 @@ function Schedule() {
   }, [ready, planKey, saved?.updatedAt]);
   const running = startedAt != null && pauseMark == null;
   const now = useNow(running);
+  const sound = useTimerSound();
+  const caughtUpAt = useCatchUpMark(running);
   const snap = scheduleSnapshot(blocks, startedAt, pauseMark ?? now, pausedMs);
   const done = snap.done && startedAt != null;
   const spoke = useRef(false);
+  const lastIndex = useRef(snap.index);
   useEffect(() => {
     if (done && !spoke.current) {
       spoke.current = true;
@@ -682,6 +773,32 @@ function Schedule() {
     }
     if (!done) spoke.current = false;
   }, [done, state.uiLang, t.timer.done]);
+  useEffect(() => {
+    if (!running) {
+      lastIndex.current = snap.index;
+      return;
+    }
+    if (snap.index !== lastIndex.current) {
+      lastIndex.current = snap.index;
+      playTimerCue("alert");
+    }
+  }, [running, snap.index]);
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState !== "visible" || !running) return;
+      const live = scheduleSnapshot(blocks, startedAt, Date.now(), pausedMs);
+      if (live.done && !spoke.current) {
+        spoke.current = true;
+        speak(t.timer.done, state.uiLang, true);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pageshow", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pageshow", onVis);
+    };
+  }, [blocks, pausedMs, running, startedAt, state.uiLang, t.timer.done]);
 
   function persistPlan(next: { title?: string; blocks?: ScheduleBlock[]; run?: DayPlan["run"] }) {
     const nextTitle = next.title ?? title;
@@ -779,8 +896,26 @@ function Schedule() {
           {t.timer.saveDayPlan}
         </button>
         {savedNote || saved ? <p className="edu-muted">{t.timer.dayPlanSaved}</p> : null}
+        <button
+          className="edu-btn"
+          type="button"
+          data-timer-sound-test=""
+          onClick={() => {
+            unlockTimerAudio();
+            playTimerCue("test");
+          }}
+        >
+          {t.timer.soundTest}
+        </button>
+        <SoundProbe sound={sound} />
       </aside>
-      <section className="edu-stage edu-clay-stage edu-schedule-stage">
+      <section
+        className="edu-stage edu-clay-stage edu-schedule-stage"
+        data-timer-running={running ? "true" : "false"}
+        data-timer-caught-up-at={caughtUpAt ?? ""}
+        data-dayplan-index={snap.index}
+        data-dayplan-done={snap.done ? "true" : "false"}
+      >
         <h2 className="edu-schedule-now" data-dayplan-now={snap.block?.title ?? ""}>
           {snap.block?.title}
         </h2>
@@ -809,15 +944,18 @@ function Schedule() {
                 setPausedMs(0);
                 setPauseMark(null);
                 persistPlan({ run });
+                playTimerCue("start");
               } else if (pauseMark == null) {
                 const mark = Date.now();
                 setPauseMark(mark);
                 persistPlan({ run: { startedAt, pausedMs, pauseMark: mark } });
+                playTimerCue("pause");
               } else {
                 const nextPaused = pausedMs + Date.now() - pauseMark;
                 setPausedMs(nextPaused);
                 setPauseMark(null);
                 persistPlan({ run: { startedAt, pausedMs: nextPaused, pauseMark: null } });
+                playTimerCue("start");
               }
             }}
           >

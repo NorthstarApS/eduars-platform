@@ -133,6 +133,18 @@ export function RoomLobby({
 
   useEffect(() => {
     if (!handle) return;
+    const nextPayload = payloadRef.current;
+    void patchLiveRoom({
+      data: { code: handle.code, teacherToken: handle.teacherToken, payload: nextPayload },
+    }).then((patched) => {
+      if (!patched.ok) return;
+      setRoom(patched.room);
+      onRoomRef.current?.(patched.room, handle);
+    });
+  }, [handle, JSON.stringify(payload)]);
+
+  useEffect(() => {
+    if (!handle) return;
     let stop = false;
     let timer: number | null = null;
     let delay = 900;

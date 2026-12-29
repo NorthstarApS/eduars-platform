@@ -151,6 +151,12 @@ export function StudentJoin({ code }: { code: string }) {
     }
     setPicked(null);
   }, [activity, me, qIndex, room]);
+  useEffect(() => {
+    if (!me || !room || activity !== "typing" || typed) return;
+    const last = [...room.events].reverse().find((event) => event.type === "progress" && event.body.studentId === me.id);
+    const restored = typeof last?.body.text === "string" ? last.body.text : "";
+    if (restored) setTyped(restored);
+  }, [activity, me, room, typed]);
   const passageText = activity === "typing" ? String(room?.payload.text ?? PASSAGES[0].text) : "";
   const marks = activity === "typing" ? marksFor(passageText, typed) : [];
   const pollOptions = activity === "poll" ? ((room?.payload.options as string[]) ?? []) : [];
@@ -267,6 +273,7 @@ export function StudentJoin({ code }: { code: string }) {
                       wpm: startedAt ? wpm(correct, Date.now() - startedAt) : 0,
                       acc: accuracy(correct, value.length),
                       done: value === passageText,
+                      text: value.slice(0, 500),
                     },
                   },
                 });

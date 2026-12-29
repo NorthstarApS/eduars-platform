@@ -51,7 +51,7 @@ test("P0.5 (PostgreSQL): persisting one room does NOT rewrite other active rooms
     "select id from live_session_events where session_code = $1 order by id asc",
     [roomA.code],
   );
-  assert.equal(evRows1.rowCount, 2);
+  assert.equal(evRows1.rowCount, 3);
   const firstEventId = evRows1.rows[0].id;
 
   // Post one more event on Room A and persist again
@@ -62,7 +62,7 @@ test("P0.5 (PostgreSQL): persisting one room does NOT rewrite other active rooms
     "select id from live_session_events where session_code = $1 order by id asc",
     [roomA.code],
   );
-  assert.equal(evRows2.rowCount, 3);
+  assert.equal(evRows2.rowCount, 4);
   assert.equal(evRows2.rows[0].id, firstEventId, "existing events must not be deleted and re-inserted");
 
   // Confirm Room A version incremented, Room B version stayed untouched at 1
