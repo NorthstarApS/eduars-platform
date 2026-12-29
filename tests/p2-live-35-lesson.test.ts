@@ -5,6 +5,7 @@ import {
   __resetRoomsForTests,
   createRoom,
   joinStudent,
+  leaveStudent,
   postEvent,
   publicRoom,
 } from "../src/lib/classroom/rooms.ts";
@@ -79,4 +80,49 @@ test("a 35-student lesson room keeps every answer in the public event window", (
   assert.equal(pub.events.filter((event) => event.type === "vote").length, 35);
   assert.equal(pub.events.filter((event) => event.type === "word").length, 35);
   assert.equal(pub.events.filter((event) => event.type === "exit").length, 35);
+});
+
+test("a disconnected student reconnects with the same id and the class stays at 35", () => {
+  __resetRoomsForTests();
+  const room = createRoom("lesson", { activity: "quiz", title: "QA-LIVE-35-RECONNECT" });
+  const ids: string[] = [];
+  for (let i = 1; i <= 35; i++) {
+    const joined = joinStudent(room.code, `Elev ${String(i).padStart(2, "0")}`);
+    assert.equal(joined.ok, true);
+    if (!joined.ok) return;
+    ids.push(joined.student.id);
+  }
+  const left = leaveStudent(room.code, ids[0]!);
+  assert.equal(left.ok, true);
+  const afterLeave = publicRoom(room);
+  assert.equal(afterLeave.students.length, 35);
+  assert.equal(afterLeave.students.filter((student) => student.connected !== false).length, 34);
+  const rejoined = joinStudent(room.code, "Elev 01", ids[0]);
+  assert.equal(rejoined.ok, true);
+  if (!rejoined.ok) return;
+  assert.equal(rejoined.student.id, ids[0]);
+  const after = publicRoom(room);
+  assert.equal(after.students.length, 35);
+  assert.equal(after.students.filter((student) => student.connected !== false).length, 35);
+  assert.equal(after.events.filter((event) => event.type === "leave").length, 1);
+  assert.equal(after.events.filter((event) => event.type === "reconnect").length, 1);
+});
+
+test("an incomplete answer is rejected and does not overwrite a stored valid answer", () => {
+  __resetRoomsForTests();
+  const room = createRoom("lesson", { activity: "quiz", title: "QA-LIVE-35-PAYLOAD" });
+  const joined = joinStudent(room.code, "Elev 01");
+  assert.equal(joined.ok, true);
+  if (!joined.ok) return;
+  const valid = postEvent(room.code, "answer", { option: 1, qIndex: 0 }, joined.student.id);
+  assert.equal(valid.ok, true);
+  const before = publicRoom(room);
+  const invalid = postEvent(room.code, "answer", {}, joined.student.id);
+  assert.equal(invalid.ok, false);
+  if (invalid.ok) return;
+  assert.equal(invalid.error, "invalid-event");
+  const after = publicRoom(room);
+  assert.equal(after.events.filter((event) => event.type === "answer").length, 1);
+  assert.equal(after.events.find((event) => event.type === "answer")?.body.option, 1);
+  assert.equal(after.events.length, before.events.length);
 });
