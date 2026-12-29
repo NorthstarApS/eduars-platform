@@ -61,11 +61,11 @@
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
       "missing": "Uafhængig QA på ny build for niveau 3–6; EDUARS_TRUST_PROXY skal sættes og prøves bag den rigtige proxy.",
-      "source": "Udviklertest på feature/claude-platform-system-mail: bekræftelse, nulstilling, lukning af gamle sessioner, kontogrænser og IP-regler i node:test samt browserrejse mod isoleret production-build.",
-      "defects": "Uafhængig QA på ny build for niveau 3–6; EDUARS_TRUST_PROXY skal sættes og prøves bag den rigtige proxy.",
-      "last_test": "28. december 2026 (udviklertest — ikke uafhængig QA)",
+      "source": "Udviklertest 29. december 2026 på integrate/grokbuild-phase2-claude-live: to syntetiske lærere oprettet, bekræftet via lokal mail og logget ind. OIDC er ikke med i denne branch.",
+      "defects": "Uafhængig QA på ny build for niveau 3–6; EDUARS_TRUST_PROXY skal sættes og prøves bag den rigtige proxy. Kontofiler overlapper med feature/phase2-oidc-login.",
+      "last_test": "29. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
-      "next_task": "Uafhængig QA af bekræftelse og nulstilling på næste build."
+      "next_task": "Uafhængig QA af bekræftelse og nulstilling. Afstem kontofiler med OIDC før merge til develop."
     },
     {
       "id": "onboarding",
@@ -257,7 +257,7 @@
       "level_label": "2",
       "qa_status": "DEVELOPER_TESTED",
       "missing": "Uafhængig QA. 50 samtidige klasser og drift bag proxy er ikke genmålt efter rettelsen.",
-      "source": "Udviklermåling 29. december 2026 på fix/grokbuild-live-delivery: 10×35 og 25×35 med delt IP, 0 tabte leveringer, p95 under 100 ms. Browser: elev så nyt spørgsmål efter 1292 ms.",
+      "source": "Udviklertest 29. december 2026 på integrate/grokbuild-phase2-claude-live: lærer åbnede quizrum, syntetisk elev joinede, og eleven så lærerens næste spørgsmål. Tidligere belastningsmåling ligger på fix/grokbuild-live-delivery.",
       "defects": "Ikke uafhængigt QA-godkendt. Server-function join har ingen egen rate limit.",
       "last_test": "29. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
@@ -326,7 +326,7 @@
       "level_label": "1",
       "qa_status": "DEVELOPER_TESTED",
       "missing": "Pluginet er ikke installeret i WooCommerce; PHP-testen kører kun med stand-ins. Ejerens valg af produkter; entitlement-udløbsrejse, admin-UX og uafhængig QA.",
-      "source": "GrokBuild-gennemgang på feature/grokbuild-claude-integration: webhook-signatur, ugyldig JSON, ukendt hændelsestype, refundering før køb og samtidig indløsning/refundering i node:test med syntetiske data. PHP-stand-in-testen for plugin-udkastet bestod 51 kontroller. Pluginet er ikke installeret. Indløsningssiden er kodegennemgået; browserrejsen fra Claude-branchen er ikke gentaget her.",
+      "source": "Udviklertest 29. december 2026 på integrate/grokbuild-phase2-claude-live: webhook uden signatur og med forældet signatur blev afvist, indløsningssiden åbnede for en syntetisk lærer, PHP-stand-in 51/51. Pluginet er ikke installeret.",
       "defects": "Pluginet er ikke installeret i WooCommerce. Ejerens valg af produkter mangler. Ikke uafhængigt QA-godkendt.",
       "last_test": "29. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
