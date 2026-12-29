@@ -123,6 +123,7 @@ check( 'sent only once', count( T::$sent ), 1 );
 $code = code_for( 'wc:1:test-pakke:completed:1' );
 check( 'the code is encrypted on the order', false === strpos( json_encode( $o->stored ), $code ) );
 check( 'the buyer sees the code', false !== strpos( page( $o ), $code ) );
+check( 'the page links to the configured Eduars', false !== strpos( page( $o ), 'href="https://eduars.example.test/da-dk/konto/indloes/#kode=' . $code . '"' ) );
 check( 'another customer sees nothing', page( $o, 8 ), '' );
 check( 'a visitor sees nothing', page( $o, 0 ), '' );
 check( 'a visitor with a wrong key sees nothing', page( $o, 0, 'wc_order_key2' ), '' );

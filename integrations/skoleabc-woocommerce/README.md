@@ -2,7 +2,7 @@
 
 > **Må ikke installeres endnu.** PHP-koden er aldrig kørt, fordi PHP og WooCommerce ikke findes på udviklingsmaskinen. Installation kræver ejerens særskilte GO.
 
-Pluginet fortæller Eduars, når et udvalgt produkt er betalt, refunderet eller annulleret. Eduars svarer med en indløsningskode, som køberen kan se på sin ordreside. Kontrakten står i [docs/SKOLEABC_WEBHOOK_CONTRACT.md](../../docs/SKOLEABC_WEBHOOK_CONTRACT.md).
+Pluginet fortæller Eduars, når et udvalgt produkt er betalt, refunderet eller annulleret. Eduars svarer med en indløsningskode, som køberen kan se på sin ordreside. Køberen indløser den på Eduars under `/da-dk/konto/indloes/`. Kontrakten står i [docs/SKOLEABC_WEBHOOK_CONTRACT.md](../../docs/SKOLEABC_WEBHOOK_CONTRACT.md).
 
 ## Sådan virker det
 
@@ -10,6 +10,7 @@ Pluginet fortæller Eduars, når et udvalgt produkt er betalt, refunderet eller 
 2. Jobbet sammenligner ordren med det, Eduars har fået besked om, gemmer nye hændelser på ordren og sender dem i rækkefølge.
 3. Fejler det, prøver jobbet igen efter 1 min, 5 min, 15 min, 1 t, 3 t, 12 t og 24 t, i alt 8 forsøg med samme hændelses-id. Derefter får ordren en privat note.
 4. Koden gemmes krypteret på ordren og vises kun for køberen, mens ordren er betalt og produktet ikke er refunderet.
+5. Ved koden står et link til indløsningssiden. Adressen bygges af `SKOLEABC_EDUARS_URL`. Koden står efter `#`, som browseren ikke sender til serveren, og siden fjerner den fra adressen med det samme.
 
 | Situation | Resultat |
 |---|---|
@@ -82,7 +83,7 @@ Afinstallation fjerner ventende job, men ingen ordredata. Pluginets egne oplysni
 - [ ] Hvilke produkter der giver adgang, og deres koder
 - [ ] Om flere eksemplarer på én ordre skal give flere koder
 - [ ] Kontrol af, om webshoppen allerede har webhooks til Eduars
-- [ ] En side i Eduars, hvor køberen kan indtaste koden. Den findes ikke i dag
+- [ ] Indløsningssiden (`/da-dk/konto/indloes/`) udgivet på den Eduars-adresse, webshoppen bruger
 - [ ] PHP-tests og afprøvning på en testkopi: køb, efterkrav, fuld og delvis refundering, annullering, gæstekøb, Eduars nede, HPOS slået til
 - [ ] Hemmeligheden oprettet og sat i begge systemer
 - [ ] Installation i webshoppen og tidspunktet for den

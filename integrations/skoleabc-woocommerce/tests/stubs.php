@@ -109,6 +109,7 @@ function get_current_user_id() { return T::$user; }
 function __( $text, $domain ) { return $text; }
 function esc_html( $text ) { return htmlspecialchars( $text, ENT_QUOTES ); }
 function esc_html__( $text, $domain ) { return esc_html( $text ); }
+function esc_url( $url ) { return esc_html( $url ); }
 function sanitize_text_field( $text ) { return trim( strip_tags( $text ) ); }
 function wp_unslash( $text ) { return stripslashes( $text ); }
 function is_wp_error( $value ) { return $value instanceof WP_Error; }

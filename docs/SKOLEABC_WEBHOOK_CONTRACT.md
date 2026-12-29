@@ -68,7 +68,7 @@ where source = 'skoleabc' and outcome = 'unmatched' order by received_at;
 ## Kendte begrænsninger
 
 - Hændelsens felter valideres ikke ud over signaturen.
-- Siden har ingen formular, hvor køberen kan indtaste koden. Kun `POST /api/skoleabc/claim` findes.
+- Alle produktkoder giver adgang til den samme pakke.
 
 ## Ældre køb
 

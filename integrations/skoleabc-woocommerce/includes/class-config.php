@@ -21,6 +21,23 @@ final class Config {
 
 	/** Address of the webhook, or an empty string when the configured address is not acceptable. */
 	public static function endpoint(): string {
+		$base = self::base();
+		return '' === $base ? '' : $base . '/api/skoleabc/webhook';
+	}
+
+	/**
+	 * The page where the buyer redeems the code. The code goes after #, which browsers never send to a
+	 * server, and the page removes it from the address at once.
+	 */
+	public static function redeem_url( string $token = '' ): string {
+		$base = self::base();
+		if ( '' === $base ) {
+			return '';
+		}
+		return $base . '/da-dk/konto/indloes/' . ( '' === $token ? '' : '#kode=' . rawurlencode( $token ) );
+	}
+
+	private static function base(): string {
 		$url = self::read( 'SKOLEABC_EDUARS_URL' );
 		if ( ! is_string( $url ) || '' === $url ) {
 			return '';
@@ -42,7 +59,7 @@ final class Config {
 			return '';
 		}
 		$port = isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '';
-		return $scheme . '://' . $parts['host'] . $port . '/api/skoleabc/webhook';
+		return $scheme . '://' . $parts['host'] . $port;
 	}
 
 	/**

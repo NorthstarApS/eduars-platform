@@ -35,9 +35,11 @@ final class Display {
 			if ( '' === $token ) {
 				echo '<p>' . esc_html__( 'Din kode er på vej. Genindlæs siden om lidt. Kontakt os, hvis den ikke er kommet i morgen.', 'skoleabc-eduars' ) . '</p>';
 			} else {
-				echo '<p>' . esc_html__( 'Din indløsningskode:', 'skoleabc-eduars' ) . ' <code>' . esc_html( $token ) . '</code></p>';
+				echo '<p>' . esc_html__( 'Din indløsningskode:', 'skoleabc-eduars' ) . ' <code style="overflow-wrap:anywhere">' . esc_html( $token ) . '</code></p>';
+				echo '<p><a class="button" rel="noreferrer" href="' . esc_url( Config::redeem_url( $token ) ) . '">' . esc_html__( 'Indløs koden på Eduars', 'skoleabc-eduars' ) . '</a></p>';
 			}
 		}
+		echo '<p>' . esc_html__( 'Log ind på Eduars, eller opret en gratis konto, og indløs koden her:', 'skoleabc-eduars' ) . ' ' . esc_html( Config::redeem_url() ) . '</p>';
 		echo '<p>' . esc_html__( 'Koden kan bruges af én lærer. Del den ikke med andre.', 'skoleabc-eduars' ) . '</p></section>';
 	}
 
