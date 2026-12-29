@@ -134,3 +134,31 @@ export function guestDetailText(detail: string, lang: UiLang): string {
     })
     .join(", ");
 }
+
+const CONNECTED: Record<UiLang, string> = { da: "forbundet", en: "connected", de: "verbunden", sv: "anslutna", nb: "tilkoblet" };
+
+/** "Elever i rummet (35 · 34 forbundet · Elev 01 afbrudt)". One wording everywhere, so two counts never disagree. */
+export function studentCountText(
+  students: Array<{ name: string; connected?: boolean }>,
+  live: Record<string, string>,
+  lang: UiLang,
+  withNames = false,
+): string {
+  const away = students.filter((student) => student.connected === false);
+  const parts = [String(students.length)];
+  if (away.length) parts.push(`${students.length - away.length} ${CONNECTED[lang] ?? CONNECTED.da}`);
+  if (away.length && withNames) parts.push(`${away.map((student) => student.name).join(", ")} ${live.disconnected}`);
+  return `${live.studentsHere} (${parts.join(" · ")})`;
+}
+
+const TOO_MANY: Record<UiLang, string> = {
+  da: "Der er for mange forsøg lige nu. Vent et minut, og prøv igen.",
+  en: "Too many attempts right now. Wait a minute and try again.",
+  de: "Zu viele Versuche. Warte eine Minute und versuche es noch einmal.",
+  sv: "För många försök just nu. Vänta en minut och försök igen.",
+  nb: "For mange forsøk akkurat nå. Vent et minutt og prøv igjen.",
+};
+
+export function tooManyText(lang: UiLang): string {
+  return TOO_MANY[lang] ?? TOO_MANY.da;
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { uid } from "../../lib/classroom/id";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import type { WallNote } from "../../lib/classroom/storage";
+import { studentCountText } from "../../lib/classroom/status-texts";
 import { useLessonLive } from "../classroom/LessonLive";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useClassroom } from "../classroom/state";
@@ -49,7 +50,7 @@ export function WallTool() {
         {lesson ? (
           <section className="edu-panel keep">
             <p>
-              {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
+              {studentCountText(lesson.room?.students ?? [], t.live, state.uiLang)}
             </p>
           </section>
         ) : (

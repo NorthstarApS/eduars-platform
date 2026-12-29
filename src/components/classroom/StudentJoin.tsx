@@ -3,6 +3,7 @@ import { joinLiveRoom, leaveLiveRoom, pollLiveRoom, postLiveEvent } from "../../
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import { PASSAGES, accuracy, marksFor, progress, wpm } from "../../lib/classroom/typing";
 import { messages } from "../../lib/classroom/i18n";
+import { tooManyText } from "../../lib/classroom/status-texts";
 import { LANGS, type UiLang } from "../../lib/classroom/themes";
 
 const LANG_KEY = "eduars.student.lang";
@@ -177,7 +178,7 @@ export function StudentJoin({ code }: { code: string }) {
     const prev = readIdentity(code, sim);
     const res = await joinLiveRoom({ data: { code, name: name.trim(), studentId: prev?.id } });
     if (!res.ok) {
-      setError(res.error === "need-name" ? t.student.needName : t.student.badCode);
+      setError(res.error === "need-name" ? t.student.needName : res.error === "rate-limited" ? tooManyText(lang) : t.student.badCode);
       return;
     }
     sessionStorage.setItem(storageKey(code, sim), JSON.stringify(res.student));

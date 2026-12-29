@@ -3,6 +3,7 @@ import { uid } from "../../lib/classroom/id";
 import { patchLiveRoom, pollLiveRoom } from "../../lib/classroom/room-api";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import type { QuizQuestion, QuizRecord } from "../../lib/classroom/storage";
+import { studentCountText } from "../../lib/classroom/status-texts";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useLessonLive } from "../classroom/LessonLive";
 import { useClassroom } from "../classroom/state";
@@ -173,7 +174,7 @@ export function QuizTool() {
             <section className="edu-panel keep">
               <h2>{t.live.lessonRoom}</h2>
               <p>
-                {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
+                {studentCountText(lesson.room?.students ?? [], t.live, state.uiLang)}
               </p>
               <p className="edu-muted">{play.title}</p>
             </section>
@@ -265,7 +266,7 @@ export function QuizTool() {
                     };
                     let answerCount = uniqueAnswers((live?.events ?? []) as { type: string; body: Record<string, unknown> }[]);
                     if (nextHandle) {
-                      const polled = await pollLiveRoom({ data: { code: nextHandle.code } });
+                      const polled = await pollLiveRoom({ data: { code: nextHandle.code, teacherToken: nextHandle.teacherToken } });
                       if (polled.ok) answerCount = uniqueAnswers(polled.room.events as { type: string; body: Record<string, unknown> }[]);
                     }
                     setState((s) => ({

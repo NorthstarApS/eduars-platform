@@ -3,7 +3,7 @@ import { joinLiveRoom, joinManyLiveRoom, leaveLiveRoom, pollLiveRoom, simulateLi
 import { simTexts } from "../../lib/classroom/status-texts";
 import { useClassroom } from "./state";
 
-export function StudentSim({ code }: { code: string }) {
+export function StudentSim({ code, teacherToken }: { code: string; teacherToken: string }) {
   const { t, state } = useClassroom();
   const s = simTexts(state.uiLang);
   const [open, setOpen] = useState(false);
@@ -11,20 +11,20 @@ export function StudentSim({ code }: { code: string }) {
   const names = ["Asta", "Bo", "Cille"];
 
   async function joinMany(count: number) {
-    const result = await joinManyLiveRoom({ data: { code, count } });
+    const result = await joinManyLiveRoom({ data: { code, teacherToken, count } });
     const joined = result.ok ? result.students.length : 0;
     setStatus(s.joined(joined));
     return result.ok ? result.students.map((s) => s.id) : [];
   }
 
   async function participate() {
-    const posted = await simulateLiveAnswers({ data: { code } });
+    const posted = await simulateLiveAnswers({ data: { code, teacherToken } });
     const sent = posted.ok ? posted.accepted : 0;
     setStatus(sent ? s.answered(sent) : s.nothingToAnswer);
   }
 
   async function disconnectOne() {
-    const polled = await pollLiveRoom({ data: { code } });
+    const polled = await pollLiveRoom({ data: { code, teacherToken } });
     const first = polled.ok ? polled.room.students[0] : null;
     if (!first) {
       setStatus(s.noneToDisconnect);
@@ -35,7 +35,7 @@ export function StudentSim({ code }: { code: string }) {
   }
 
   async function reconnectOne() {
-    const polled = await pollLiveRoom({ data: { code } });
+    const polled = await pollLiveRoom({ data: { code, teacherToken } });
     const first = polled.ok ? polled.room.students[0] : null;
     if (!first) {
       setStatus(s.noneToReconnect);

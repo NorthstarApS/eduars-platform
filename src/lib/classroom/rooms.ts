@@ -171,6 +171,8 @@ export function joinStudent(code: string, name: string, studentId?: string) {
     existing.connected = true;
     existing.joinedAt = nowMs();
     existing.lastSeenAt = existing.joinedAt;
+    // Counts as active again from the first heartbeat of the new page.
+    existing.presence = undefined;
     room.events.push({ at: nowMs(), type: "reconnect", body: { id: existing.id, name: existing.name } });
     trimEvents(room);
     touch(room);
@@ -180,10 +182,21 @@ export function joinStudent(code: string, name: string, studentId?: string) {
     const existing = room.students.find((s) => s.id === studentId);
     if (existing) return reconnect(existing);
   }
-  const sameName = room.students.filter((s) => s.name === trimmed);
-  if (sameName.length) return reconnect(sameName[sameName.length - 1]);
+  // A student who comes back by name continues as before. If that student is still active on another device,
+  // this is a classmate with the same first name, who must not take over the answers.
+  const sameName = room.students.filter((s) => s.name === trimmed || (s.name.startsWith(`${trimmed} (`) && /^ \(\d+\)$/.test(s.name.slice(trimmed.length))));
+  const returning = sameName.filter((s) => s.connected === false || s.presence !== true).at(-1);
+  if (returning) {
+    const keep = returning.name;
+    const result = reconnect(returning);
+    returning.name = keep;
+    return result;
+  }
+  let unique = trimmed;
+  for (let n = 2; room.students.some((s) => s.name === unique); n++) unique = `${trimmed.slice(0, 34)} (${n})`;
   const joinedAt = nowMs();
-  const student: RoomStudent = { id: studentId || uid("el"), name: trimmed, joinedAt, lastSeenAt: joinedAt, connected: true };
+  // The id is always ours. It works as the student's key, and ids are unique across rooms in the database.
+  const student: RoomStudent = { id: uid("el"), name: unique, joinedAt, lastSeenAt: joinedAt, connected: true };
   room.students.push(student);
   room.events.push({ at: nowMs(), type: "join", body: { id: student.id, name: student.name } });
   trimEvents(room);
@@ -315,15 +328,10 @@ export function postEvent(code: string, type: string, body: Record<string, JsonV
       student.connected = true;
     }
   }
-  if (studentId && (type === "vote" || type === "answer")) {
-    const qIndex = type === "answer" ? Number(clean.qIndex ?? 0) : null;
-    room.events = room.events.filter((event) => {
-      if (event.type !== type || event.body.studentId !== studentId) return true;
-      if (type === "answer") return Number(event.body.qIndex ?? event.body.q ?? 0) !== qIndex;
-      return false;
-    });
-  }
-  room.events.push({ at: nowMs(), type, body: studentId ? { ...clean, studentId } : clean });
+  const event: RoomEvent = { at: nowMs(), type, body: studentId ? { ...clean, studentId } : clean };
+  const key = replaceKey(event);
+  if (key) room.events = room.events.filter((old) => replaceKey(old) !== key);
+  room.events.push(event);
   trimEvents(room);
   touch(room);
   return { ok: true as const, room: publicRoom(room) };
@@ -405,10 +413,41 @@ export function closeRoom(code: string, teacherToken: string) {
   return { ok: true as const };
 }
 
-function trimEvents(room: Room) {
-  if (room.events.length > 400) room.events = room.events.slice(-400);
+/** Room for a full lesson: 35 students, 20 questions and several activities. */
+export const MAX_ROOM_EVENTS = 1500;
+const PRESENCE_EVENTS = new Set(["join", "leave", "reconnect"]);
+
+/** Only the latest vote, answer per question and typing progress count for a student. */
+function replaceKey(event: RoomEvent): string | null {
+  const studentId = event.body.studentId;
+  if (!studentId) return null;
+  if (event.type === "vote" || event.type === "progress") return `${event.type}:${studentId}`;
+  if (event.type === "answer") return `answer:${studentId}:${Number(event.body.qIndex ?? event.body.q ?? 0)}`;
+  return null;
 }
 
+/** Drops replaced events and, when there are still too many, notes about coming and going before any answer. */
+export function compactEvents(events: RoomEvent[]): RoomEvent[] {
+  const seen = new Set<string>();
+  const kept: RoomEvent[] = [];
+  for (let i = events.length - 1; i >= 0; i--) {
+    const key = replaceKey(events[i]);
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    kept.push(events[i]);
+  }
+  kept.reverse();
+  let extra = kept.length - MAX_ROOM_EVENTS;
+  if (extra <= 0) return kept;
+  const trimmed = kept.filter((event) => !(extra > 0 && PRESENCE_EVENTS.has(event.type) && extra-- > 0));
+  return trimmed.slice(-MAX_ROOM_EVENTS);
+}
+
+function trimEvents(room: Room) {
+  if (room.events.length > MAX_ROOM_EVENTS) room.events = compactEvents(room.events);
+}
+
+/** The whole room. Only for the teacher who owns it. */
 export function publicRoom(room: Room) {
   expireStalePresence(room);
   return {
@@ -416,13 +455,45 @@ export function publicRoom(room: Room) {
     kind: room.kind,
     payload: room.payload,
     students: room.students.map((s) => ({ id: s.id, name: s.name, connected: s.connected !== false })),
-    events: room.events.slice(-400),
+    events: room.events.slice(-MAX_ROOM_EVENTS),
     createdAt: room.createdAt,
     lastActivity: room.lastActivity,
   };
 }
 
 export type PublicRoom = ReturnType<typeof publicRoom>;
+
+/**
+ * What one student may see: the activity and their own answers. Classmates' names, answers and exit tickets, the
+ * right answers and the coming questions stay with the teacher.
+ */
+export function studentRoom(room: Room, studentId?: string): PublicRoom {
+  const full = publicRoom(room);
+  const payload = { ...full.payload };
+  if (Array.isArray(payload.questions)) {
+    const current = Number(payload.qIndex ?? 0);
+    payload.questions = payload.questions.map((question, index) => {
+      if (!question || typeof question !== "object" || Array.isArray(question)) return null;
+      if (index !== current) return { prompt: "", options: [] };
+      const { correct: _correct, ...visible } = question;
+      return visible;
+    });
+  }
+  return {
+    ...full,
+    payload,
+    students: full.students.filter((student) => student.id === studentId),
+    events: studentId ? full.events.filter((event) => event.body.studentId === studentId) : [],
+  };
+}
+
+export type RoomView = { teacherToken?: string; studentId?: string };
+
+/** The teacher's token gives the full room. Everybody else gets the student view. */
+export function roomView(room: Room, view: RoomView) {
+  const teacher = Boolean(view.teacherToken) && verifyTeacherToken(room, view.teacherToken ?? "");
+  return { role: teacher ? ("teacher" as const) : ("student" as const), room: teacher ? publicRoom(room) : studentRoom(room, view.studentId) };
+}
 
 export function latestRoom(kind: RoomKind): Room | undefined {
   gc();
@@ -457,6 +528,16 @@ export function importRooms(list: Room[]) {
   }
 }
 
+/** Adds what is missing in memory. An answer that is not saved yet must not be replaced by the older one in a snapshot. */
+function mergeEvents(existing: RoomEvent[], incoming: RoomEvent[]): RoomEvent[] {
+  const uids = new Set(existing.map((event) => event.uid).filter(Boolean));
+  const content = (event: RoomEvent) => `${event.at}:${event.type}:${JSON.stringify(event.body)}`;
+  const contents = new Set(existing.map(content));
+  const missing = incoming.filter((event) => !(event.uid && uids.has(event.uid)) && !contents.has(content(event)));
+  if (!missing.length) return existing;
+  return compactEvents([...missing, ...existing].sort((a, b) => a.at - b.at));
+}
+
 export function mergeRooms(list: Room[]) {
   for (const room of list) {
     if (!room?.code) continue;
@@ -478,8 +559,9 @@ export function mergeRooms(list: Room[]) {
       teacherTokenHashes: [...new Set([...allTeacherTokenHashes(existing), ...allTeacherTokenHashes(room)])].slice(-5),
       payload: incomingNewer ? room.payload : existing.payload,
       lastActivity: Math.max(existing.lastActivity, room.lastActivity),
-      events: room.events.length >= existing.events.length ? room.events : existing.events,
-      students: room.students.length >= existing.students.length ? room.students : existing.students,
+      events: mergeEvents(existing.events, room.events),
+      // The memory knows who is connected right now. A snapshot does not.
+      students: [...existing.students, ...room.students.filter((s) => !existing.students.some((known) => known.id === s.id))],
     });
   }
 }
