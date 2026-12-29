@@ -58,7 +58,10 @@ function findSet(parent: Map<string, string>, x: string): string {
 
 export function formGroups(input: GroupInput): GroupResult {
   const ids = Array.from(new Set(input.studentIds));
-  const sizePlan = sizesFor(ids.length, input.mode, input.size, input.count);
+  const mode = input.mode === "size" ? "size" : "count";
+  const size = Number.isFinite(input.size) && input.size >= 1 ? input.size : 4;
+  const count = Number.isFinite(input.count) && input.count >= 1 ? input.count : 4;
+  const sizePlan = sizesFor(ids.length, mode, size, count);
   if (!Array.isArray(sizePlan)) return sizePlan;
   const groupCount = sizePlan.length;
   const maxSize = Math.max(...sizePlan);

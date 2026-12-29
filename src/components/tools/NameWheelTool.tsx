@@ -8,6 +8,8 @@ export function NameWheelTool() {
   const [exclude, setExclude] = useState(true);
   const [drawn, setDrawn] = useState<string[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [currentIndex, setCurrentIndex] = useState<number | null>(null);
   const [face, setFace] = useState(present);
   const spinFace = useRef(present);
   const remaining = exclude ? present.filter((s) => !drawn.includes(s.id)) : present;
@@ -25,6 +27,8 @@ export function NameWheelTool() {
     const nextFace = exclude ? present.filter((s) => !valid.includes(s.id)) : present;
     setDrawn(valid);
     setCurrent(null);
+    setCurrentId(null);
+    setCurrentIndex(null);
     setFace(nextFace.length ? nextFace : present);
     spinFace.current = nextFace.length ? nextFace : present;
   }, [ready, cls?.id, presentKey]);
@@ -47,16 +51,21 @@ export function NameWheelTool() {
         labels={face.map((s) => s.name)}
         reduced={reduced}
         spinLabel={t.wheel.spin}
+        selectedIndex={currentIndex}
+        selectedLabel={current}
         prepareSpin={() => {
           const next = remaining.length ? remaining : [];
           spinFace.current = next;
           setFace(next);
+          setCurrentIndex(null);
           return next.map((s) => s.name);
         }}
         onPick={(i) => {
           const person = spinFace.current[i];
           if (!person) return;
           setCurrent(person.name);
+          setCurrentId(person.id);
+          setCurrentIndex(i);
           setDrawn((d) => {
             const next = d.includes(person.id) ? d : [...d, person.id];
             persistDrawn(next);
@@ -67,7 +76,13 @@ export function NameWheelTool() {
       {face.length > 8 ? (
         <ol className="edu-wheel-names" aria-label={t.tools.navnehjul.name}>
           {face.map((s, i) => (
-            <li key={s.id} style={{ ["--slice-tint" as string]: WHEEL_PALETTE[i % WHEEL_PALETTE.length] }}>
+            <li
+              key={s.id}
+              data-wheel-name-id={s.id}
+              data-wheel-name={s.name}
+              data-selected={currentId === s.id ? "true" : "false"}
+              style={{ ["--slice-tint" as string]: WHEEL_PALETTE[i % WHEEL_PALETTE.length] }}
+            >
               <span className="edu-wheel-num">{i + 1}</span>
               <span>{s.name}</span>
             </li>
@@ -75,20 +90,33 @@ export function NameWheelTool() {
         </ol>
       ) : null}
       </div>
-      <section className="edu-stage edu-wheel-result">
+      <section
+        className="edu-stage edu-wheel-result"
+        data-wheel-result="1"
+        data-wheel-selected-id={currentId ?? ""}
+        data-wheel-selected-name={current ?? ""}
+        data-wheel-selected-index={currentIndex == null ? "" : String(currentIndex)}
+      >
         <p className="edu-kicker">{t.tools.navnehjul.name}</p>
         <label className="edu-row">
           <input type="checkbox" checked={exclude} onChange={(e) => setExclude(e.target.checked)} />
           {t.wheel.exclude}
         </label>
         {current ? (
-          <h2 className="edu-wheel-pick">{current}</h2>
+          <h2 className="edu-wheel-pick" data-wheel-selected-name={current}>
+            {current}
+          </h2>
         ) : (
           <div className="edu-empty-clay">
             <img src="/illustrations/wheel.jpg" alt="" width={120} height={120} />
             <p className="edu-muted">{t.wheel.spin}</p>
           </div>
         )}
+        {current && currentIndex != null ? (
+          <p className="edu-wheel-marker" data-wheel-marker={String(currentIndex + 1)}>
+            {currentIndex + 1} · {current}
+          </p>
+        ) : null}
         <p className="edu-wheel-count">
           {drawn.length} / {present.length}
         </p>
@@ -108,6 +136,8 @@ export function NameWheelTool() {
             setDrawn([]);
             persistDrawn([]);
             setCurrent(null);
+            setCurrentId(null);
+            setCurrentIndex(null);
             setFace(present);
             spinFace.current = present;
           }}

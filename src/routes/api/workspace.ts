@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireUser } from "../../server/session.server";
 import { loadWorkspace, saveWorkspace } from "../../server/workspace.server";
 import type { ClassroomState } from "../../lib/classroom/storage";
+import { InvalidWorkspacePayloadError } from "../../lib/classroom/workspace-payload";
 
 export const Route = createFileRoute("/api/workspace")({
   server: {
@@ -41,9 +42,15 @@ export const Route = createFileRoute("/api/workspace")({
           const saved = await saveWorkspace(user.id, workspaceId, Number(body.revision) || 0, body.state);
           return Response.json(saved, { status: saved.ok ? 200 : 409 });
         } catch (error) {
+          if (error instanceof InvalidWorkspacePayloadError) {
+            return Response.json(
+              { ok: false, error: "invalid-workspace-payload", message: "Ugyldige data blev afvist. Tidligere gemte data er bevaret.", issues: error.issues },
+              { status: 400 },
+            );
+          }
           const message = error instanceof Error ? error.message : "unauthenticated";
           const status =
-            message === "unauthenticated" ? 401 : message === "forbidden" || message === "foreign-reference" ? 403 : message === "invalid-references" ? 400 : 500;
+            message === "unauthenticated" ? 401 : message === "forbidden" || message === "foreign-reference" ? 403 : message === "invalid-references" || message === "invalid-workspace-payload" ? 400 : 500;
           return Response.json({ ok: false, error: status === 500 ? "workspace-save-failed" : message }, { status });
         }
       },

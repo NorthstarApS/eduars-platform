@@ -38,7 +38,20 @@ export const saveTeacherWorkspace = createServerFn({ method: "POST", strict: fal
     const { saveWorkspace } = await import("../server/workspace.server");
     const { user, workspaceId } = await requireUser();
     const state = JSON.parse(String(data.stateJson)) as ClassroomState;
-    const saved = await saveWorkspace(user.id, workspaceId, Number(data.revision) || 0, state);
+    const { InvalidWorkspacePayloadError } = await import("./classroom/workspace-payload");
+    let saved: Awaited<ReturnType<typeof saveWorkspace>>;
+    try {
+      saved = await saveWorkspace(user.id, workspaceId, Number(data.revision) || 0, state);
+    } catch (error) {
+      if (error instanceof InvalidWorkspacePayloadError) {
+        return {
+          ok: false as const,
+          error: "invalid-workspace-payload" as const,
+          message: "Ugyldige data blev afvist. Tidligere gemte data er bevaret.",
+        };
+      }
+      throw error;
+    }
     if (!saved.ok) {
       return { ok: false as const, conflict: true as const, revision: saved.revision, stateJson: JSON.stringify(saved.state) };
     }

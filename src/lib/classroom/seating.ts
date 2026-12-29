@@ -6,6 +6,14 @@ export function emptySeating(): SeatingState {
   return { cols: 5, rows: 4, desks: [], lockedDeskIds: [], rules: [], layouts: [], activeLayoutId: null };
 }
 
+/** Fit a classroom grid to the student count, with at least 28 seats for a full class. */
+export function gridSizeForCount(count: number): { cols: number; rows: number } {
+  const n = Math.max(1, Math.round(count) || 1);
+  const cols = Math.min(8, Math.max(4, Math.ceil(Math.sqrt(n * 1.35))));
+  const rows = Math.max(1, Math.ceil(n / cols));
+  return { cols, rows };
+}
+
 export function normalizeSeating(input: SeatingState | undefined): SeatingState {
   return {
     cols: input?.cols ?? 5,

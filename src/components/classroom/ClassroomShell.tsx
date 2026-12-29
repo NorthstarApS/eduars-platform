@@ -26,6 +26,7 @@ export function ClassroomShell({
     t,
     ready,
     saveStatus,
+    saveDetail,
     userEmail,
     guestPrompt,
     resolveGuest,
@@ -181,9 +182,9 @@ export function ClassroomShell({
               </select>
               <EduIcons.ChevronDown className="edu-select-chev" size={14} strokeWidth={2.2} aria-hidden="true" />
             </label>
-            <span className="edu-pill keep edu-save-pill" data-status={saveStatus} aria-live="polite">
+            <span className="edu-pill keep edu-save-pill" data-status={saveStatus} aria-live="polite" title={saveDetail ?? undefined}>
               <span className="edu-save-dot" aria-hidden="true" />
-              <span>{saveLabel}</span>
+              <span>{saveStatus === "error" && saveDetail ? saveDetail : saveLabel}</span>
             </span>
             <Link
               to={localePath(locale, "/konto/")}

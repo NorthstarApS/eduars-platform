@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyState, type ClassRecord, type ClassroomState } from "../src/lib/classroom/storage.ts";
+import { emptyState, normalizeGroupSettings, type ClassRecord, type ClassroomState } from "../src/lib/classroom/storage.ts";
 import { groupsForStations, stationPlanFromGroups } from "../src/lib/classroom/stations.ts";
 import { ensurePersonalWorkspace } from "../src/server/authz.server.ts";
 import { getPool, query } from "../src/server/db.server.ts";
@@ -60,7 +60,8 @@ test("P0.4 (PostgreSQL): stationPlans persist in workspace_snapshots.state witho
     [cls.id],
   );
   assert.equal(gsBefore.rowCount, 1);
-  assert.deepEqual(gsBefore.rows[0].settings, originalGroupSettings);
+  const expectedSettings = normalizeGroupSettings(originalGroupSettings);
+  assert.deepEqual(gsBefore.rows[0].settings, expectedSettings);
 
   // Add and update a station plan for the same class
   const plan = stationPlanFromGroups(cls, savedGroups, "saved", originalGroupSettings.saved[0].id, ["Læsning", "Regning"]);
@@ -88,7 +89,7 @@ test("P0.4 (PostgreSQL): stationPlans persist in workspace_snapshots.state witho
     [cls.id],
   );
   assert.equal(gsAfter.rowCount, 1);
-  assert.deepEqual(gsAfter.rows[0].settings, originalGroupSettings);
+  assert.deepEqual(gsAfter.rows[0].settings, expectedSettings);
   assert.equal("stationPlan" in gsAfter.rows[0].settings, false);
   assert.equal("stationPlans" in gsAfter.rows[0].settings, false);
 

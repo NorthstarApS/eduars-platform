@@ -29,12 +29,16 @@ export function ColorWheel({
   spinLabel,
   reduced,
   prepareSpin,
+  selectedIndex = null,
+  selectedLabel = null,
 }: {
   labels: string[];
   onPick: (index: number) => void;
   spinLabel: string;
   reduced: boolean;
   prepareSpin?: () => string[];
+  selectedIndex?: number | null;
+  selectedLabel?: string | null;
 }) {
   const [rot, setRot] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -88,7 +92,7 @@ export function ColorWheel({
           const mid = i * slice + slice / 2;
           const rad = ((mid - 90) * Math.PI) / 180;
           const many = n > 8;
-          const numbered = n > 12;
+          const numbered = n > 32;
           const reach = numbered ? 36 : n > 8 ? 33 : 34;
           const screenMid = normalizeDeg(mid + rot);
           const flip = many && !numbered && screenMid > 90 && screenMid < 270;
@@ -97,8 +101,10 @@ export function ColorWheel({
             <span
               key={`${label}-${i}`}
               className="edu-wheel-label"
-              data-count={numbered ? "crowd" : n > 8 ? "mid" : "few"}
+              data-count={n > 16 ? "crowd" : n > 8 ? "mid" : "few"}
               data-orient={numbered ? "upright" : many ? "radial" : "upright"}
+              data-wheel-slice={i}
+              data-selected={selectedIndex === i ? "true" : "false"}
               title={label}
               style={{
                 left: `calc(50% + ${Math.cos(rad) * reach}%)`,
@@ -110,8 +116,8 @@ export function ColorWheel({
             </span>
           );
         })}
-        <span className="edu-wheel-hub" style={{ transform: `rotate(${-rot}deg)` }}>
-          {spinLabel}
+        <span className="edu-wheel-hub" data-wheel-hub-result={selectedLabel ?? ""} style={{ transform: `rotate(${-rot}deg)` }}>
+          {selectedLabel || spinLabel}
         </span>
       </button>
     </div>

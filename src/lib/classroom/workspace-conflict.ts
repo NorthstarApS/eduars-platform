@@ -206,12 +206,16 @@ export type SaveOutcomeInput = {
   ownerKey: string;
   localState: ClassroomState;
   localRevision: number;
-  response: { ok: true; revision: number } | { ok: false; conflict: true; revision: number; stateJson: string };
+  response:
+    | { ok: true; revision: number }
+    | { ok: false; conflict: true; revision: number; stateJson: string }
+    | { ok: false; error: string; message?: string };
   storage?: StorageLike | null;
 };
 
 export type SaveOutcomeResult =
   | { kind: "saved"; revision: number }
+  | { kind: "rejected"; message: string }
   | { kind: "conflict"; conflict: WorkspaceConflict; preservedLocalState: ClassroomState };
 
 /**
@@ -223,6 +227,12 @@ export function applyWorkspaceSaveOutcome(input: SaveOutcomeInput): SaveOutcomeR
   if (input.response.ok) {
     clearConflictBackup(input.ownerKey, input.storage);
     return { kind: "saved", revision: input.response.revision };
+  }
+  if ("error" in input.response) {
+    return {
+      kind: "rejected",
+      message: input.response.message || "Ugyldige data blev afvist. Tidligere gemte data er bevaret.",
+    };
   }
   const serverState = normalizeClassroomState(JSON.parse(input.response.stateJson) as ClassroomState);
   const conflict: WorkspaceConflict = {

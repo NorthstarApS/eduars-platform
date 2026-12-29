@@ -62,6 +62,7 @@ type Ctx = {
   present: Student[];
   ready: boolean;
   saveStatus: SaveStatus;
+  saveDetail: string | null;
   userEmail: string | null;
   guestPrompt: GuestPrompt | null;
   resolveGuest: (resolutions: GuestResolution[]) => void;
@@ -95,6 +96,7 @@ export function ClassroomProvider({
   const [state, setRaw] = useState<ClassroomState>(() => emptyState(initialLang));
   const [ready, setReady] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("local");
+  const [saveDetail, setSaveDetail] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [guestPrompt, setGuestPrompt] = useState<GuestPrompt | null>(null);
   const [workspaceConflict, setWorkspaceConflict] = useState<WorkspaceConflict | null>(null);
@@ -159,13 +161,21 @@ export function ClassroomProvider({
         conflictHold.current = true;
         setWorkspaceConflict(outcome.conflict);
         setConflictError(null);
+        setSaveDetail(null);
         setSaveStatus("conflict");
         return;
       }
+      if (outcome.kind === "rejected") {
+        setSaveDetail(outcome.message);
+        setSaveStatus("error");
+        return;
+      }
       revision.current = outcome.revision;
+      setSaveDetail(null);
       setSaveStatus("saved");
     });
     saveChain.current = run.catch(() => {
+      setSaveDetail(null);
       setSaveStatus(navigator.onLine ? "error" : "offline");
     });
     await saveChain.current;
@@ -417,6 +427,12 @@ export function ClassroomProvider({
         setSaveStatus("conflict");
         return;
       }
+      if (outcome.kind === "rejected") {
+        setSaveDetail(outcome.message);
+        setConflictError(outcome.message);
+        setSaveStatus("error");
+        return;
+      }
       conflictHold.current = false;
       revision.current = outcome.revision;
       setRaw(targetState);
@@ -486,6 +502,7 @@ export function ClassroomProvider({
       present,
       ready,
       saveStatus,
+      saveDetail,
       userEmail,
       guestPrompt,
       resolveGuest,
@@ -510,6 +527,7 @@ export function ClassroomProvider({
       present,
       ready,
       saveStatus,
+      saveDetail,
       userEmail,
       guestPrompt,
       resolveGuest,
