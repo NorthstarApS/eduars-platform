@@ -42,7 +42,7 @@ Uden `orderId` virker denne beskyttelse ikke.
 | Refundering eller annullering | `{ ok: true, duplicate }` |
 | Ukendt type | `{ ok: false, error: "unknown-event" }` |
 
-Forkert signatur giver 401, og for mange kald giver 429. Ved 429 og 5xx er intet gemt, og hændelsen skal sendes igen med samme `id`, men med nyt tidspunkt og ny signatur.
+Forkert signatur giver 401, og for mange kald giver 429. Ugyldig JSON eller manglende felter giver 400. Ved 400, 429 og 5xx er intet gemt. Ved 429 og 5xx skal hændelsen sendes igen med samme `id`, men med nyt tidspunkt og ny signatur. En ukendt type bruger ikke hændelsens `id`, så en senere gyldig hændelse med samme `id` stadig tæller.
 
 ## Indløsningskoden
 
@@ -67,7 +67,7 @@ where source = 'skoleabc' and outcome = 'unmatched' order by received_at;
 
 ## Kendte begrænsninger
 
-- Hændelsens felter valideres ikke ud over signaturen.
+- `occurredAt` skal være udfyldt, men et ulæseligt tidspunkt afvises ikke. Ved refundering før køb lukkes købet, hvis et tidspunkt ikke kan læses.
 - Alle produktkoder giver adgang til den samme pakke.
 
 ## Ældre køb

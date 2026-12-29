@@ -4,7 +4,8 @@ import { ensurePersonalWorkspace } from "../src/server/authz.server.ts";
 import { getPool, query } from "../src/server/db.server.ts";
 import { entitlementsFor } from "../src/server/entitlements.server.ts";
 import { addMemberByEmail, createSchoolOrg, listOrgsFor, listShared } from "../src/server/org.server.ts";
-import { claimGrant, claimTokenFor, handleSkoleAbcEvent, signPayload, type SkoleAbcEvent } from "../src/server/skoleabc.server.ts";
+import { __resetRateLimitForTests } from "../src/server/rate-limit.server.ts";
+import { claimGrant, claimTokenFor, handleSkoleAbcEvent, signPayload, skoleAbcWebhookResponse, type SkoleAbcEvent } from "../src/server/skoleabc.server.ts";
 import { loadWorkspace } from "../src/server/workspace.server.ts";
 
 process.env.EDUARS_SKOLEABC_WEBHOOK_SECRET ||= "synthetic-test-secret";
@@ -168,6 +169,49 @@ test("P2 SkoleABC: signature matches the example the WooCommerce draft is tested
     assert.equal(signPayload(raw, "1767268800000"), "e1120f50572f018e60fc8d84ebe55dd09ccd81f2ad5ca0485f0dc24e885a9cef");
   } finally {
     process.env.EDUARS_SKOLEABC_WEBHOOK_SECRET = before;
+  }
+});
+
+test("P2 SkoleABC: invalid or unknown events do not consume the event id", async () => {
+  const product = `p2-invalid-${run}`;
+  const purchase = event("purchase.completed", product, { orderId: "1" });
+  assert.deepEqual(await handleSkoleAbcEvent({} as SkoleAbcEvent), { ok: false, error: "invalid-event" });
+  assert.deepEqual(await handleSkoleAbcEvent({ ...purchase, id: "" }), { ok: false, error: "invalid-event" });
+  assert.deepEqual(await handleSkoleAbcEvent({ ...purchase, type: "purchase.bogus" as SkoleAbcEvent["type"] }), { ok: false, error: "unknown-event" });
+  assert.equal((await query("select 1 from webhook_receipts where source = 'skoleabc' and idempotency_key = $1", [purchase.id])).rowCount, 0);
+  const accepted = await handleSkoleAbcEvent(purchase);
+  assert.equal(accepted.ok, true);
+  assert.equal("claimToken" in accepted && Boolean(accepted.claimToken), true);
+  assert.equal((await query("select 1 from product_grants where product_code = $1", [product])).rowCount, 1);
+});
+
+test("P2 SkoleABC: a signed webhook with invalid JSON returns 400 and stores nothing", async () => {
+  __resetRateLimitForTests();
+  const raw = "{not json";
+  const ts = String(Date.now());
+  const res = await skoleAbcWebhookResponse(
+    new Request("http://local.test/api/skoleabc/webhook", {
+      method: "POST",
+      headers: { "x-eduars-timestamp": ts, "x-eduars-signature": signPayload(raw, ts) },
+      body: raw,
+    }),
+  );
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { ok: false, error: "invalid-json" });
+});
+
+test("P2 SkoleABC: a refund that races with a claim never leaves active access", async () => {
+  for (let i = 0; i < 8; i++) {
+    const product = `p2-claim-refund-${run}-${i}`;
+    const token = await buy(product, { orderId: "1" });
+    const buyer = await user(`race${i}`);
+    await Promise.all([
+      claimGrant(buyer.id, token),
+      handleSkoleAbcEvent(event("purchase.refunded", product, { orderId: "1" })),
+    ]);
+    const grant = await query<{ status: string }>("select status from product_grants where product_code = $1", [product]);
+    assert.equal(grant.rows[0]?.status, "refunded");
+    assert.equal(await hasAccess(buyer.id), false);
   }
 });
 

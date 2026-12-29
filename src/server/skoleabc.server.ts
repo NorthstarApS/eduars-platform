@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual, createHash } from "node:crypto";
 import { query, withTx } from "./db.server";
 import { optionalEnv } from "./env.server";
 import { uid } from "../lib/classroom/id";
-import { checkRateLimit, rateLimitResponse } from "./rate-limit.server";
+import { checkRateLimit, clientIpFromRequest, rateLimitResponse } from "./rate-limit.server";
 import { ensurePersonalWorkspace } from "./authz.server";
 import { loadWorkspace, saveWorkspace } from "./workspace.server";
 import { cleanClaimCode } from "../lib/skoleabc-claim";
@@ -26,14 +26,77 @@ export function signPayload(raw: string, timestamp: string) {
   return createHmac("sha256", secret()).update(`${timestamp}.${raw}`).digest("hex");
 }
 
+const HEX_SHA256 = /^[0-9a-fA-F]{64}$/;
+
 export function verifySignature(raw: string, timestamp: string, signature: string) {
   if (!secret()) return false;
   const age = Math.abs(Date.now() - Number(timestamp));
   if (!Number.isFinite(age) || age > 5 * 60 * 1000) return false;
-  const expected = signPayload(raw, timestamp);
-  const a = Buffer.from(expected);
-  const b = Buffer.from(signature);
-  return a.length === b.length && timingSafeEqual(a, b);
+  // Compare the HMAC bytes, not the hex text. Odd length, non-hex and UTF-8 lookalikes are rejected first.
+  if (!HEX_SHA256.test(signature)) return false;
+  const expected = Buffer.from(signPayload(raw, timestamp), "hex");
+  const given = Buffer.from(signature, "hex");
+  return expected.length === 32 && given.length === 32 && timingSafeEqual(expected, given);
+}
+
+const EVENT_TYPES = new Set(["purchase.completed", "purchase.refunded", "purchase.cancelled"]);
+
+function trimmedField(value: unknown, max: number): string | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const text = String(value).trim();
+  if (!text || text.length > max) return null;
+  return text;
+}
+
+/** Reads a signed webhook body. Invalid JSON or missing fields must not throw. */
+export function parseSkoleAbcEvent(value: unknown): SkoleAbcEvent | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const id = trimmedField(row.id, 200);
+  const type = trimmedField(row.type, 64);
+  const productCode = trimmedField(row.productCode, 128);
+  const occurredAt = trimmedField(row.occurredAt, 64);
+  if (!id || !type || !productCode || !occurredAt) return null;
+  const event: SkoleAbcEvent = { id, type: type as SkoleAbcEvent["type"], productCode, occurredAt };
+  if (row.orderId !== undefined && row.orderId !== null && row.orderId !== "") {
+    const orderId = trimmedField(row.orderId, 128);
+    if (!orderId) return null;
+    event.orderId = orderId;
+  }
+  if (row.email !== undefined && row.email !== null && row.email !== "") {
+    if (typeof row.email !== "string" || row.email.length > 320) return null;
+    event.email = row.email;
+  }
+  return event;
+}
+
+export function readSkoleAbcWebhookBody(raw: string):
+  | { ok: true; event: SkoleAbcEvent }
+  | { ok: false; error: "invalid-json" | "invalid-event" } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "invalid-json" };
+  }
+  const event = parseSkoleAbcEvent(parsed);
+  return event ? { ok: true, event } : { ok: false, error: "invalid-event" };
+}
+
+export async function skoleAbcWebhookResponse(request: Request): Promise<Response> {
+  const rl = checkRateLimit("skoleabc.webhook", clientIpFromRequest(request), { max: 60, windowMs: 60_000 });
+  if (!rl.allowed) return rateLimitResponse(rl);
+  const raw = await request.text();
+  const timestamp = request.headers.get("x-eduars-timestamp") ?? "";
+  const signature = request.headers.get("x-eduars-signature") ?? "";
+  if (!verifySignature(raw, timestamp, signature)) {
+    return Response.json({ ok: false, error: "invalid-signature" }, { status: 401 });
+  }
+  const body = readSkoleAbcWebhookBody(raw);
+  if (!body.ok) return Response.json({ ok: false, error: body.error }, { status: 400 });
+  const result = await handleSkoleAbcEvent(body.event);
+  const status = result.ok === false && result.error === "invalid-event" ? 400 : 200;
+  return Response.json(result, { status });
 }
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -50,7 +113,11 @@ export function claimTokenFor(eventId: string) {
 /** Stored on the receipt, so refunds without a safe match can be followed up by hand. */
 type RefundOutcome = "revoked" | "already-revoked" | "unmatched";
 
-export async function handleSkoleAbcEvent(event: SkoleAbcEvent) {
+export async function handleSkoleAbcEvent(input: SkoleAbcEvent) {
+  const event = parseSkoleAbcEvent(input);
+  if (!event) return { ok: false as const, error: "invalid-event" as const };
+  // Unknown types must not consume the event id: a later valid delivery of the same id still counts.
+  if (!EVENT_TYPES.has(event.type)) return { ok: false as const, error: "unknown-event" as const };
   const orderId = String(event.orderId ?? "").trim() || null;
   // One transaction, so a refund is never recorded as handled while the access is still open.
   return withTx(async (q) => {
