@@ -325,12 +325,12 @@
       "level": 1,
       "level_label": "1",
       "qa_status": "DEVELOPER_TESTED",
-      "missing": "orderId fra SkoleABC-afsenderen, entitlement-udløbsrejse, admin-UX og uafhængig QA.",
-      "source": "Udviklertest på feature/claude-platform-system-mail med syntetiske data: refundering pr. ordre, samtidig indløsning og neutral invitation i node:test; køb, indløsning og refundering over HTTP.",
-      "defects": "orderId fra SkoleABC-afsenderen, entitlement-udløbsrejse, admin-UX og uafhængig QA.",
-      "last_test": "28. december 2026 (udviklertest — ikke uafhængig QA)",
+      "missing": "Udkastet til SkoleABC-afsenderen er ikke kørt eller installeret; ejerens valg af produkter; entitlement-udløbsrejse, admin-UX og uafhængig QA.",
+      "source": "Udviklertest på feature/claude-platform-system-mail med syntetiske data: refundering pr. ordre, samtidig indløsning og neutral invitation i node:test; køb, indløsning og refundering over HTTP. Indløsningssiden /konto/indloes/ er udviklertestet i browser på dansk, med stikprøver på engelsk og tysk.",
+      "defects": "Udkastet til SkoleABC-afsenderen er ikke kørt eller installeret; ejerens valg af produkter; entitlement-udløbsrejse, admin-UX og uafhængig QA.",
+      "last_test": "29. december 2026 (udviklertest — ikke uafhængig QA)",
       "qa": "Ikke uafhængigt QA-godkendt på denne build.",
-      "next_task": "Afklar orderId hos SkoleABC-afsenderen (kræver ejerens GO)."
+      "next_task": "Ejeren vælger produkter og giver GO til at afprøve afsenderen på en testkopi af webshoppen."
     },
     {
       "id": "numio_integration",
