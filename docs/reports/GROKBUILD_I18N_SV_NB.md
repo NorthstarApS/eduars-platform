@@ -55,6 +55,7 @@ Isoleret kørsel: database `eduars_grokbuild_i18n`, `127.0.0.1:5293`, `EDUARS_NO
 | `npm run typecheck` | Bestået |
 | `npm test` | 2 + 127 bestået, 0 fejlet |
 | `NODE_ENV=production npm run build` | Bestået |
+| GitHub CI | Eduars CI #23 på `c4bfc56` completed successfully (1m 36s), aflæst på den offentlige Actions-side |
 | HTTP `/sv-se/`, `/nb-no/`, `/sv-se/klasse/`, `/nb-no/klasse/`, `/sv-se/konto/`, `/nb-no/konto/` | 200 |
 | HTTP `/xx-yy/klasse/`, `/sv/klasse/`, `/fi-fi/klasse/` | 404 |
 | Browser `/sv-se/klasse/` og `/nb-no/klasse/` ved 1920×1080 og 390 px | Svensk/norsk UI, mangelbanner synligt, `html lang` `sv-SE`/`nb-NO` |
@@ -68,7 +69,6 @@ Isoleret kørsel: database `eduars_grokbuild_i18n`, `127.0.0.1:5293`, `EDUARS_NO
 - Fuld oversættelse af resterende danske fallbacks, herunder de fire norske dashboard-strenge.
 - Marketingtekster på svensk og norsk. De findes ikke; fallback er engelsk.
 - Uafhængig QA. Denne agent godkender ikke egne ændringer som releaseklare.
-- GitHub CI aflæses efter push, hvis Actions-siden er læsbar.
 
 ## Ikke rørt
 
