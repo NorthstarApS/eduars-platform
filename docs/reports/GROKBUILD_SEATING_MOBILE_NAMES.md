@@ -1,6 +1,7 @@
 # GrokBuild seating mobile names — 2026-12-29
 
 **Branch:** `fix/grokbuild-seating-mobile-names`  
+**Commit:** `e959bf37183a870234de665f15d7aaa1b0047f8b` plus this CI note  
 **Base:** `origin/fix/grokbuild-qa-20261229` `3c0fe886c6df5a728b1a6c777ee23efd177ea2d4` (unchanged after fetch)  
 **Worktree:** `/mnt/ai-data2/eduars/worktrees/fix-grokbuild-seating-mobile-names`  
 **Isolated verification:** `127.0.0.1:5298`, database `eduars_grokbuild_seating_mobile`  
@@ -74,6 +75,7 @@ Evidence outside the repo: `/mnt/ai-data2/eduars/reports/grokbuild-seating-mobil
 | `npm test` | **2 + 132** passed, 0 failed |
 | `NODE_ENV=production npm run build` | PASS |
 | Browser measurements 390 / 1366 / 1920 | PASS |
+| Public GitHub CI on `e959bf3` | PASS — https://github.com/NorthstarApS/eduars-platform/actions/runs/52565217405 |
 
 `tests/seating-mobile-names.test.ts` fails the old 3c0fe88 scale-to-fit at 390 px (visual size below 8 px) and requires the new fit to keep names at least 12 px. Desktop fit stays 1.
 
