@@ -1,84 +1,122 @@
-# Eduars OIDC Login Architecture (Google OAuth 2.0 & Microsoft Entra ID)
+# Eduars OIDC Login Architecture & Configuration (Google & Microsoft Entra ID)
 
-Status: Implemented & verified on `feature/phase2-oidc-login` (isolated on `evo`, not merged to `develop` or `main`).
+## 1. Architecture Overview
 
-## 1. Existing Authentication Architecture
+Eduars uses Better Auth (`src/server/auth.server.ts`) with a hardened server-side OIDC plugin (`src/server/oidc.server.ts`) that registers Google and Microsoft Entra ID **only** when their environment variables are configured. When unconfigured, login and account pages keep their exact pre-OIDC behavior (no OIDC buttons, no "Tilknyttede logins" panel, existing SSO note preserved).
 
-Eduars uses **Better Auth 1.7.32** on TanStack Start / Nitro with PostgreSQL 16 (`user`, `session`, `account`, `verification` tables):
-- Entry point: `src/routes/api/auth/$.ts` -> `handleAuthRequest` in `src/server/auth.server.ts`.
-- Existing methods: Email + password (email verification required, password reset via fragment token), Magic Link (hashed token, 5 min expiry).
-- Custom rate limiting: `src/server/auth-guard.server.ts` replaces Better Auth's built-in limiter so schools behind a shared NAT IP do not lock each other out.
-- Authoritative teaching data: `workspaces.owner_user_id` + `workspace_snapshots.state`.
-- Entitlements: `entitlements` table (`subject_type = 'user'`, `subject_id = user.id`), including `skoleabc_access` via `src/server/skoleabc.server.ts`.
+- **Flow**: OAuth 2.0 Authorization Code Flow with **PKCE (`S256`)**, **`state`**, **`nonce`**, and server-side **`RS256` ID-token validation** via `jose` against provider JWKS.
+- **Scopes**: Strictly `openid email profile` only (`disableDefaultScope: true`). No `User.Read`, no `offline_access`, no calendar/drive/mail permissions.
+- **Provider Subjects**:
+  - Google: immutable `sub`.
+  - Microsoft: composite `${tid}:${oid}` (tenant ID + object ID).
+- **Token & Profile Hygiene**:
+  - OIDC `accessToken`, `refreshToken`, `idToken` and expiry fields are stripped before DB insert/update (zero provider tokens stored).
+  - External Google profile picture URLs (`picture`) are not stored.
+  - `src/server/oidc.server.ts` is server-only and verified absent from `.output/public/`.
+- **Microsoft Hardening**:
+  - `MICROSOFT_OAUTH_TENANT_ID` accepts **only** `common`, `organizations`, `consumers`, or a tenant GUID (rejects domains, slashes, path traversal).
+  - Token `iss` must equal `https://login.microsoftonline.com/${tid}/v2.0`; when the matched JWK in Microsoft's multi-tenant JWKS declares an `issuer` claim, it is also bound to `tid`/`iss`.
+- **Rate Limits & Redirect Safety**:
+  - IP rate limits in `src/server/auth-guard.server.ts` cover `/sign-in/social` (60/min), `/link-social` (30/min), `/unlink-account` (30/min), and `/callback/:id` (120/min).
+  - `callbackURL`, `errorCallbackURL`, and `newUserCallbackURL` are restricted to safe relative paths or exact `BETTER_AUTH_URL` origin.
+  - OIDC errors carry `?oidc=1` on `errorCallbackURL` so OIDC failures show OIDC error copy instead of "link expired".
 
-## 2. Audit of Better Auth 1.7.32 Built-in Providers & Hardening Applied
+## 2. Account Linking & Security Model
 
-Inspecting the installed `@better-auth/core` and `better-auth` 1.7.32 source revealed four gaps in the default `socialProviders.google` and `socialProviders.microsoft` definitions:
-1. Neither built-in provider set `requiresIdTokenNonce: true`, so no OIDC `nonce` was generated, sent, or verified.
-2. During Authorization Code callback (`exchangeOAuthCallback` -> `getUserInfo`), both built-in providers called `decodeJwt(token.idToken)` without verifying the ID token signature against JWKS or validating `iss`, `aud`, `exp`, or `nonce`.
-3. Better Auth's built-in Microsoft provider defaulted to scopes `["openid", "profile", "email", "User.Read", "offline_access"]`, called Microsoft Graph for profile photos, used `oid` without `tid` as `accountSubject`, and did not check `xms_edov`.
-4. Better Auth stores provider `accessToken` / `refreshToken` / `idToken` in `account` by default.
+- **Existing login, users, workspaces and entitlements are preserved**: `user.id` is never changed or duplicated on linking.
+- **No implicit linking (`disableImplicitLinking: true`)**: An unlinked Google or Microsoft login matching an existing Eduars email is rejected with `error=account_not_linked`. Teachers sign in with their existing method and explicitly link Google/Microsoft on `/konto/` (`allowDifferentEmails: true`, `requireLocalEmailVerified: true`).
+- **Scoped session freshness**: Linking (`/link-social`) and unlinking (`/unlink-account`) require a fresh session (<= 15 minutes). Global `session.freshAge` remains Better Auth's 24-hour default so existing sensitive actions such as account deletion are unaffected.
+- **Reverse pre-account takeover / nOAuth protection**:
+  - Microsoft email verification trusts **only** a positive `xms_edov` claim (Email Domain Owner Verified). `email_verified` and `verified_primary_email` fallbacks are not trusted.
+  - New OIDC sign-ups with an unverified email (e.g. Microsoft without `xms_edov=1`, or Google with `email_verified !== true`) are **rejected outright** (`error=oidc_email_not_verified`) — no user row, account row, or session is created.
+  - **Who is affected**: Teachers whose Microsoft tenant omits `xms_edov` (for example B2B guest accounts, unverified custom domains, or accounts where Microsoft does not emit `xms_edov=1`). They see a clear message instructing them to sign up or sign in with Eduars email (password or one-time link) first, and then click "Tilknyt Microsoft" on `/konto/`.
+  - **Defense-in-depth**: If an unverified account in DB ever holds a pre-verification OIDC link, proving mailbox ownership via email verification (`/verify-email`), magic link (`/magic-link/verify`), or password reset (`/reset-password`) removes all pre-verification OIDC links and revokes pre-existing sessions. Already-verified users keep their linked OIDC accounts.
+  - **Invitations & entitlements**: Organization invitations (`org.server.ts`) require `emailVerified = true` before acceptance; entitlements (`entitlements.server.ts`) are keyed strictly by `userId`.
+- **Magic-link-only and OIDC-only users**:
+  - **Magic-link-only user** (0 rows in `account`): Can explicitly link Google or Microsoft from `/konto/` (creating 1 row in `account`). Because `allowUnlinkingAll: false`, that sole linked `account` row cannot be unlinked until another account row (second OIDC provider or password) exists.
+  - **OIDC-only user** (1 OIDC row, no `credential` password row): Can delete their account via `/konto/` (`authClient.deleteUser()`, no password required within the 24-hour default `freshAge`), and can recover access via Magic Link (`/konto/` -> engangslink) while they control the email address.
 
-### What `src/server/oidc.server.ts` + `eduarsOidcPlugin()` Enforces
+## 3. Exact Redirect URIs
 
-Using Better Auth's `OAuthProvider` contract and `jose` 6.3.1:
-- **Authorization Code Flow** (`response_type=code`) with **PKCE S256** (`code_challenge_method=S256`, 128-char verifier stored hashed in `verification`).
-- **State**: cryptographically random, single-use, 10-minute expiry, stored hashed + state cookie verification.
-- **Nonce**: `requiresIdTokenNonce: true` -> 32-char cryptographic `nonce` bound to server state, sent in authorize URL, and strictly matched against ID token `nonce` claim on callback.
-- **Server-side ID Token Validation (`jose.jwtVerify` + `createRemoteJWKSet`)**:
-  - Pinned algorithm `RS256` (never trusts token header `alg`).
-  - Signature verified against Google JWKS (`https://www.googleapis.com/oauth2/v3/certs`) or Microsoft JWKS (`https://login.microsoftonline.com/<tenant>/discovery/v2.0/keys`).
-  - Required claims: `iss`, `sub`, `aud`, `exp`, `iat`; 30 s clock tolerance; max token age `1h`.
-  - `aud` matched against configured client ID (plus `azp` check for multi-audience Google tokens).
-  - **Google `iss`**: `https://accounts.google.com` or `accounts.google.com`.
-  - **Microsoft multi-tenant `iss`**: validates non-empty `tid` and `oid`, requires `iss === "https://login.microsoftonline.com/<tid>/v2.0"`, and enforces tenant class restriction (`common`, `organizations`, `consumers`, or a specific tenant GUID).
-- **Minimal Scopes**: strictly `openid email profile` for both providers. No `User.Read`, no `offline_access`, no Microsoft Graph API calls.
-- **Immutable Identity Keys (`account.accountId`)**:
-  - Google: `sub`.
-  - Microsoft: `<tid>:<oid>`. Mutable `email` / `upn` is never used as identity key.
-- **Zero Provider Token Storage**: `databaseHooks.account.create.before` and `update.before` null out `accessToken`, `refreshToken`, `idToken`, and their expiry timestamps for `google` and `microsoft`.
-- **Rate Limits & Open Redirect Protection**: `auth-guard.server.ts` covers `/sign-in/social`, `/link-social`, `/unlink-account`, `/callback/google`, and `/callback/microsoft`. `hooks.before` validates `callbackURL`, `errorCallbackURL`, and `newUserCallbackURL` via `isSafeRedirectUrl` (blocking external URLs, `//evil.example`, and `/\\evil.example`).
-- **Safe Logging**: `src/server/redact.ts` strips `code`, `state`, `nonce`, `code_verifier`, `id_token`, `access_token`, `refresh_token`, `client_secret`, and JWTs.
-- **Feature Flagging**: providers are enabled only when their env vars are configured. Without them, zero OIDC buttons render and app behavior is unchanged.
-- **No Schema Migration Required**: uses Better Auth's existing `account` table.
+Create **separate** OAuth clients / app registrations for staging and production.
 
-## 3. Secure Account Linking Policy
+### Production (`BETTER_AUTH_URL=https://eduars.com`)
+Verified directly from `handleAuthRequest` with `BETTER_AUTH_URL=https://eduars.com`:
+- **Google**: `https://eduars.com/api/auth/callback/google`
+- **Microsoft**: `https://eduars.com/api/auth/callback/microsoft`
 
-- `accountLinking.disableImplicitLinking: true`: an unlinked Google or Microsoft login NEVER auto-links to an existing local account by email.
-  - Protects against **Microsoft nOAuth** (unverified mutable `email` claims in Entra ID).
-  - Protects against **pre-account takeover** (attacker pre-registering victim's email with an unverified password).
-  - Does **not** silently create a duplicate account; redirects to `/$locale/konto/?error=account_not_linked` and instructs the teacher to sign in with their existing method and link the provider on the account page.
-- **Microsoft `xms_edov`**: Microsoft `email` is treated as verified (`emailVerified: true`) only when `xms_edov` is truthy (or explicit verified claim without falsy `xms_edov`). Default is `emailVerified: false`.
-- **Explicit Linking (`/$locale/konto/`)**: signed-in teachers can link Google or Microsoft via `POST /api/auth/link-social` (`allowDifferentEmails: true` so school email and personal Eduars email can be linked to the same `user.id`). Workspaces, saved materials, and entitlements remain attached to the existing `user.id`.
-- **No Auto-Merge**: linking an OIDC identity already owned by another Eduars user is rejected (`account_already_linked_to_different_user`).
-- **Safe Unlinking**: requires a fresh session (`freshAge: 15 min`) and refuses to unlink the last remaining login method (`allowUnlinkingAll: false` -> `FAILED_TO_UNLINK_LAST_ACCOUNT`).
+### Staging (recommended consistent pair: `BETTER_AUTH_URL=http://localhost:4188`)
+- **Google**: `http://localhost:4188/api/auth/callback/google`
+- **Microsoft**: `http://localhost:4188/api/auth/callback/microsoft`
 
-## 4. Exact Redirect URIs
+**Important staging note**:
+- Frozen staging on `evo` currently runs with `BETTER_AUTH_URL=http://127.0.0.1:4188` and has no public HTTPS hostname (frozen staging has **not** been modified).
+- Per official Google OAuth 2.0 Web Server docs, localhost and loopback IP (`127.0.0.1`) are exempt from HTTPS. Per official Microsoft Entra ID `reply-url` docs, `http://localhost` is supported directly in the portal UI for Web apps, whereas `http://127.0.0.1` over plain HTTP requires manually editing `replyUrlsWithType` in the application manifest.
+- Using `http://localhost:4188` gives one clean, consistent staging pair for both providers. Before testing OIDC against staging (after owner approval / unfreeze), set staging `BETTER_AUTH_URL=http://localhost:4188` and access it from your browser over a local SSH tunnel (`ssh -L 4188:127.0.0.1:4188 evo`).
 
-Callback path format: `${BETTER_AUTH_URL}/api/auth/callback/<provider>`.
+## 4. Environment Variables & Secure Server Configuration Locations
 
-### Production (`https://eduars.com`)
-- Google: `https://eduars.com/api/auth/callback/google`
-- Microsoft: `https://eduars.com/api/auth/callback/microsoft`
-
-*(Verified read-only on `10.0.0.11`: `https://eduars.com/` serves HTTP 200; `https://www.eduars.com/` currently returns Cloudflare 526. Use apex `https://eduars.com` as `BETTER_AUTH_URL`.)*
-
-### Frozen Staging on `evo` (currently local-only)
-- Configured `BETTER_AUTH_URL` in `/etc/eduars-staging/app.env`: `http://127.0.0.1:4188` (no public HTTPS reverse proxy configured on `evo`).
-- Local loopback redirect URIs:
-  - Google: `http://127.0.0.1:4188/api/auth/callback/google` *(note: Google Cloud Console accepts `http://localhost:4188/...` or `http://127.0.0.1:4188/...` for loopback testing, whereas Microsoft Entra ID accepts `http://localhost:4188/api/auth/callback/microsoft` for loopback — if staging is later exposed on a dedicated HTTPS hostname such as `https://staging.eduars.com`, register `https://<staging-host>/api/auth/callback/google` and `https://<staging-host>/api/auth/callback/microsoft` and update `BETTER_AUTH_URL` to match).*
-
-## 5. Environment Variables & Secure Server Config Locations
-
-| Variable | Secret? | Required to enable provider | Example / Default |
+| Variable | Secret? | Required for | Example / Value |
 |---|---|---|---|
-| `BETTER_AUTH_URL` | No | Always | `https://eduars.com` (prod) / `http://127.0.0.1:4188` (staging) |
+| `BETTER_AUTH_URL` | No | Always | `https://eduars.com` (prod) / `http://localhost:4188` (staging OIDC) |
 | `GOOGLE_OAUTH_CLIENT_ID` | No | Google | From Google Cloud Console |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | **Yes** | Google | From Google Cloud Console |
 | `MICROSOFT_OAUTH_CLIENT_ID` | No | Microsoft | Application (client) ID from Entra ID |
-| `MICROSOFT_OAUTH_CLIENT_SECRET` | **Yes** | Microsoft | Client secret Value from Entra ID |
-| `MICROSOFT_OAUTH_TENANT_ID` | No | Optional (default `common`) | `common` (school + personal) or `organizations` (school/work only) |
+| `MICROSOFT_OAUTH_CLIENT_SECRET` | **Yes** | Microsoft | Client secret **Value** from Entra ID |
+| `MICROSOFT_OAUTH_TENANT_ID` | No | Optional (default `common`) | `common` (school/work + personal), `organizations`, `consumers`, or tenant GUID |
 
-### Secure Config File Locations
-- **Staging (`evo`)**: `/etc/eduars-staging/app.env` (already referenced by `eduars-platform-staging.service` via `EnvironmentFile=/etc/eduars-staging/app.env`, owner `root:root`, permissions `0600`).
-- **Production (`ms-a2` / `10.0.0.11`)**: `eduars-com-ssr.service` currently has **no** `EnvironmentFile=` (it runs the Dec 20 release as `User=Northstar`, `Group=www-data`). Recommended secure location when deploying the Phase 2 platform: `/etc/eduars-prod/app.env` (owned `root:Northstar`, mode `0640`) or `/mnt/webdata/www/eduars.com/private/app.env` (owned `Northstar:Northstar`, mode `0600`), referenced via `EnvironmentFile=` in `eduars-com-ssr.service`.
+### Secure Server Config File Locations
+- **Staging (`evo`)**: `/etc/eduars-staging/app.env` — owner `root:root`, mode `0600`, loaded by `eduars-platform-staging.service` via `EnvironmentFile=/etc/eduars-staging/app.env`.
+- **Production (`ms-a2` / `10.0.0.11`)**: `eduars-com-ssr.service` currently has no `EnvironmentFile=`. Recommended single location: `/etc/eduars-prod/app.env` — owner `root:root`, mode `0600`, loaded via `EnvironmentFile=/etc/eduars-prod/app.env` in `eduars-com-ssr.service` (systemd reads `EnvironmentFile` as `root` before dropping privileges, so group readability is unnecessary).
+
+## 5. Exact Console Configuration Values
+
+### Google Cloud Console (Project: `eduars-519213`)
+1. **Google Auth Platform -> Branding**:
+   - App name: `Eduars`
+   - User support email & Developer contact email: Torben's admin email
+   - Authorized domain (prod): `eduars.com`
+2. **Google Auth Platform -> Audience**:
+   - User type: **External** (use Testing with test users during staging; publish to Production when ready).
+3. **Google Auth Platform -> Data Access -> Scopes**:
+   - `openid`
+   - `.../auth/userinfo.email`
+   - `.../auth/userinfo.profile`
+   - Do not add any other scopes.
+4. **Google Auth Platform -> Clients -> Create OAuth client** (create two separate clients):
+   - Application type: **Web application**
+   - **Production client** (e.g. `Eduars Production Web`):
+     - Authorized redirect URI: `https://eduars.com/api/auth/callback/google`
+     - Authorized JavaScript origins: *(leave empty — not needed for server-side Authorization Code Flow)*
+   - **Staging client** (e.g. `Eduars Staging Web`):
+     - Authorized redirect URI: `http://localhost:4188/api/auth/callback/google`
+     - Authorized JavaScript origins: *(leave empty)*
+
+### Microsoft Entra ID (Create two separate App registrations)
+1. **App registrations -> New registration**:
+   - Name: `Eduars Production` (prod) and `Eduars Staging` (staging)
+   - Supported account types: **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant) and personal Microsoft accounts (e.g. Skype, Xbox)** *(matches `MICROSOFT_OAUTH_TENANT_ID=common`)*
+   - Redirect URI:
+     - Platform: **Web**
+     - Production URI: `https://eduars.com/api/auth/callback/microsoft`
+     - Staging URI: `http://localhost:4188/api/auth/callback/microsoft`
+2. **Authentication -> Implicit grant and hybrid flows**:
+   - Access tokens: **OFF** (unchecked)
+   - ID tokens: **OFF** (unchecked)
+3. **API permissions**:
+   - Add delegated OpenID permissions: `openid`, `email`, `profile`
+   - **Remove** default `Microsoft Graph -> User.Read`
+4. **Token configuration & Manifest**:
+   - In **Token configuration** -> Add optional claim -> **ID** -> select `email`.
+   - In **Manifest** (Microsoft Graph app manifest), add `xms_edov` under `optionalClaims.idToken` (Entra ID does not list `xms_edov` in the Token Configuration UI checklist by default):
+     ```json
+     "optionalClaims": {
+       "idToken": [
+         { "name": "email", "essential": false },
+         { "name": "xms_edov", "essential": false }
+       ]
+     }
+     ```
+5. **Certificates & secrets -> Client secrets -> New client secret**:
+   - Copy the secret **Value** (not Secret ID) -> `MICROSOFT_OAUTH_CLIENT_SECRET`.
+   - Copy **Application (client) ID** from Overview -> `MICROSOFT_OAUTH_CLIENT_ID`.

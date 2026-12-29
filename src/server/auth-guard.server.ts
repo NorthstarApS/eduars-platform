@@ -55,8 +55,7 @@ const IP_RULES: Record<string, Rule> = {
   "/sign-in/social": { max: 60, windowMs: MIN },
   "/link-social": { max: 30, windowMs: MIN },
   "/unlink-account": { max: 30, windowMs: MIN },
-  "/callback/google": { max: 120, windowMs: MIN },
-  "/callback/microsoft": { max: 120, windowMs: MIN },
+  "/callback/:id": { max: 120, windowMs: MIN },
 };
 /** All POST calls to auth from one IP. */
 export const IP_TOTAL_RULE: Rule = { max: 300, windowMs: MIN };

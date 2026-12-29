@@ -39,6 +39,7 @@ const dbUrl = isProductionMode()
 const pool = new Pool({ connectionString: dbUrl });
 const authBaseUrl = optionalEnv("BETTER_AUTH_URL", "http://127.0.0.1:4177");
 const OIDC_PROVIDER_IDS = new Set(["google", "microsoft"]);
+const OIDC_LINK_FRESH_AGE_MS = 15 * 60 * 1000;
 
 /**
  * Points straight at the form with the token in the fragment. Browsers never send the fragment,
@@ -58,8 +59,22 @@ async function revokePendingTokens(user: { id: string; email: string }) {
   ]);
 }
 
-async function afterPasswordChange(user: { id: string; email: string }, event: string) {
+/**
+ * Defense-in-depth against reverse pre-account takeover:
+ * if an unverified account somehow held an OIDC link before the mailbox owner proved
+ * ownership via email verification, magic link or password reset, remove those OIDC links
+ * and revoke any pre-existing sessions.
+ */
+async function stripPreVerificationOidcLinks(userId: string) {
+  await query(`delete from account where "userId" = $1 and "providerId" in ('google', 'microsoft')`, [userId]);
+  await query(`delete from session where "userId" = $1`, [userId]);
+}
+
+async function afterPasswordChange(user: { id: string; email: string; emailVerified?: boolean }, event: string) {
   try {
+    if (user.emailVerified === false) {
+      await stripPreVerificationOidcLinks(user.id);
+    }
     await revokePendingTokens(user);
     await sendSecurityNoticeMail(user.email, event, { background: true });
   } catch (err) {
@@ -104,6 +119,30 @@ export const auth = betterAuth({
     updateAccountOnSignIn: false,
   },
   databaseHooks: {
+    user: {
+      create: {
+        before: async (user, ctx) => {
+          // Never create an account or session from an unverified OIDC email claim (closes reverse pre-account takeover).
+          // Teachers whose tenant does not emit xms_edov can verify via Eduars email/magic-link first and then link from /konto/.
+          if (ctx?.path === "/callback/:id" && !user.emailVerified) {
+            throw new APIError("FORBIDDEN", {
+              code: "oidc_email_not_verified",
+              message: "External provider did not verify email ownership.",
+            });
+          }
+          return { data: user };
+        },
+      },
+      update: {
+        after: async (user, ctx) => {
+          // Better Auth only runs updateUser({ emailVerified: true }) on /verify-email and /magic-link/verify
+          // when the account was previously unverified. Strip any pre-verification OIDC links and sessions.
+          if ((ctx?.path === "/verify-email" || ctx?.path === "/magic-link/verify") && user.emailVerified) {
+            await stripPreVerificationOidcLinks(user.id);
+          }
+        },
+      },
+    },
     account: {
       create: {
         before: async (account) => {
@@ -189,6 +228,18 @@ export const auth = betterAuth({
       if (ctx.path === "/sign-in/social" || ctx.path === "/link-social") {
         assertSafeOAuthRedirects(ctx.body);
       }
+      if (ctx.path === "/link-social" || ctx.path === "/unlink-account") {
+        const session = await getSessionFromCtx(ctx);
+        if (session) {
+          const createdAt = new Date(session.session.createdAt).getTime();
+          if (!Number.isFinite(createdAt) || Date.now() - createdAt >= OIDC_LINK_FRESH_AGE_MS) {
+            throw new APIError("FORBIDDEN", {
+              code: "SESSION_IS_NOT_FRESH",
+              message: "Session is not fresh. Please sign in again before changing linked accounts.",
+            });
+          }
+        }
+      }
       if (isPasswordCheckPath(ctx.path)) {
         const session = await getSessionFromCtx(ctx);
         if (session) enforcePasswordCheckLimit(session.user.id);
@@ -204,7 +255,6 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 14,
     updateAge: 60 * 60 * 24,
-    freshAge: 60 * 15,
     cookieCache: { enabled: false },
   },
   user: {
@@ -231,9 +281,13 @@ export async function handleAuthRequest(request: Request): Promise<Response> {
   if (request.method === "POST") {
     const ip = trustedClientIp(request);
     if (ip) {
-      const limit = checkRateLimit("auth.ip.total", ipKey(ip), IP_TOTAL_RULE);
-      if (!limit.allowed) return rateLimitResponse(limit);
+      const rl = checkRateLimit("auth.post", ipKey(ip), IP_TOTAL_RULE);
+      if (!rl.allowed) return rateLimitResponse(rl);
     }
   }
   return auth.handler(withTrustedClientIp(request));
+}
+
+export async function requireAuthSecret() {
+  return validateAuthSecret(requiredEnv("BETTER_AUTH_SECRET"));
 }

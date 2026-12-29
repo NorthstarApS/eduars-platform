@@ -1,7 +1,7 @@
 import type { UiLang } from "./classroom/themes";
 
-// Texts for account recovery and OIDC login/linking. Kept apart from i18n.ts to avoid conflicts between tracks.
-// Non-Danish texts (en/de/sv/nb) for OIDC are unverified and await editorial review by track 5.
+// Texts for account recovery. Kept apart from i18n.ts to avoid conflicts between tracks.
+// de/sv/nb await editorial review by track 5.
 
 export type AccountTexts = Record<
   | "resetTitle"
@@ -45,6 +45,7 @@ export type AccountTexts = Record<
   | "accountNotLinked"
   | "accountAlreadyLinkedOther"
   | "oidcEmailMissing"
+  | "oidcEmailNotVerified"
   | "oidcFailed",
   string
 >;
@@ -88,10 +89,11 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     linkedSuccess: "Login-metoden er nu tilknyttet din konto.",
     unlinkedSuccess: "Tilknytningen er fjernet.",
     cannotUnlinkLast: "Du skal beholde mindst én login-metode på din konto.",
-    sessionTooOldForUnlink: "Af sikkerhedshensyn skal du logge ud og ind igen, før du kan fjerne en tilknytning.",
+    sessionTooOldForUnlink: "Af sikkerhedshensyn skal du logge ud og ind igen, før du kan ændre tilknyttede logins.",
     accountNotLinked: "Der findes allerede en konto med denne e-mail. Log ind med din eksisterende metode (adgangskode eller engangslink), og tilknyt Google eller Microsoft inde på din kontoside.",
     accountAlreadyLinkedOther: "Denne Google- eller Microsoft-konto er allerede tilknyttet en anden Eduars-konto.",
     oidcEmailMissing: "Udbyderen delte ikke en gyldig e-mailadresse. Prøv igen eller brug e-mail-login.",
+    oidcEmailNotVerified: "Udbyderen bekræftede ikke ejerskab af e-mailadressen. Log ind eller opret konto med e-mail først, og tilknyt derefter på din kontoside.",
     oidcFailed: "Login med ekstern udbyder blev ikke fuldført. Prøv igen.",
   },
   // en/de/sv/nb OIDC strings: unverified draft awaiting editorial review
@@ -133,10 +135,11 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     linkedSuccess: "The sign-in method is now linked to your account.",
     unlinkedSuccess: "The link has been removed.",
     cannotUnlinkLast: "You must keep at least one sign-in method on your account.",
-    sessionTooOldForUnlink: "For security, please sign out and sign in again before unlinking a provider.",
+    sessionTooOldForUnlink: "For security, please sign out and sign in again before changing linked sign-in methods.",
     accountNotLinked: "An account with this email already exists. Sign in with your existing method (password or one-time link), then link Google or Microsoft from your account page.",
     accountAlreadyLinkedOther: "This Google or Microsoft account is already linked to another Eduars account.",
     oidcEmailMissing: "The provider did not share a valid email address. Try again or use email sign-in.",
+    oidcEmailNotVerified: "The provider did not confirm ownership of this email address. Sign in or register with email first, then link from your account page.",
     oidcFailed: "External sign-in did not complete. Please try again.",
   },
   de: {
@@ -181,6 +184,7 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     accountNotLinked: "Es gibt bereits ein Konto mit dieser E-Mail. Melden Sie sich mit Ihrer bestehenden Methode an und verknüpfen Sie Google oder Microsoft auf Ihrer Kontoseite.",
     accountAlreadyLinkedOther: "Dieses Google- oder Microsoft-Konto ist bereits mit einem anderen Eduars-Konto verknüpft.",
     oidcEmailMissing: "Der Anbieter hat keine gültige E-Mail-Adresse übermittelt. Versuchen Sie es erneut oder melden Sie sich per E-Mail an.",
+    oidcEmailNotVerified: "Der Anbieter hat die E-Mail-Adresse nicht verifiziert. Melden Sie sich zuerst per E-Mail an und verknüpfen Sie das Konto anschließend.",
     oidcFailed: "Die externe Anmeldung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
   },
   sv: {
@@ -225,6 +229,7 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     accountNotLinked: "Det finns redan ett konto med den här e-postadressen. Logga in med din befintliga metod och koppla Google eller Microsoft på din kontosida.",
     accountAlreadyLinkedOther: "Det här Google- eller Microsoft-kontot är redan kopplat till ett annat Eduars-konto.",
     oidcEmailMissing: "Leverantören delade inte en giltig e-postadress. Försök igen eller använd e-postinloggning.",
+    oidcEmailNotVerified: "Leverantören bekräftade inte ägandet av e-postadressen. Logga in med e-post först och koppla kontot på din kontosida.",
     oidcFailed: "Extern inloggning kunde inte slutföras. Försök igen.",
   },
   nb: {
@@ -269,6 +274,7 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     accountNotLinked: "Det finnes allerede en konto med denne e-postadressen. Logg inn med din eksisterende metode, og knytt til Google eller Microsoft på kontosiden din.",
     accountAlreadyLinkedOther: "Denne Google- eller Microsoft-kontoen er allerede knyttet til en annen Eduars-konto.",
     oidcEmailMissing: "Leverandøren delte ikke en gyldig e-postadresse. Prøv igjen eller bruk e-postinnlogging.",
+    oidcEmailNotVerified: "Leverandøren bekreftet ikke eierskap til e-postadressen. Logg inn med e-post først og knytt kontoen på kontosiden din.",
     oidcFailed: "Ekstern innlogging ble ikke fullført. Prøv igjen.",
   },
 };
@@ -293,15 +299,10 @@ export function oidcCallbackErrorText(errorCode: string, t: AccountTexts): strin
       return t.accountAlreadyLinkedOther;
     case "email_not_found":
       return t.oidcEmailMissing;
-    case "unable_to_link_account":
-    case "state_mismatch":
-    case "invalid_code":
-    case "nonce_binding_missing":
-    case "unable_to_get_user_info":
-    case "access_denied":
-      return t.oidcFailed;
+    case "oidc_email_not_verified":
+      return t.oidcEmailNotVerified;
     default:
-      return t.linkExpired;
+      return t.oidcFailed;
   }
 }
 
@@ -322,6 +323,7 @@ export function authErrorText(error: { code?: string; status?: number }, t: Acco
     case "FAILED_TO_UNLINK_LAST_ACCOUNT":
       return t.cannotUnlinkLast;
     case "SESSION_IS_NOT_FRESH":
+    case "SESSION_NOT_FRESH":
       return t.sessionTooOldForUnlink;
     default:
       return t.genericError;

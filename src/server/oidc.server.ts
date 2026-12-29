@@ -1,15 +1,17 @@
-import { createAuthorizationURL, validateAuthorizationCode, type OAuthProvider } from "@better-auth/core/oauth2";
-import type { BetterAuthPlugin } from "better-auth";
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { createAuthorizationURL, validateAuthorizationCode, type BetterAuthPlugin } from "better-auth";
+import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTPayload } from "jose";
 import { isProductionMode, isTestFlagAllowed, optionalEnv } from "./env.server";
 
 export type OidcProviderId = "google" | "microsoft";
+type OAuthProvider = Parameters<NonNullable<BetterAuthPlugin["init"]>>[0]["socialProviders"][number];
 
 const STRICT_OIDC_SCOPES = ["openid", "email", "profile"] as const;
 const ID_TOKEN_ALGORITHMS = ["RS256"] as const;
 const ID_TOKEN_MAX_AGE = "1h";
 const ID_TOKEN_CLOCK_TOLERANCE_SECONDS = 30;
 const ID_TOKEN_REQUIRED_CLAIMS = ["iss", "sub", "aud", "exp", "iat"];
+const JWKS_META_TTL_MS = 5 * 60_000;
+const JWKS_META_COOLDOWN_MS = 30_000;
 
 /**
  * Microsoft's fixed tenant ID for personal (consumer) Microsoft accounts.
@@ -17,7 +19,21 @@ const ID_TOKEN_REQUIRED_CLAIMS = ["iss", "sub", "aud", "exp", "iat"];
  */
 export const MICROSOFT_CONSUMER_TENANT_ID = "9188040d-6c67-4c5b-b112-36a304b66dad";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Validates MICROSOFT_OAUTH_TENANT_ID to prevent path injection into Microsoft's authority URL.
+ * Allows only "common", "organizations", "consumers", or a tenant GUID.
+ */
+export function isValidMicrosoftTenantId(raw: string): boolean {
+  const value = raw.trim();
+  if (!value || value.length > 253) return false;
+  if (value === "common" || value === "organizations" || value === "consumers") return true;
+  return UUID_RE.test(value);
+}
+
 const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+const jwksIssuerCache = new Map<string, { fetchedAt: number; issuersByKid: Map<string, string> }>();
 
 function getRemoteJwks(jwksUrl: string) {
   let jwks = jwksCache.get(jwksUrl);
@@ -31,10 +47,39 @@ function getRemoteJwks(jwksUrl: string) {
   return jwks;
 }
 
+/**
+ * Fetches and caches optional per-key "issuer" metadata from Microsoft's multi-tenant JWKS.
+ * When a JWK declares an issuer (for example "https://login.microsoftonline.com/{tenantid}/v2.0"),
+ * we bind that key's issuer to the token's tenant ID and iss claim.
+ */
+async function getJwkIssuerForKid(jwksUrl: string, kid: string): Promise<string | null> {
+  const now = Date.now();
+  const cached = jwksIssuerCache.get(jwksUrl);
+  if (cached && now - cached.fetchedAt < JWKS_META_TTL_MS && (cached.issuersByKid.has(kid) || now - cached.fetchedAt < JWKS_META_COOLDOWN_MS)) {
+    return cached.issuersByKid.get(kid) ?? null;
+  }
+  try {
+    const res = await fetch(jwksUrl, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return cached?.issuersByKid.get(kid) ?? null;
+    const json = (await res.json()) as { keys?: Array<{ kid?: unknown; issuer?: unknown }> };
+    const issuersByKid = new Map<string, string>();
+    for (const key of json.keys ?? []) {
+      if (typeof key.kid === "string" && typeof key.issuer === "string" && key.issuer.trim()) {
+        issuersByKid.set(key.kid, key.issuer.trim());
+      }
+    }
+    jwksIssuerCache.set(jwksUrl, { fetchedAt: now, issuersByKid });
+    return issuersByKid.get(kid) ?? null;
+  } catch {
+    return cached?.issuersByKid.get(kid) ?? null;
+  }
+}
+
 /** Test-only helper to clear cached JWKS between isolated test runs. */
 export function __resetOidcJwksCacheForTests() {
   if (isProductionMode()) return;
   jwksCache.clear();
+  jwksIssuerCache.clear();
 }
 
 function isSafeLocalTestUrl(raw: string): boolean {
@@ -57,7 +102,10 @@ export function isOidcProviderConfigured(provider: OidcProviderId): boolean {
   if (provider === "google") {
     return Boolean(optionalEnv("GOOGLE_OAUTH_CLIENT_ID").trim() && optionalEnv("GOOGLE_OAUTH_CLIENT_SECRET").trim());
   }
-  return Boolean(optionalEnv("MICROSOFT_OAUTH_CLIENT_ID").trim() && optionalEnv("MICROSOFT_OAUTH_CLIENT_SECRET").trim());
+  const hasCreds = Boolean(optionalEnv("MICROSOFT_OAUTH_CLIENT_ID").trim() && optionalEnv("MICROSOFT_OAUTH_CLIENT_SECRET").trim());
+  if (!hasCreds) return false;
+  const tenant = optionalEnv("MICROSOFT_OAUTH_TENANT_ID", "common").trim() || "common";
+  return isValidMicrosoftTenantId(tenant);
 }
 
 export function enabledOidcProviders(): OidcProviderId[] {
@@ -77,19 +125,13 @@ function isFalsyClaim(value: unknown): boolean {
 
 /**
  * Microsoft Entra ID email claims are NOT proof of email ownership by default (nOAuth).
- * Only treat a Microsoft email claim as verified when the token carries a positive
- * xms_edov (Email Domain Owner Verified) signal, or an explicit verified email claim
- * without a negative xms_edov.
+ * Only trust a positive xms_edov (Email Domain Owner Verified) claim from Microsoft.
  */
 export function isMicrosoftEmailVerified(claims: JWTPayload): boolean {
   const email = typeof claims.email === "string" ? claims.email.trim() : "";
   if (!email) return false;
   if (isFalsyClaim(claims.xms_edov)) return false;
-  if (isTruthyClaim(claims.xms_edov)) return true;
-  if (claims.email_verified === true) return true;
-  const verifiedPrimary = Array.isArray(claims.verified_primary_email) ? claims.verified_primary_email : [];
-  if (verifiedPrimary.some((v) => typeof v === "string" && v.toLowerCase() === email.toLowerCase())) return true;
-  return false;
+  return isTruthyClaim(claims.xms_edov);
 }
 
 function resolveMicrosoftEmail(claims: JWTPayload): string | null {
@@ -156,7 +198,9 @@ export async function verifyMicrosoftOidcIdToken(input: {
   tenant: string;
 }): Promise<JWTPayload | null> {
   if (!input.idToken || !input.expectedNonce) return null;
+  if (!isValidMicrosoftTenantId(input.tenant)) return null;
   try {
+    const header = decodeProtectedHeader(input.idToken);
     const { payload } = await jwtVerify(input.idToken, getRemoteJwks(input.jwksUrl), {
       audience: input.clientId,
       algorithms: [...ID_TOKEN_ALGORITHMS],
@@ -172,6 +216,13 @@ export async function verifyMicrosoftOidcIdToken(input: {
     // Issuer MUST match the token's own tenant ID under the configured Microsoft authority.
     const expectedIss = `${input.authority}/${tid}/v2.0`;
     if (payload.iss !== expectedIss) return null;
+    if (typeof header.kid === "string" && header.kid.trim()) {
+      const keyIssuer = await getJwkIssuerForKid(input.jwksUrl, header.kid.trim());
+      if (keyIssuer) {
+        const resolvedKeyIssuer = keyIssuer.replaceAll("{tenantid}", tid);
+        if (resolvedKeyIssuer !== expectedIss) return null;
+      }
+    }
     if (input.tenant === "organizations" && tid === MICROSOFT_CONSUMER_TENANT_ID) return null;
     if (input.tenant === "consumers" && tid !== MICROSOFT_CONSUMER_TENANT_ID) return null;
     if (
@@ -247,12 +298,10 @@ function createGoogleOidcProvider(): OAuthProvider | null {
       const email = typeof claims.email === "string" && claims.email.includes("@") ? claims.email.trim().toLowerCase() : null;
       if (!email) return null;
       const name = typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : email;
-      const picture = typeof claims.picture === "string" ? claims.picture : undefined;
       return {
         user: {
           email,
           name,
-          image: picture,
           emailVerified: claims.email_verified === true,
         },
         data: claims,
@@ -268,6 +317,10 @@ function createMicrosoftOidcProvider(): OAuthProvider | null {
   if (!clientId || !clientSecret) return null;
 
   const tenant = optionalEnv("MICROSOFT_OAUTH_TENANT_ID", "common").trim() || "common";
+  if (!isValidMicrosoftTenantId(tenant)) {
+    console.warn("[auth] MICROSOFT_OAUTH_TENANT_ID has an invalid format; Microsoft OIDC provider disabled.");
+    return null;
+  }
   const mockAuthority = testOverrideUrl("EDUARS_TEST_MICROSOFT_AUTHORITY_URL");
   const authority = mockAuthority || "https://login.microsoftonline.com";
   const authorizationEndpoint = `${authority}/${tenant}/oauth2/v2.0/authorize`;
@@ -325,8 +378,6 @@ function createMicrosoftOidcProvider(): OAuthProvider | null {
       if (!claims) return null;
       const email = resolveMicrosoftEmail(claims);
       if (!email) return null;
-      const tid = String(claims.tid).trim();
-      const oid = String(claims.oid).trim();
       const name = typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : email;
       return {
         user: {

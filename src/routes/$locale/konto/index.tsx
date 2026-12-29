@@ -90,10 +90,11 @@ function AccountPage() {
     const params = new URLSearchParams(window.location.search);
     const texts = accountTexts(langFromLocale(locale));
     const err = params.get("error");
+    const isOidc = params.has("oidc");
     if (err) {
-      const text = oidcCallbackErrorText(err, texts);
+      const text = isOidc ? oidcCallbackErrorText(err, texts) : texts.linkExpired;
       setMessage(text);
-      setLinkMessage(text);
+      if (isOidc) setLinkMessage(text);
     } else if (params.has("tilknyttet")) {
       setLinkMessage(texts.linkedSuccess);
     } else if (params.has("bekraeftet")) {
@@ -111,6 +112,7 @@ function AccountPage() {
   const accountUrl = localePath(locale as Locale, "/konto/");
   const verifiedUrl = `${accountUrl}?bekraeftet=1`;
   const linkedUrl = `${accountUrl}?tilknyttet=1`;
+  const oidcErrorUrl = `${accountUrl}?oidc=1`;
   const enabledProviders = session?.enabledProviders ?? [];
   const linkedAccounts = session?.linkedAccounts ?? [];
 
@@ -126,7 +128,7 @@ function AccountPage() {
     const res = await authClient.signIn.social({
       provider,
       callbackURL: accountUrl,
-      errorCallbackURL: accountUrl,
+      errorCallbackURL: oidcErrorUrl,
     });
     if (res.error) setMessage(authErrorText(res.error, a));
   }
@@ -136,7 +138,7 @@ function AccountPage() {
     const res = await authClient.linkSocial({
       provider,
       callbackURL: linkedUrl,
-      errorCallbackURL: accountUrl,
+      errorCallbackURL: oidcErrorUrl,
     });
     if (res.error) setLinkMessage(authErrorText(res.error, a));
   }
@@ -163,8 +165,10 @@ function AccountPage() {
 
   if (session?.user) {
     const linkedProviderIds = new Set(linkedAccounts.map((acc) => acc.providerId));
+    const linkedOidcAccounts = linkedAccounts.filter((acc) => acc.providerId === "google" || acc.providerId === "microsoft");
     const linkableProviders = enabledProviders.filter((p) => !linkedProviderIds.has(p));
     const canUnlink = linkedAccounts.length > 1;
+    const showLinkedPanel = enabledProviders.length > 0 || linkedOidcAccounts.length > 0;
 
     return (
       <main className="wrap section">
@@ -227,6 +231,7 @@ function AccountPage() {
           </button>
         </div>
 
+        {showLinkedPanel ? (
         <section className="panel oidc-panel" aria-labelledby="linked-logins-heading">
           <h2 id="linked-logins-heading">{a.linkedLoginsTitle}</h2>
           <p className="muted">{a.linkedLoginsBody}</p>
@@ -273,6 +278,7 @@ function AccountPage() {
           ) : null}
           {linkMessage ? <p role="status">{linkMessage}</p> : null}
         </section>
+        ) : null}
 
         <section className="note">
           <h2>{t.org}</h2>
@@ -347,7 +353,7 @@ function AccountPage() {
             </>
           ) : null}
         </section>
-        <p className="note">{t.sso}</p>
+        {enabledProviders.length === 0 ? <p className="note">{t.sso}</p> : null}
       </main>
     );
   }
@@ -391,20 +397,20 @@ function AccountPage() {
         </button>
       </div>
       <form
-        className="card"
-        style={{ marginTop: 18, maxWidth: 460, display: "grid", gap: 12 }}
+        className="edu-panel"
+        style={{ maxWidth: 420, display: "grid", gap: 12 }}
         onSubmit={async (e) => {
           e.preventDefault();
           setMessage(null);
           setVerifyUrl(null);
           setCanResend(false);
           if (mode === "register") {
-            const res = await authClient.signUp.email({ email, password, name: name || email, callbackURL: verifiedUrl });
-            setMessage(res.error ? authErrorText(res.error, a) : a.mailSent);
+            const res = await authClient.signUp.email({ email, password, name: name || "Lærer", callbackURL: verifiedUrl });
+            setMessage(res.error ? authErrorText(res.error, a) : t.registerOk);
             if (!res.error) await showLocalLink();
           } else if (mode === "login") {
-            const res = await authClient.signIn.email({ email, password, callbackURL: accountUrl });
-            setMessage(res.error ? authErrorText(res.error, a) : t.loggedIn);
+            const res = await authClient.signIn.email({ email, password });
+            setMessage(res.error ? authErrorText(res.error, a) : t.loginOk);
             setCanResend(res.error?.code === "EMAIL_NOT_VERIFIED");
           } else {
             const res =

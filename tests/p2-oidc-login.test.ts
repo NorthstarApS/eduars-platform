@@ -168,6 +168,7 @@ async function startMockOidcServer() {
       return lastAuthorizeParams;
     },
     close() {
+      server.closeAllConnections?.();
       return new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };
@@ -201,7 +202,7 @@ process.env.EDUARS_TEST_MICROSOFT_AUTHORITY_URL = `${mock.baseUrl}/microsoft`;
 const { handleAuthRequest } = await import("../src/server/auth.server.ts");
 const { query, getPool } = await import("../src/server/db.server.ts");
 const { isTestFlagAllowed } = await import("../src/server/env.server.ts");
-const { enabledOidcProviders, isMicrosoftEmailVerified, isSafeRedirectUrl } = await import("../src/server/oidc.server.ts");
+const { enabledOidcProviders, isMicrosoftEmailVerified, isSafeRedirectUrl, isValidMicrosoftTenantId, verifyMicrosoftOidcIdToken } = await import("../src/server/oidc.server.ts");
 const { enforceAuthLimits } = await import("../src/server/auth-guard.server.ts");
 const { __resetRateLimitForTests } = await import("../src/server/rate-limit.server.ts");
 const { redactSecrets } = await import("../src/server/redact.ts");
@@ -210,7 +211,7 @@ const { loadWorkspace, saveWorkspace } = await import("../src/server/workspace.s
 const { entitlementsFor } = await import("../src/server/entitlements.server.ts");
 const { emptyState } = await import("../src/lib/classroom/storage.ts");
 
-const BASE = process.env.BETTER_AUTH_URL || "http://127.0.0.1:5188";
+const BASE = process.env.BETTER_AUTH_URL || "http://127.0.0.1:4177";
 
 async function authCall(path: string, init: { method?: string; body?: unknown; jar?: CookieJar; ip?: string } = {}) {
   const headers: Record<string, string> = { origin: BASE };
@@ -264,6 +265,7 @@ async function runOidcFlow(
 
 async function cleanupTestUsers(emails: string[]) {
   for (const email of emails) {
+    await query(`delete from mail_outbox where lower(to_email) = lower($1)`, [email]);
     const u = await query<{ id: string }>(`select id from "user" where lower(email) = lower($1)`, [email]);
     for (const row of u.rows) {
       await query(`delete from entitlements where subject_type = 'user' and subject_id = $1`, [row.id]);
@@ -288,9 +290,13 @@ test.before(async () => {
 });
 
 test.after(async () => {
-  await cleanupTestUsers(TEST_EMAILS);
-  await mock.close();
-  await getPool().end(); setTimeout(() => process.exit(0), 50).unref();
+  try {
+    await cleanupTestUsers(TEST_EMAILS);
+  } finally {
+    await mock.close().catch(() => {});
+    await getPool().end().catch(() => {});
+    setTimeout(() => process.exit(0), 50).unref();
+  }
 });
 
 test("OIDC test override is impossible to enable in production", () => {
@@ -345,9 +351,10 @@ test("Google happy path: PKCE S256, state, nonce, strict scopes, immutable sub, 
   assert.equal(cbRes.headers.get("location"), "/da-dk/konto/");
 
   const sessionRes = await authCall("/api/auth/get-session", { method: "GET", jar });
-  const sessionData = (await sessionRes.json()) as { user: { id: string; email: string; emailVerified: boolean } };
+  const sessionData = (await sessionRes.json()) as { user: { id: string; email: string; emailVerified: boolean; image?: string | null } };
   assert.equal(sessionData.user.email, "oidc.google.happy@example.test");
   assert.equal(sessionData.user.emailVerified, true);
+  assert.equal(sessionData.user.image ?? null, null, "must not store external Google profile picture URLs");
 
   // Verify account row uses immutable sub and stores NO OAuth tokens.
   const acc = await query<{ accountId: string; accessToken: string | null; refreshToken: string | null; idToken: string | null }>(
@@ -407,21 +414,25 @@ test("Microsoft happy path: strict scopes (no User.Read/offline_access), tid:oid
   assert.equal(acc.rows[0].refreshToken, null);
   assert.equal(acc.rows[0].idToken, null);
 
-  // Without xms_edov, Microsoft email is NOT treated as verified (nOAuth protection).
+  // Only xms_edov is trusted for Microsoft email verification (drop email_verified / verified_primary_email fallbacks).
   assert.equal(isMicrosoftEmailVerified({ email: "a@b.dk" }), false);
   assert.equal(isMicrosoftEmailVerified({ email: "a@b.dk", xms_edov: 0 }), false);
+  assert.equal(isMicrosoftEmailVerified({ email: "a@b.dk", email_verified: true }), false);
+  assert.equal(isMicrosoftEmailVerified({ email: "a@b.dk", verified_primary_email: ["a@b.dk"] }), false);
   assert.equal(isMicrosoftEmailVerified({ email: "a@b.dk", xms_edov: 1 }), true);
 
+  // Unverified Microsoft OIDC sign-up is rejected outright (closes reverse pre-account takeover).
   const unverified = await runOidcFlow("microsoft", {
     tid: "aaaaaaaa-1111-2222-3333-444444444444",
     oid: "cccccccc-9999-0000-1111-222222222222",
     email: "oidc.ms.unverified@example.test",
   });
   assert.equal(unverified.cbRes.status, 302);
-  const unvSess = (await (await authCall("/api/auth/get-session", { method: "GET", jar: unverified.jar })).json()) as {
-    user: { emailVerified: boolean };
-  };
-  assert.equal(unvSess.user.emailVerified, false);
+  assert.match(unverified.cbRes.headers.get("location") || "", /error=oidc_email_not_verified/);
+  const unvUserCount = await query<{ cnt: string }>(`select count(*)::text as cnt from "user" where lower(email) = 'oidc.ms.unverified@example.test'`);
+  assert.equal(unvUserCount.rows[0].cnt, "0", "unverified OIDC sign-up must not create a user row");
+  const unvSessRes = await authCall("/api/auth/get-session", { method: "GET", jar: unverified.jar });
+  assert.equal(await unvSessRes.json(), null, "unverified OIDC sign-up must not issue a session");
 });
 
 test("Security rejections: bad state, bad nonce, bad signature, wrong iss, wrong aud, expired token, replayed code, open redirect", async () => {
@@ -623,4 +634,306 @@ test("Auth guard covers OIDC endpoints and redactSecrets strips OIDC tokens/code
   assert.ok(!redacted.includes("nn888"));
   assert.ok(!redacted.includes("eyJaaa"));
   assert.ok(!redacted.includes("shhh"));
+});
+
+test("Reverse pre-account takeover defense-in-depth, org invite guard, and verified-user preservation", async () => {
+  const { listOrgsFor, createSchoolOrg, addMemberByEmail } = await import("../src/server/org.server.ts");
+  const { listRecentMailDeliveries, readLocalSinkMail } = await import("../src/server/mail.server.ts");
+  async function lastLocalMailLink(email: string): Promise<string | null> {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const list = await listRecentMailDeliveries(25);
+      const rec = list.find((r) => r.toEmail.toLowerCase() === email.toLowerCase() && (r.template === "magic_link" || r.template === "password_reset" || r.template === "verification"));
+      if (rec) {
+        const raw = readLocalSinkMail(rec.id);
+        const match = raw?.match(/https?:\/\/[^\s<>"]+/);
+        if (match) return match[0];
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return null;
+  }
+
+  // 1. Seed an unverified user with a pre-existing Microsoft OIDC row and an attacker session.
+  const victimEmail = "oidc.reverse.victim@example.test";
+  const adminEmail = "oidc.invite.admin@example.test";
+  await cleanupTestUsers([victimEmail, adminEmail]);
+
+  const adminSign = await runOidcFlow("google", {
+    sub: "google-admin-invite-sub",
+    email: adminEmail,
+    email_verified: true,
+  });
+  assert.equal(adminSign.cbRes.headers.get("location"), "/da-dk/konto/");
+  const adminSess = (await (await authCall("/api/auth/get-session", { method: "GET", jar: adminSign.jar })).json()) as {
+    user: { id: string };
+  };
+  const orgId = await createSchoolOrg(adminSess.user.id, "Test Skole");
+  await addMemberByEmail(adminSess.user.id, orgId, victimEmail);
+
+  const victimId = "usr_reverse_victim_test";
+  await query(`delete from memberships where user_id = $1`, [victimId]);
+  await query(`delete from "user" where id = $1`, [victimId]);
+  await query(
+    `insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ($1, 'Unverified', $2, false, now(), now())`,
+    [victimId, victimEmail],
+  );
+  await query(
+    `insert into account (id, "accountId", "providerId", "userId", "createdAt", "updatedAt") values ('acc_attacker_ms', 'att-tid:att-oid', 'microsoft', $1, now(), now())`,
+    [victimId],
+  );
+  await query(
+    `insert into session (id, "expiresAt", token, "createdAt", "updatedAt", "userId") values ('sess_attacker_1', now() + interval '1 day', 'tok_attacker_1', now(), now(), $1)`,
+    [victimId],
+  );
+
+  // Unverified user MUST NOT accept email-keyed org invite.
+  assert.deepEqual(await listOrgsFor(victimId), []);
+
+  // Victim proves mailbox ownership via magic link -> pre-verification OIDC link & attacker session MUST be stripped.
+  const mlReq = await authCall("/api/auth/sign-in/magic-link", {
+    body: { email: victimEmail, callbackURL: "/da-dk/konto/" },
+  });
+  assert.equal(mlReq.status, 200);
+  const mlLink = await lastLocalMailLink(victimEmail);
+  assert.ok(mlLink, "magic link should be recorded in local mail outbox");
+  const mlUrl = new URL(mlLink!);
+  const victimJar = new CookieJar();
+  const mlVerify = await authCall(mlUrl.pathname + mlUrl.search, { method: "GET", jar: victimJar });
+  assert.equal(mlVerify.status, 302);
+
+  const msAfter = await query<{ cnt: string }>(
+    `select count(*)::text as cnt from account where "userId" = $1 and "providerId" = 'microsoft'`,
+    [victimId],
+  );
+  assert.equal(msAfter.rows[0].cnt, "0", "pre-verification OIDC link must be removed when mailbox owner verifies");
+
+  const attSessAfter = await query<{ cnt: string }>(`select count(*)::text as cnt from session where id = 'sess_attacker_1'`);
+  assert.equal(attSessAfter.rows[0].cnt, "0", "attacker pre-verification session must be revoked");
+
+  // Now that victim is verified, victim CAN accept the org invite.
+  const orgsAfter = await listOrgsFor(victimId);
+  assert.equal(orgsAfter.some((o) => o.id === orgId), true);
+
+  // 2. Password reset on an unverified user also strips any pre-verification OIDC link.
+  const resetEmail = "oidc.reverse.reset@example.test";
+  await cleanupTestUsers([resetEmail]);
+  await authCall("/api/auth/sign-up/email", {
+    body: { email: resetEmail, password: "InitialPassword123!", name: "Reset Victim" },
+  });
+  const resetUser = await query<{ id: string }>(`select id from "user" where lower(email) = lower($1)`, [resetEmail]);
+  const resetUserId = resetUser.rows[0].id;
+  await query(
+    `insert into account (id, "accountId", "providerId", "userId", "createdAt", "updatedAt") values ('acc_attacker_ms_reset', 'att-tid:att-oid-2', 'microsoft', $1, now(), now())`,
+    [resetUserId],
+  );
+  await authCall("/api/auth/request-password-reset", {
+    body: { email: resetEmail, redirectTo: "/da-dk/konto/" },
+  });
+  const resetLink = await lastLocalMailLink(resetEmail);
+  assert.ok(resetLink);
+  const resetToken = new URL(resetLink!).hash.replace(/^#token=/, "");
+  const resetRes = await authCall("/api/auth/reset-password", {
+    body: { newPassword: "NewStrongPassword123!", token: decodeURIComponent(resetToken) },
+  });
+  assert.equal(resetRes.status, 200);
+  const msAfterReset = await query<{ cnt: string }>(
+    `select count(*)::text as cnt from account where "userId" = $1 and "providerId" = 'microsoft'`,
+    [resetUserId],
+  );
+  assert.equal(msAfterReset.rows[0].cnt, "0", "pre-verification OIDC link must be removed on password reset");
+
+  // 3. An ALREADY-verified user with a linked Google account keeps their link when using magic link.
+  const mlAdminReq = await authCall("/api/auth/sign-in/magic-link", {
+    body: { email: adminEmail, callbackURL: "/da-dk/konto/" },
+  });
+  assert.equal(mlAdminReq.status, 200);
+  const mlAdminLink = await lastLocalMailLink(adminEmail);
+  assert.ok(mlAdminLink);
+  const mlAdminUrl = new URL(mlAdminLink!);
+  await authCall(mlAdminUrl.pathname + mlAdminUrl.search, { method: "GET", jar: new CookieJar() });
+  const adminGoogleAfter = await query<{ cnt: string }>(
+    `select count(*)::text as cnt from account where "userId" = $1 and "providerId" = 'google'`,
+    [adminSess.user.id],
+  );
+  assert.equal(adminGoogleAfter.rows[0].cnt, "1", "verified user must keep linked Google account on magic link login");
+
+  await query(`delete from organization_invites where organization_id = $1`, [orgId]);
+  await query(`delete from organizations where id = $1`, [orgId]);
+  await cleanupTestUsers([victimEmail, adminEmail, resetEmail]);
+});
+
+test("Session freshness is enforced only on OIDC link/unlink (15m), not breaking deleteUser (24h default)", async () => {
+  const email = "oidc.freshness.user@example.test";
+  await cleanupTestUsers([email]);
+
+  const gLogin = await runOidcFlow("google", {
+    sub: "google-freshness-sub-1",
+    email,
+    email_verified: true,
+  });
+  assert.equal(gLogin.cbRes.headers.get("location"), "/da-dk/konto/");
+  const sess = (await (await authCall("/api/auth/get-session", { method: "GET", jar: gLogin.jar })).json()) as {
+    user: { id: string };
+  };
+  const acc = await query<{ id: string }>(`select id from account where "userId" = $1`, [sess.user.id]);
+
+  // Backdate session createdAt by 20 minutes (> 15m OIDC freshAge, < 24h default freshAge).
+  await query(`update session set "createdAt" = now() - interval '20 minutes' where "userId" = $1`, [sess.user.id]);
+
+  const staleLink = await authCall("/api/auth/link-social", {
+    jar: gLogin.jar,
+    body: { provider: "microsoft", callbackURL: "/da-dk/konto/", errorCallbackURL: "/da-dk/konto/?oidc=1", disableRedirect: true },
+  });
+  assert.equal(staleLink.status, 403);
+  assert.equal(((await staleLink.json()) as { code?: string }).code, "SESSION_IS_NOT_FRESH");
+
+  const staleUnlink = await authCall("/api/auth/unlink-account", {
+    jar: gLogin.jar,
+    body: { accountId: acc.rows[0].id },
+  });
+  assert.equal(staleUnlink.status, 403);
+  assert.equal(((await staleUnlink.json()) as { code?: string }).code, "SESSION_IS_NOT_FRESH");
+
+  // OIDC-only user (no password) can still delete their account on a 20-minute-old session (within 24h default freshAge).
+  const delRes = await authCall("/api/auth/delete-user", {
+    jar: gLogin.jar,
+    body: {},
+  });
+  assert.equal(delRes.status, 200);
+  const remaining = await query<{ cnt: string }>(`select count(*)::text as cnt from "user" where id = $1`, [sess.user.id]);
+  assert.equal(remaining.rows[0].cnt, "0");
+});
+
+test("Magic-link-only user (0 account rows) can link Google and cannot unlink sole account", async () => {
+  const { listRecentMailDeliveries, readLocalSinkMail } = await import("../src/server/mail.server.ts");
+  async function lastLocalMailLink(email: string): Promise<string | null> {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const list = await listRecentMailDeliveries(25);
+      const rec = list.find((r) => r.toEmail.toLowerCase() === email.toLowerCase() && r.template === "magic_link");
+      if (rec) {
+        const raw = readLocalSinkMail(rec.id);
+        const match = raw?.match(/https?:\/\/[^\s<>"]+/);
+        if (match) return match[0];
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return null;
+  }
+  const email = "oidc.magiclink.only@example.test";
+  await cleanupTestUsers([email]);
+
+  const mlReq = await authCall("/api/auth/sign-in/magic-link", {
+    body: { email, callbackURL: "/da-dk/konto/" },
+  });
+  assert.equal(mlReq.status, 200);
+  const mlLink = await lastLocalMailLink(email);
+  assert.ok(mlLink);
+  const mlJar = new CookieJar();
+  const mlUrl = new URL(mlLink!);
+  await authCall(mlUrl.pathname + mlUrl.search, { method: "GET", jar: mlJar });
+  const sess = (await (await authCall("/api/auth/get-session", { method: "GET", jar: mlJar })).json()) as {
+    user: { id: string };
+  };
+  const beforeAcc = await query<{ cnt: string }>(`select count(*)::text as cnt from account where "userId" = $1`, [sess.user.id]);
+  assert.equal(beforeAcc.rows[0].cnt, "0");
+
+  // Link Google explicitly
+  const linked = await runOidcFlow("google", { sub: "google-ml-only-sub", email, email_verified: true }, { linkJar: mlJar });
+  assert.equal(linked.cbRes.headers.get("location"), "/da-dk/konto/");
+  const afterAcc = await query<{ id: string }>(`select id from account where "userId" = $1`, [sess.user.id]);
+  assert.equal(afterAcc.rows.length, 1);
+
+  // Unlinking the sole account row is blocked by allowUnlinkingAll: false
+  const unlink = await authCall("/api/auth/unlink-account", {
+    jar: mlJar,
+    body: { accountId: afterAcc.rows[0].id },
+  });
+  assert.equal(unlink.status, 400);
+  assert.equal(((await unlink.json()) as { code?: string }).code, "FAILED_TO_UNLINK_LAST_ACCOUNT");
+
+  await cleanupTestUsers([email]);
+});
+
+test("Callback rate limit (/callback/:id) is enforced end-to-end through handleAuthRequest", async () => {
+  __resetRateLimitForTests();
+  const prevTrust = process.env.EDUARS_TRUST_PROXY;
+  process.env.EDUARS_TRUST_PROXY = "1";
+  try {
+    let hit429 = false;
+    for (let i = 0; i < 125; i++) {
+      const req = new Request(`${BASE}/api/auth/callback/google?state=bad&code=bad`, {
+        method: "GET",
+        headers: { "x-forwarded-for": "198.51.100.77" },
+      });
+      const res = await handleAuthRequest(req);
+      if (res.status === 429) {
+        hit429 = true;
+        break;
+      }
+    }
+    assert.equal(hit429, true, "GET /api/auth/callback/google must hit 429 via /callback/:id IP rule");
+  } finally {
+    if (prevTrust === undefined) delete process.env.EDUARS_TRUST_PROXY;
+    else process.env.EDUARS_TRUST_PROXY = prevTrust;
+    __resetRateLimitForTests();
+  }
+});
+
+test("MICROSOFT_OAUTH_TENANT_ID validation rejects domains/paths and JWKS key issuer mismatch is rejected", async () => {
+  assert.equal(isValidMicrosoftTenantId("common"), true);
+  assert.equal(isValidMicrosoftTenantId("organizations"), true);
+  assert.equal(isValidMicrosoftTenantId("consumers"), true);
+  assert.equal(isValidMicrosoftTenantId("aaaaaaaa-1111-2222-3333-444444444444"), true);
+  assert.equal(isValidMicrosoftTenantId("contoso.onmicrosoft.com"), false);
+  assert.equal(isValidMicrosoftTenantId("../evil"), false);
+  assert.equal(isValidMicrosoftTenantId("common/evil"), false);
+  assert.equal(isValidMicrosoftTenantId("common?x=1"), false);
+  assert.equal(isValidMicrosoftTenantId(""), false);
+
+  // Spin up a mini JWKS server where the JWK carries a mismatched issuer claim.
+  const pair = await generateKeyPair("RS256");
+  const jwk = await exportJWK(pair.publicKey);
+  jwk.kid = "issuer-bound-kid";
+  jwk.alg = "RS256";
+  jwk.use = "sig";
+  (jwk as Record<string, unknown>).issuer = "https://login.microsoftonline.com/99999999-9999-9999-9999-999999999999/v2.0";
+
+  const jwksSrv = createServer((_req, res) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ keys: [jwk] }));
+  });
+  await new Promise<void>((r) => jwksSrv.listen(0, "127.0.0.1", () => r()));
+  const addr = jwksSrv.address();
+  const port = typeof addr === "object" && addr ? addr.port : 0;
+  try {
+    const tid = "aaaaaaaa-1111-2222-3333-444444444444";
+    const authority = `http://127.0.0.1:${port}`;
+    const token = await new SignJWT({
+      sub: "sub-1",
+      tid,
+      oid: "oid-1",
+      email: "a@b.dk",
+      xms_edov: 1,
+      nonce: "n123",
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "issuer-bound-kid" })
+      .setIssuer(`${authority}/${tid}/v2.0`)
+      .setAudience("test-ms-client-id")
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(pair.privateKey);
+
+    const verified = await verifyMicrosoftOidcIdToken({
+      idToken: token,
+      clientId: "test-ms-client-id",
+      expectedNonce: "n123",
+      jwksUrl: `${authority}/keys`,
+      authority,
+      tenant: "common",
+    });
+    assert.equal(verified, null, "JWK issuer mismatch must reject token");
+  } finally {
+    jwksSrv.closeAllConnections?.();
+    await new Promise<void>((r) => jwksSrv.close(() => r()));
+  }
 });
