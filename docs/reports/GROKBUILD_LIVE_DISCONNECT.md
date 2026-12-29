@@ -83,6 +83,7 @@ First smoke pass detected the server disconnect, but the harness read the teache
 | `npm run typecheck` | Passed |
 | `npm test` | 2 + 192 passed, 0 failed |
 | `NODE_ENV=production npm run build` | Passed |
+| Public GitHub Actions | Eduars CI run `52613548795` on `88ebbcb` completed successfully |
 
 ## Residuals for independent QA
 
