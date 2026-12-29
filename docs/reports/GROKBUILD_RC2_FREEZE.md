@@ -11,6 +11,7 @@ Secrets, passwords, connection strings, and `.env` values are omitted.
 | Item | Value |
 |---|---|
 | RC branch | `release/2026-12-29-rc2` |
+| RC branch tip (freeze docs) | `a1b283fdaa817c404841b6b6bfea0fab36ad8316` |
 | Source / code commit | `92d53721a943c8e6fd79e79e834b9287b40aca20` |
 | Source branch | `integrate/grokbuild-qa-verified-20261229` |
 | Worktree | `/mnt/ai-data2/eduars/worktrees/release-2026-12-29-rc2` |
@@ -79,6 +80,7 @@ Who or what sent the interrupt is **unknown**. No matching `systemctl stop` / ki
 | `npm test` | PASS (2 + 172, 0 failed) |
 | `NODE_ENV=production npm run build` | PASS |
 | Short smoke | PASS: `/api/health` 200 `db:true`; `/da-dk/konto/` 200 with `Konto`; `/sv-se/klasse/` 200 `lang="sv-SE"` |
+| Public GitHub CI | PASS: Eduars CI run `52580877394` on `a1b283f` — https://github.com/NorthstarApS/eduars-platform/actions/runs/52580877394 |
 
 ## Backup and restore (this RC database)
 
@@ -120,6 +122,8 @@ Dump SHA-256: `d394f99366422e5b4a308e80bc77e14e0cb33d909a86e2647a0f3bfb5e301edd`
 ## Rollback of the isolated RC process
 
 This rollback applies only to the isolated RC2 process and RC2 databases. It does not start, stop, or replace staging or production.
+
+The isolated RC2 server on `127.0.0.1:5304` is stopped after freeze unless independent QA needs it immediately. Prefer stop.
 
 1. Stop the isolated RC2 Node process on `127.0.0.1:5304` only. Do not run `systemctl` against `eduars-platform-staging.service`.
 2. To return the isolated process to this frozen build, restore `/mnt/ai-data2/eduars/reports/rc-2026-12-29/frozen-output` over the RC2 worktree `.output` directory, then start `node .output/server/index.mjs` with the RC2 env file (`EDUARS_NO_STAGING_ENV=1`, port 5304). Confirm `npm run build:hash` equals `eaaf548139e2db435a1629b71cb4183a05d900164f0ede1b85fc58406a350e57`.
