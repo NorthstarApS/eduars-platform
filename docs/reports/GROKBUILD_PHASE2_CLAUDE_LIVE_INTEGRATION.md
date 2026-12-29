@@ -43,7 +43,7 @@ Live-rum genindlæser kun det aktuelle rum. En ældre databasekopi må ikke over
 
 Kildekoden overlappede ikke. Eneste konflikt var metadata i `docs/maturity/product-maturity-register.json`. Begge faglige opdateringer er beholdt. Ingen eksisterende funktion er fjernet.
 
-Senere commits på integrationsbranchen tilføjer denne rapport, sikkerhedsscan, ærlig modenhedsopdatering og CI-trigger for `integrate/*`.
+`c3710f0` tilføjer denne rapport, sikkerhedsscan, ærlig modenhedsopdatering og CI-trigger for `integrate/*`.
 
 ## Afprøvet på isoleret miljø
 
