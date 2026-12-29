@@ -53,7 +53,9 @@ export function validateAuthSecret(rawValue?: string): string {
   return value;
 }
 
-export function isTestFlagAllowed(envVar: "EDUARS_MAIL_PREVIEW" | "EDUARS_ALLOW_TEST_GRANTS"): boolean {
+export function isTestFlagAllowed(
+  envVar: "EDUARS_MAIL_PREVIEW" | "EDUARS_ALLOW_TEST_GRANTS" | "EDUARS_OIDC_TEST_MODE",
+): boolean {
   if (isProductionMode()) return false;
   return optionalEnv(envVar) === "1";
 }

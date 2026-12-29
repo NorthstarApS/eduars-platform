@@ -8,5 +8,8 @@ export function redactSecrets(text: string, knownSecrets: string[] = []): string
     .replace(/xkeysib-[\w-]+/gi, "[REDACTED]")
     .replace(/\bBearer\s+[\w.~+/=-]+/gi, "Bearer [REDACTED]")
     .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[REDACTED]")
-    .replace(/\b(token|api[-_]?key|secret|password)(["']?\s*[=:]\s*["']?)[^\s"'&,;}]+/gi, "$1$2[REDACTED]");
+    .replace(
+      /\b(token|id_token|access_token|refresh_token|code_verifier|code|state|nonce|api[-_]?key|client_secret|secret|password)(["']?\s*[=:]\s*["']?)[^\s"'&,;}]+/gi,
+      "$1$2[REDACTED]",
+    );
 }

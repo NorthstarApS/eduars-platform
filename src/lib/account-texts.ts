@@ -1,7 +1,7 @@
 import type { UiLang } from "./classroom/themes";
 
-// Texts for account recovery. Kept apart from i18n.ts to avoid conflicts between tracks.
-// de/sv/nb await editorial review by track 5.
+// Texts for account recovery and OIDC login/linking. Kept apart from i18n.ts to avoid conflicts between tracks.
+// Non-Danish texts (en/de/sv/nb) for OIDC are unverified and await editorial review by track 5.
 
 export type AccountTexts = Record<
   | "resetTitle"
@@ -26,7 +26,26 @@ export type AccountTexts = Record<
   | "linkExpired"
   | "memberAdded"
   | "memberFailed"
-  | "localLink",
+  | "localLink"
+  | "loginWithGoogle"
+  | "loginWithMicrosoft"
+  | "orWithEmail"
+  | "linkedLoginsTitle"
+  | "linkedLoginsBody"
+  | "providerCredential"
+  | "providerGoogle"
+  | "providerMicrosoft"
+  | "linkGoogle"
+  | "linkMicrosoft"
+  | "unlinkProvider"
+  | "linkedSuccess"
+  | "unlinkedSuccess"
+  | "cannotUnlinkLast"
+  | "sessionTooOldForUnlink"
+  | "accountNotLinked"
+  | "accountAlreadyLinkedOther"
+  | "oidcEmailMissing"
+  | "oidcFailed",
   string
 >;
 
@@ -55,7 +74,27 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Læreren er inviteret og får adgang, når personen åbner sin konto. Har adressen ingen konto, venter invitationen.",
     memberFailed: "Læreren kunne ikke inviteres. Tjek adressen og antallet af medlemmer.",
     localLink: "Åbn linket til testadressen",
+    loginWithGoogle: "Log ind med Google",
+    loginWithMicrosoft: "Log ind med Microsoft",
+    orWithEmail: "eller med e-mail",
+    linkedLoginsTitle: "Tilknyttede logins",
+    linkedLoginsBody: "Tilknyt Google eller Microsoft til denne konto, så du beholder dine gemte materialer, klasser og adgange.",
+    providerCredential: "E-mail og adgangskode",
+    providerGoogle: "Google",
+    providerMicrosoft: "Microsoft",
+    linkGoogle: "Tilknyt Google",
+    linkMicrosoft: "Tilknyt Microsoft",
+    unlinkProvider: "Fjern tilknytning",
+    linkedSuccess: "Login-metoden er nu tilknyttet din konto.",
+    unlinkedSuccess: "Tilknytningen er fjernet.",
+    cannotUnlinkLast: "Du skal beholde mindst én login-metode på din konto.",
+    sessionTooOldForUnlink: "Af sikkerhedshensyn skal du logge ud og ind igen, før du kan fjerne en tilknytning.",
+    accountNotLinked: "Der findes allerede en konto med denne e-mail. Log ind med din eksisterende metode (adgangskode eller engangslink), og tilknyt Google eller Microsoft inde på din kontoside.",
+    accountAlreadyLinkedOther: "Denne Google- eller Microsoft-konto er allerede tilknyttet en anden Eduars-konto.",
+    oidcEmailMissing: "Udbyderen delte ikke en gyldig e-mailadresse. Prøv igen eller brug e-mail-login.",
+    oidcFailed: "Login med ekstern udbyder blev ikke fuldført. Prøv igen.",
   },
+  // en/de/sv/nb OIDC strings: unverified draft awaiting editorial review
   en: {
     resetTitle: "Choose a new password",
     resetBody: "When you save, you will be signed out on all devices.",
@@ -80,6 +119,25 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "The teacher is invited and gets access when they open their account. If the address has no account, the invitation waits.",
     memberFailed: "The teacher could not be invited. Check the address and the number of members.",
     localLink: "Open the link for the test address",
+    loginWithGoogle: "Sign in with Google",
+    loginWithMicrosoft: "Sign in with Microsoft",
+    orWithEmail: "or with email",
+    linkedLoginsTitle: "Linked sign-in methods",
+    linkedLoginsBody: "Link Google or Microsoft to this account so you keep your saved materials, classes and entitlements.",
+    providerCredential: "Email and password",
+    providerGoogle: "Google",
+    providerMicrosoft: "Microsoft",
+    linkGoogle: "Link Google",
+    linkMicrosoft: "Link Microsoft",
+    unlinkProvider: "Unlink",
+    linkedSuccess: "The sign-in method is now linked to your account.",
+    unlinkedSuccess: "The link has been removed.",
+    cannotUnlinkLast: "You must keep at least one sign-in method on your account.",
+    sessionTooOldForUnlink: "For security, please sign out and sign in again before unlinking a provider.",
+    accountNotLinked: "An account with this email already exists. Sign in with your existing method (password or one-time link), then link Google or Microsoft from your account page.",
+    accountAlreadyLinkedOther: "This Google or Microsoft account is already linked to another Eduars account.",
+    oidcEmailMissing: "The provider did not share a valid email address. Try again or use email sign-in.",
+    oidcFailed: "External sign-in did not complete. Please try again.",
   },
   de: {
     resetTitle: "Neues Passwort wählen",
@@ -105,6 +163,25 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Die Lehrkraft ist eingeladen und erhält Zugang, sobald sie ihr Konto öffnet. Ohne Konto bleibt die Einladung offen.",
     memberFailed: "Die Lehrkraft konnte nicht eingeladen werden. Prüfen Sie die Adresse und die Mitgliederzahl.",
     localLink: "Link für die Testadresse öffnen",
+    loginWithGoogle: "Mit Google anmelden",
+    loginWithMicrosoft: "Mit Microsoft anmelden",
+    orWithEmail: "oder mit E-Mail",
+    linkedLoginsTitle: "Verknüpfte Anmeldemethoden",
+    linkedLoginsBody: "Verknüpfen Sie Google oder Microsoft mit diesem Konto, damit Ihre Materialien, Klassen und Zugänge erhalten bleiben.",
+    providerCredential: "E-Mail und Passwort",
+    providerGoogle: "Google",
+    providerMicrosoft: "Microsoft",
+    linkGoogle: "Google verknüpfen",
+    linkMicrosoft: "Microsoft verknüpfen",
+    unlinkProvider: "Verknüpfung entfernen",
+    linkedSuccess: "Die Anmeldemethode ist jetzt mit Ihrem Konto verknüpft.",
+    unlinkedSuccess: "Die Verknüpfung wurde entfernt.",
+    cannotUnlinkLast: "Sie müssen mindestens eine Anmeldemethode behalten.",
+    sessionTooOldForUnlink: "Melden Sie sich aus Sicherheitsgründen erneut an, bevor Sie eine Verknüpfung entfernen.",
+    accountNotLinked: "Es gibt bereits ein Konto mit dieser E-Mail. Melden Sie sich mit Ihrer bestehenden Methode an und verknüpfen Sie Google oder Microsoft auf Ihrer Kontoseite.",
+    accountAlreadyLinkedOther: "Dieses Google- oder Microsoft-Konto ist bereits mit einem anderen Eduars-Konto verknüpft.",
+    oidcEmailMissing: "Der Anbieter hat keine gültige E-Mail-Adresse übermittelt. Versuchen Sie es erneut oder melden Sie sich per E-Mail an.",
+    oidcFailed: "Die externe Anmeldung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
   },
   sv: {
     resetTitle: "Välj ett nytt lösenord",
@@ -130,6 +207,25 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Läraren är inbjuden och får åtkomst när personen öppnar sitt konto. Om adressen saknar konto väntar inbjudan.",
     memberFailed: "Läraren kunde inte bjudas in. Kontrollera adressen och antalet medlemmar.",
     localLink: "Öppna länken för testadressen",
+    loginWithGoogle: "Logga in med Google",
+    loginWithMicrosoft: "Logga in med Microsoft",
+    orWithEmail: "eller med e-post",
+    linkedLoginsTitle: "Kopplade inloggningar",
+    linkedLoginsBody: "Koppla Google eller Microsoft till det här kontot så behåller du dina sparade material, klasser och behörigheter.",
+    providerCredential: "E-post och lösenord",
+    providerGoogle: "Google",
+    providerMicrosoft: "Microsoft",
+    linkGoogle: "Koppla Google",
+    linkMicrosoft: "Koppla Microsoft",
+    unlinkProvider: "Ta bort koppling",
+    linkedSuccess: "Inloggningsmetoden är nu kopplad till ditt konto.",
+    unlinkedSuccess: "Kopplingen har tagits bort.",
+    cannotUnlinkLast: "Du måste behålla minst en inloggningsmetod på ditt konto.",
+    sessionTooOldForUnlink: "Av säkerhetsskäl behöver du logga in på nytt innan du kan ta bort en koppling.",
+    accountNotLinked: "Det finns redan ett konto med den här e-postadressen. Logga in med din befintliga metod och koppla Google eller Microsoft på din kontosida.",
+    accountAlreadyLinkedOther: "Det här Google- eller Microsoft-kontot är redan kopplat till ett annat Eduars-konto.",
+    oidcEmailMissing: "Leverantören delade inte en giltig e-postadress. Försök igen eller använd e-postinloggning.",
+    oidcFailed: "Extern inloggning kunde inte slutföras. Försök igen.",
   },
   nb: {
     resetTitle: "Velg nytt passord",
@@ -155,6 +251,25 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Læreren er invitert og får tilgang når personen åpner kontoen sin. Hvis adressen ikke har en konto, venter invitasjonen.",
     memberFailed: "Læreren kunne ikke inviteres. Sjekk adressen og antall medlemmer.",
     localLink: "Åpne lenken for testadressen",
+    loginWithGoogle: "Logg inn med Google",
+    loginWithMicrosoft: "Logg inn med Microsoft",
+    orWithEmail: "eller med e-post",
+    linkedLoginsTitle: "Tilknyttede innlogginger",
+    linkedLoginsBody: "Knytt Google eller Microsoft til denne kontoen, så beholder du lagrede materialer, klasser og tilganger.",
+    providerCredential: "E-post og passord",
+    providerGoogle: "Google",
+    providerMicrosoft: "Microsoft",
+    linkGoogle: "Knytt til Google",
+    linkMicrosoft: "Knytt til Microsoft",
+    unlinkProvider: "Fjern tilknytning",
+    linkedSuccess: "Innloggingsmetoden er nå knyttet til kontoen din.",
+    unlinkedSuccess: "Tilknytningen er fjernet.",
+    cannotUnlinkLast: "Du må beholde minst én innloggingsmetode på kontoen din.",
+    sessionTooOldForUnlink: "Av sikkerhetshensyn må du logge ut og inn igjen før du kan fjerne en tilknytning.",
+    accountNotLinked: "Det finnes allerede en konto med denne e-postadressen. Logg inn med din eksisterende metode, og knytt til Google eller Microsoft på kontosiden din.",
+    accountAlreadyLinkedOther: "Denne Google- eller Microsoft-kontoen er allerede knyttet til en annen Eduars-konto.",
+    oidcEmailMissing: "Leverandøren delte ikke en gyldig e-postadresse. Prøv igjen eller bruk e-postinnlogging.",
+    oidcFailed: "Ekstern innlogging ble ikke fullført. Prøv igjen.",
   },
 };
 
@@ -168,6 +283,26 @@ export function langFromLocale(locale: string): UiLang {
   if (locale.startsWith("sv")) return "sv";
   if (locale.startsWith("nb") || locale.startsWith("no")) return "nb";
   return "da";
+}
+
+export function oidcCallbackErrorText(errorCode: string, t: AccountTexts): string {
+  switch (errorCode) {
+    case "account_not_linked":
+      return t.accountNotLinked;
+    case "account_already_linked_to_different_user":
+      return t.accountAlreadyLinkedOther;
+    case "email_not_found":
+      return t.oidcEmailMissing;
+    case "unable_to_link_account":
+    case "state_mismatch":
+    case "invalid_code":
+    case "nonce_binding_missing":
+    case "unable_to_get_user_info":
+    case "access_denied":
+      return t.oidcFailed;
+    default:
+      return t.linkExpired;
+  }
 }
 
 /** Never shows Better Auth's English messages. */
@@ -184,6 +319,10 @@ export function authErrorText(error: { code?: string; status?: number }, t: Acco
       return t.tooShort;
     case "PASSWORD_TOO_LONG":
       return t.tooLong;
+    case "FAILED_TO_UNLINK_LAST_ACCOUNT":
+      return t.cannotUnlinkLast;
+    case "SESSION_IS_NOT_FRESH":
+      return t.sessionTooOldForUnlink;
     default:
       return t.genericError;
   }
