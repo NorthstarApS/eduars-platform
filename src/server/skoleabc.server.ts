@@ -2,8 +2,10 @@ import { createHmac, timingSafeEqual, createHash } from "node:crypto";
 import { query, withTx } from "./db.server";
 import { optionalEnv } from "./env.server";
 import { uid } from "../lib/classroom/id";
+import { checkRateLimit, rateLimitResponse } from "./rate-limit.server";
 import { ensurePersonalWorkspace } from "./authz.server";
 import { loadWorkspace, saveWorkspace } from "./workspace.server";
+import { cleanClaimCode } from "../lib/skoleabc-claim";
 import { SKOLEABC_PACK_LESSONS, SKOLEABC_PACK_QUIZZES, SKOLEABC_PACK_TITLE } from "../lib/skoleabc-pack";
 
 export type SkoleAbcEvent = {
@@ -171,8 +173,8 @@ async function recordRefund(q: typeof query, event: SkoleAbcEvent, orderId: stri
 }
 
 export async function claimGrant(userId: string, claimToken: string) {
-  const hash = sha256(claimToken);
-  const productCode = await withTx(async (q) => {
+  const hash = sha256(cleanClaimCode(claimToken));
+  const claim = await withTx(async (q) => {
     // One statement decides the winner, so two simultaneous claims cannot both get access.
     const claimed = await q<{ id: string; product_code: string }>(
       `update product_grants set status = 'claimed', user_id = $2, claimed_at = now()
@@ -186,24 +188,42 @@ export async function claimGrant(userId: string, claimToken: string) {
         "select product_code from product_grants where claim_token_hash = $1 and status = 'claimed' and user_id = $2",
         [hash, userId],
       );
-      return own.rows[0]?.product_code ?? null;
+      return own.rows[0] ? { productCode: own.rows[0].product_code, again: true } : null;
     }
     await q(
       "insert into entitlements (id, subject_type, subject_id, source, status, payload) values ($1,'user',$2,'skoleabc_access','active',$3)",
       [uid("ent"), userId, { productCode: grant.product_code, pack: SKOLEABC_PACK_TITLE, grantId: grant.id }],
     );
-    return grant.product_code;
+    return { productCode: grant.product_code, again: false };
   });
-  if (!productCode) return { ok: false as const, error: "invalid-claim" as const };
+  // One answer for unknown, used, refunded and cancelled codes, so it cannot be used to probe codes.
+  if (!claim) return { ok: false as const, error: "invalid-claim" as const };
 
-  await importPack(userId);
+  try {
+    await importPack(userId);
+  } catch (error) {
+    // The access is already saved. The same user can send the code again to get the material.
+    console.error(`[skoleabc] pack import failed: ${error instanceof Error ? error.message : "unknown"}`);
+    return { ok: false as const, error: "import-failed" as const };
+  }
   return {
     ok: true as const,
-    productCode,
+    alreadyClaimed: claim.again,
+    productCode: claim.productCode,
     packTitle: SKOLEABC_PACK_TITLE,
     lessonTitles: SKOLEABC_PACK_LESSONS.map((lesson) => lesson.title),
     quizTitles: SKOLEABC_PACK_QUIZZES.map((quiz) => quiz.title),
   };
+}
+
+/** The answer to POST /api/skoleabc/claim for a signed-in user. */
+export async function claimResponse(userId: string, request: Request): Promise<Response> {
+  const limit = checkRateLimit("skoleabc.claim", userId, { max: 20, windowMs: 60_000 });
+  if (!limit.allowed) return rateLimitResponse(limit);
+  const body = (await request.json().catch(() => null)) as { claimToken?: unknown } | null;
+  const result = await claimGrant(userId, typeof body?.claimToken === "string" ? body.claimToken : "");
+  const status = result.ok ? 200 : result.error === "import-failed" ? 503 : 400;
+  return Response.json(result, { status, headers: { "cache-control": "no-store" } });
 }
 
 /** Adds missing pack material. Starts over from fresh data if the teacher saved in the meantime. */

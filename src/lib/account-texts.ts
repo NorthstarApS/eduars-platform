@@ -1,6 +1,6 @@
 import type { UiLang } from "./classroom/themes";
 
-// Texts for account recovery. Kept apart from i18n.ts to avoid conflicts between tracks.
+// Texts for account recovery and for redeeming a SkoleABC code. Kept apart from i18n.ts to avoid conflicts between tracks.
 // de/sv/nb await editorial review by track 5.
 
 export type AccountTexts = Record<
@@ -26,7 +26,28 @@ export type AccountTexts = Record<
   | "linkExpired"
   | "memberAdded"
   | "memberFailed"
-  | "localLink",
+  | "localLink"
+  | "claimLink"
+  | "claimTitle"
+  | "claimBody"
+  | "claimLoading"
+  | "claimSignIn"
+  | "claimToLogin"
+  | "claimKept"
+  | "claimAccount"
+  | "claimLabel"
+  | "claimSubmit"
+  | "claimBusy"
+  | "claimDone"
+  | "claimAlready"
+  | "claimWhere"
+  | "claimOpen"
+  | "claimAnother"
+  | "claimInvalid"
+  | "claimLimited"
+  | "claimExpired"
+  | "claimImportFailed"
+  | "claimFailed",
   string
 >;
 
@@ -55,6 +76,27 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Læreren er inviteret og får adgang, når personen åbner sin konto. Har adressen ingen konto, venter invitationen.",
     memberFailed: "Læreren kunne ikke inviteres. Tjek adressen og antallet af medlemmer.",
     localLink: "Åbn linket til testadressen",
+    claimLink: "Indløs kode fra SkoleABC",
+    claimTitle: "Indløs din kode fra SkoleABC",
+    claimBody: "Har du købt materiale hos SkoleABC, kan du lægge det ind på din Eduars-konto her. Du finder koden på din ordreside hos SkoleABC.",
+    claimLoading: "Henter …",
+    claimSignIn: "Log ind, eller opret en gratis konto, for at indløse din kode.",
+    claimToLogin: "Log ind eller opret konto",
+    claimKept: "Vi husker koden, mens du logger ind i dette vindue. Lukker du det, skal du finde koden på din ordreside igen.",
+    claimAccount: "Materialet lægges ind på {email}.",
+    claimLabel: "Indløsningskode",
+    claimSubmit: "Indløs kode",
+    claimBusy: "Indløser …",
+    claimDone: "Koden er indløst. {pack} ligger nu på din konto.",
+    claimAlready: "Du har allerede indløst denne kode. {pack} ligger på din konto.",
+    claimWhere: "Du finder materialet på forsiden af dit klasserum. Er klasserummet åbent i et andet vindue, så genindlæs det.",
+    claimOpen: "Åbn klasserummet",
+    claimAnother: "Indløs en kode mere",
+    claimInvalid: "Koden kan ikke bruges. Tjek, at du har kopieret hele koden. Kontakt SkoleABC, hvis den stadig ikke virker.",
+    claimLimited: "Der har været for mange forsøg. Vent et minut, og prøv igen.",
+    claimExpired: "Du er blevet logget ud. Log ind igen for at indløse koden.",
+    claimImportFailed: "Koden er indløst til din konto, men materialet blev ikke lagt ind. Tryk på knappen igen for at hente det. Du mister ikke din adgang.",
+    claimFailed: "Vi fik ikke svar. Prøv igen med samme kode. Er den allerede indløst til dig, sker der ikke noget ved det.",
   },
   en: {
     resetTitle: "Choose a new password",
@@ -80,6 +122,27 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "The teacher is invited and gets access when they open their account. If the address has no account, the invitation waits.",
     memberFailed: "The teacher could not be invited. Check the address and the number of members.",
     localLink: "Open the link for the test address",
+    claimLink: "Redeem a SkoleABC code",
+    claimTitle: "Redeem your SkoleABC code",
+    claimBody: "If you have bought material from SkoleABC, you can add it to your Eduars account here. You will find the code on your order page at SkoleABC.",
+    claimLoading: "Loading …",
+    claimSignIn: "Sign in, or create a free account, to redeem your code.",
+    claimToLogin: "Sign in or create an account",
+    claimKept: "We remember the code while you sign in in this window. If you close it, you will need to find the code on your order page again.",
+    claimAccount: "The material will be added to {email}.",
+    claimLabel: "Code",
+    claimSubmit: "Redeem code",
+    claimBusy: "Redeeming …",
+    claimDone: "The code has been redeemed. {pack} is now in your account.",
+    claimAlready: "You have already redeemed this code. {pack} is in your account.",
+    claimWhere: "You will find the material on the front page of your classroom. If the classroom is open in another window, reload it.",
+    claimOpen: "Open the classroom",
+    claimAnother: "Redeem another code",
+    claimInvalid: "This code cannot be used. Check that you copied the whole code. Contact SkoleABC if it still does not work.",
+    claimLimited: "There have been too many attempts. Wait a minute and try again.",
+    claimExpired: "You have been signed out. Sign in again to redeem the code.",
+    claimImportFailed: "The code has been redeemed to your account, but the material was not added. Press the button again to get it. You will not lose your access.",
+    claimFailed: "We got no answer. Try again with the same code. It does no harm if you have already redeemed it.",
   },
   de: {
     resetTitle: "Neues Passwort wählen",
@@ -105,6 +168,27 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Die Lehrkraft ist eingeladen und erhält Zugang, sobald sie ihr Konto öffnet. Ohne Konto bleibt die Einladung offen.",
     memberFailed: "Die Lehrkraft konnte nicht eingeladen werden. Prüfen Sie die Adresse und die Mitgliederzahl.",
     localLink: "Link für die Testadresse öffnen",
+    claimLink: "SkoleABC-Code einlösen",
+    claimTitle: "SkoleABC-Code einlösen",
+    claimBody: "Wenn Sie Material bei SkoleABC gekauft haben, können Sie es hier Ihrem Eduars-Konto hinzufügen. Den Code finden Sie auf Ihrer Bestellseite bei SkoleABC.",
+    claimLoading: "Wird geladen …",
+    claimSignIn: "Melden Sie sich an oder erstellen Sie ein kostenloses Konto, um Ihren Code einzulösen.",
+    claimToLogin: "Anmelden oder Konto erstellen",
+    claimKept: "Wir merken uns den Code, während Sie sich in diesem Fenster anmelden. Wenn Sie es schließen, müssen Sie den Code erneut auf Ihrer Bestellseite nachsehen.",
+    claimAccount: "Das Material wird dem Konto {email} hinzugefügt.",
+    claimLabel: "Code",
+    claimSubmit: "Code einlösen",
+    claimBusy: "Wird eingelöst …",
+    claimDone: "Der Code wurde eingelöst. {pack} ist jetzt in Ihrem Konto.",
+    claimAlready: "Sie haben diesen Code bereits eingelöst. {pack} ist in Ihrem Konto.",
+    claimWhere: "Sie finden das Material auf der Startseite Ihres Klassenraums. Ist der Klassenraum in einem anderen Fenster geöffnet, laden Sie es neu.",
+    claimOpen: "Klassenraum öffnen",
+    claimAnother: "Weiteren Code einlösen",
+    claimInvalid: "Dieser Code kann nicht verwendet werden. Prüfen Sie, ob Sie den ganzen Code kopiert haben. Wenden Sie sich an SkoleABC, wenn er weiterhin nicht funktioniert.",
+    claimLimited: "Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.",
+    claimExpired: "Sie wurden abgemeldet. Melden Sie sich erneut an, um den Code einzulösen.",
+    claimImportFailed: "Der Code wurde für Ihr Konto eingelöst, aber das Material wurde nicht hinzugefügt. Klicken Sie erneut auf die Schaltfläche, um es zu holen. Ihr Zugang geht nicht verloren.",
+    claimFailed: "Wir haben keine Antwort erhalten. Versuchen Sie es mit demselben Code erneut. Es schadet nicht, wenn Sie ihn bereits eingelöst haben.",
   },
   sv: {
     resetTitle: "Välj ett nytt lösenord",
@@ -130,6 +214,27 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Läraren är inbjuden och får åtkomst när personen öppnar sitt konto. Om adressen saknar konto väntar inbjudan.",
     memberFailed: "Läraren kunde inte bjudas in. Kontrollera adressen och antalet medlemmar.",
     localLink: "Öppna länken för testadressen",
+    claimLink: "Lös in kod från SkoleABC",
+    claimTitle: "Lös in din kod från SkoleABC",
+    claimBody: "Har du köpt material hos SkoleABC kan du lägga till det i ditt Eduars-konto här. Du hittar koden på din ordersida hos SkoleABC.",
+    claimLoading: "Laddar …",
+    claimSignIn: "Logga in eller skapa ett gratis konto för att lösa in din kod.",
+    claimToLogin: "Logga in eller skapa konto",
+    claimKept: "Vi kommer ihåg koden medan du loggar in i det här fönstret. Stänger du det behöver du hitta koden på din ordersida igen.",
+    claimAccount: "Materialet läggs till i {email}.",
+    claimLabel: "Kod",
+    claimSubmit: "Lös in kod",
+    claimBusy: "Löser in …",
+    claimDone: "Koden är inlöst. {pack} finns nu i ditt konto.",
+    claimAlready: "Du har redan löst in den här koden. {pack} finns i ditt konto.",
+    claimWhere: "Du hittar materialet på startsidan i ditt klassrum. Är klassrummet öppet i ett annat fönster, ladda om det.",
+    claimOpen: "Öppna klassrummet",
+    claimAnother: "Lös in en kod till",
+    claimInvalid: "Koden kan inte användas. Kontrollera att du har kopierat hela koden. Kontakta SkoleABC om den ändå inte fungerar.",
+    claimLimited: "För många försök. Vänta en minut och försök igen.",
+    claimExpired: "Du har loggats ut. Logga in igen för att lösa in koden.",
+    claimImportFailed: "Koden är inlöst till ditt konto, men materialet lades inte till. Tryck på knappen igen för att hämta det. Du förlorar inte din åtkomst.",
+    claimFailed: "Vi fick inget svar. Försök igen med samma kod. Det gör inget om du redan har löst in den.",
   },
   nb: {
     resetTitle: "Velg nytt passord",
@@ -155,6 +260,27 @@ const TEXTS: Record<UiLang, AccountTexts> = {
     memberAdded: "Læreren er invitert og får tilgang når personen åpner kontoen sin. Hvis adressen ikke har en konto, venter invitasjonen.",
     memberFailed: "Læreren kunne ikke inviteres. Sjekk adressen og antall medlemmer.",
     localLink: "Åpne lenken for testadressen",
+    claimLink: "Løs inn kode fra SkoleABC",
+    claimTitle: "Løs inn koden din fra SkoleABC",
+    claimBody: "Har du kjøpt materiell hos SkoleABC, kan du legge det til i Eduars-kontoen din her. Du finner koden på ordresiden din hos SkoleABC.",
+    claimLoading: "Laster …",
+    claimSignIn: "Logg inn, eller opprett en gratis konto, for å løse inn koden.",
+    claimToLogin: "Logg inn eller opprett konto",
+    claimKept: "Vi husker koden mens du logger inn i dette vinduet. Lukker du det, må du finne koden på ordresiden igjen.",
+    claimAccount: "Materiellet legges til i {email}.",
+    claimLabel: "Kode",
+    claimSubmit: "Løs inn kode",
+    claimBusy: "Løser inn …",
+    claimDone: "Koden er løst inn. {pack} ligger nå i kontoen din.",
+    claimAlready: "Du har allerede løst inn denne koden. {pack} ligger i kontoen din.",
+    claimWhere: "Du finner materiellet på forsiden av klasserommet ditt. Er klasserommet åpent i et annet vindu, last det inn på nytt.",
+    claimOpen: "Åpne klasserommet",
+    claimAnother: "Løs inn en kode til",
+    claimInvalid: "Koden kan ikke brukes. Sjekk at du har kopiert hele koden. Kontakt SkoleABC hvis den fortsatt ikke virker.",
+    claimLimited: "For mange forsøk. Vent et minutt, og prøv igjen.",
+    claimExpired: "Du er logget ut. Logg inn igjen for å løse inn koden.",
+    claimImportFailed: "Koden er løst inn til kontoen din, men materiellet ble ikke lagt til. Trykk på knappen igjen for å hente det. Du mister ikke tilgangen.",
+    claimFailed: "Vi fikk ikke svar. Prøv igjen med samme kode. Det gjør ingenting om du allerede har løst den inn.",
   },
 };
 
