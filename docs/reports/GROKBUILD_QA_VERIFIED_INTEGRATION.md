@@ -91,6 +91,7 @@ QA-baseline `127.0.0.1:4391` / `eduars_qa_indep_20261229` forblev oppe (`/api/he
 | `npm run build:hash` | `8117b62b19c02ce998ae367b85607d7957978aeffe04957a8a7f4818fd740841` (281 filer) |
 | `php integrations/skoleabc-woocommerce/tests/run.php` | 51 af 51 |
 | Secret-scan af diff mod `origin/develop` | Ingen live nøgler. Ét testhit er en syntetisk webhook-værdi i `tests/p2-access-integrity.test.ts`. |
+| Offentlig GitHub CI | Eduars CI #36 på `efd4d25` completed successfully (1m 40s), aflæst på den offentlige Actions-side |
 
 Node 20 matcher CI. TanStack/Nitro advarer om Node >=22.
 
