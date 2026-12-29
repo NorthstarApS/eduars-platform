@@ -4,6 +4,7 @@
 **Role:** Developer implementation and developer testing only  
 **Branch:** `feature/grokbuild-wave1-close-wave2`  
 **Implementation commit:** `e6277534aeaae04ff8a102117c4a1e3d40451607`  
+**Report tip:** `1bfe6749dcc6ab2931e28b4a464b48e05995c108`  
 **Base:** `fix/grokbuild-dayplan-clock-overlap` @ `d1f0e393f0e4b97df1e527f10f42ae52fe40879b`  
 **Worktree:** `/mnt/ai-data2/eduars/worktrees/grokbuild-wave1-close-wave2`  
 **Status:** `NOT_RELEASE_READY`. This work does not raise independent maturity, does not mark any module level 5/6, and does not recommend a `develop` or `main` merge. Developer smoke on this branch is not independent QA.
@@ -136,6 +137,7 @@ No newer verified product branch was merged.
 | Later rebuild hash after report logging | `c854dd32a3d5010212714233959fe8a713d4f69dc931f152de5ec29ca13c52ec` |
 | Secret scan of the product diff | no live secrets |
 | GitHub CI on `e627753` | PASS, [Eduars CI #46 / 52600821574](https://github.com/NorthstarApS/eduars-platform/actions/runs/52600821574) |
+| GitHub CI on report tip `1bfe674` | PASS, [Eduars CI #47 / 52601517134](https://github.com/NorthstarApS/eduars-platform/actions/runs/52601517134) |
 
 Focused regression tests: `tests/wave1-close-wave2.test.ts` (countdown catch-up, day-plan catch-up, sound/catch-up hooks, incomplete live payloads, lobby/typing restore). `tests/p0-5-live-rooms.test.ts` now expects distinct answers after `q`/`qIndex` normalisation.
 
