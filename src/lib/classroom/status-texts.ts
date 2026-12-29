@@ -109,6 +109,12 @@ const NOTICES: Record<string, Record<Exclude<UiLang, "da">, string>> = {
     sv: "Det gick inte att spara valet. Dina lokala ändringar finns kvar.",
     nb: "Kunne ikke lagre valget. De lokale endringene dine er fortsatt beholdt.",
   },
+  "En anden er logget ind i denne browser. Dine seneste ændringer er gemt her og venter, til du logger ind igen.": {
+    en: "Somebody else is signed in in this browser. Your latest changes are kept here until you sign in again.",
+    de: "In diesem Browser ist jemand anderes angemeldet. Deine letzten Änderungen bleiben hier erhalten, bis du dich wieder anmeldest.",
+    sv: "Någon annan är inloggad i den här webbläsaren. Dina senaste ändringar finns kvar här tills du loggar in igen.",
+    nb: "Noen andre er logget inn i denne nettleseren. De siste endringene dine er lagret her til du logger inn igjen.",
+  },
 };
 
 export function noticeText(message: string | null, lang: UiLang): string | null {

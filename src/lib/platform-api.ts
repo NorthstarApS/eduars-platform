@@ -32,11 +32,19 @@ export const loadTeacherWorkspace = createServerFn({ method: "GET" }).handler(as
 });
 
 export const saveTeacherWorkspace = createServerFn({ method: "POST", strict: false })
-  .validator((d: { revision: number; stateJson: string }) => d)
+  .validator((d: { ownerId?: string; revision: number; stateJson: string }) => d)
   .handler(async ({ data }) => {
     const { requireUser } = await import("../server/session.server");
     const { saveWorkspace } = await import("../server/workspace.server");
     const { user, workspaceId } = await requireUser();
+    // A tab left open by one teacher must never save into the account of the next.
+    if (data.ownerId && data.ownerId !== user.id) {
+      return {
+        ok: false as const,
+        error: "other-user" as const,
+        message: "En anden er logget ind i denne browser. Dine seneste ændringer er gemt her og venter, til du logger ind igen.",
+      };
+    }
     const state = JSON.parse(String(data.stateJson)) as ClassroomState;
     const { InvalidWorkspacePayloadError } = await import("./classroom/workspace-payload");
     let saved: Awaited<ReturnType<typeof saveWorkspace>>;

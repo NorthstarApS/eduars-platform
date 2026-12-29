@@ -1,4 +1,5 @@
 import { uid } from "./id";
+import { setAsideUnsaved } from "./unsaved";
 import type { GroupRule } from "./groups";
 import type { NormalPageDoc, NormalPageRuleId, NormalPagesBook } from "./normalsider";
 import type { ThemeId, UiLang, ModeId } from "./themes";
@@ -488,6 +489,7 @@ export function setClassroomOwner(owner: string | null) {
 
 export function clearClassroomLocal() {
   if (typeof localStorage === "undefined") return;
+  setAsideUnsaved();
   const pendingRaw = localStorage.getItem("eduars.guest.pending.v1");
   const classroomRaw = localStorage.getItem(KEY);
   const owner = localStorage.getItem(OWNER_KEY);

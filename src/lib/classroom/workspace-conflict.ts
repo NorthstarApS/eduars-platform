@@ -173,18 +173,30 @@ function mergeRecord<T>(serverRec: Record<string, T> | undefined, localRec: Reco
  * Non-destructive union merge: preserves server-only entities while keeping local additions and edits.
  */
 export function mergeWorkspaceStates(local: ClassroomState, server: ClassroomState): ClassroomState {
+  const classes = mergeById(server.classes ?? [], local.classes ?? []);
+  const pages = mergeById(server.normalPages?.docs ?? [], local.normalPages?.docs ?? []);
+  const wall = mergeById(server.wallApproved ?? [], local.wallApproved ?? []);
+  // Something kept on either side is not also in the trash or waiting for approval.
+  const except = <T extends { id: string }>(items: T[], kept: { id: string }[]) => items.filter((item) => !kept.some((other) => other.id === item.id));
+  const results = new Map([...(local.typingResults ?? []), ...(server.typingResults ?? [])].map((row) => [JSON.stringify([row.name, row.wpm, row.acc]), row]));
   const merged: ClassroomState = {
     ...server,
     ...local,
-    classes: mergeById(server.classes ?? [], local.classes ?? []),
+    classes,
     boards: mergeById(server.boards ?? [], local.boards ?? []),
     lessons: mergeById(server.lessons ?? [], local.lessons ?? []),
     quizzes: mergeById(server.quizzes ?? [], local.quizzes ?? []),
     normalPages: {
       ...(server.normalPages ?? local.normalPages),
       ...(local.normalPages ?? server.normalPages),
-      docs: mergeById(server.normalPages?.docs ?? [], local.normalPages?.docs ?? []),
+      docs: pages,
+      trash: except(mergeById(server.normalPages?.trash ?? [], local.normalPages?.trash ?? []), pages),
     },
+    classTrash: except(mergeById(server.classTrash ?? [], local.classTrash ?? []), classes),
+    wallApproved: wall,
+    wallPending: except(mergeById(server.wallPending ?? [], local.wallPending ?? []), wall),
+    quizReports: mergeById(server.quizReports ?? [], local.quizReports ?? []).sort((a, b) => b.playedAt - a.playedAt),
+    typingResults: [...results.values()],
     books: mergeRecord(server.books, local.books),
     bookGoal: mergeRecord(server.bookGoal, local.bookGoal),
     seating: mergeRecord(server.seating, local.seating),
@@ -201,6 +213,24 @@ export function mergeWorkspaceStates(local: ClassroomState, server: ClassroomSta
     boardWidgetRecent: Array.from(new Set([...(local.boardWidgetRecent ?? []), ...(server.boardWidgetRecent ?? [])])).slice(0, 8),
   };
   return normalizeClassroomState(merged, local.uiLang || server.uiLang);
+}
+
+/** A conflict found when the page opens: unsaved work here, and something newer on the server. */
+export function conflictFrom(
+  ownerKey: string,
+  local: { revision: number; state: ClassroomState },
+  server: { revision: number; stateJson: string },
+  storage?: StorageLike | null,
+) {
+  const result = applyWorkspaceSaveOutcome({
+    ownerKey,
+    localState: local.state,
+    localRevision: local.revision,
+    response: { ok: false, conflict: true, ...server },
+    storage,
+  });
+  if (result.kind !== "conflict") throw new Error("conflict-expected");
+  return result;
 }
 
 export type SaveOutcomeInput = {

@@ -29,10 +29,13 @@ import { guestCopy } from "../../lib/classroom/guest-i18n";
 import { noticeText } from "../../lib/classroom/status-texts";
 import { messages, type Messages } from "../../lib/classroom/i18n";
 import { uiLangToHtmlLang, type ModeId, type ThemeId, type UiLang } from "../../lib/classroom/themes";
+import { clearUnsaved, lastRevision, markUnsaved, ownsLocalCopy, readUnsaved, rememberRevision, sameWork, saveLocal, takeOverLocal } from "../../lib/classroom/unsaved";
 import { getPlatformSession, loadTeacherWorkspace, saveTeacherWorkspace } from "../../lib/platform-api";
 import { CLASSROOM_SYNC, isPresentationPath, publishClassroomSync } from "../../lib/classroom/present-sync";
 import {
   applyWorkspaceSaveOutcome,
+  conflictFrom,
+  summarizeWorkspaceConflict,
   clearConflictBackup,
   clearDiscardedLocalBackup,
   mergeWorkspaceStates,
@@ -87,6 +90,9 @@ export function applyUrlLocale(state: ClassroomState, urlLang: UiLang): Classroo
   return state.uiLang === urlLang ? state : { ...state, uiLang: urlLang };
 }
 
+const RETRY_SECONDS = [5, 15, 30, 60];
+const OTHER_TEACHER = "En anden er logget ind i denne browser. Dine seneste ændringer er gemt her og venter, til du logger ind igen.";
+
 export function ClassroomProvider({
   children,
   initialLang,
@@ -111,6 +117,9 @@ export function ClassroomProvider({
   const saveTimer = useRef<number | null>(null);
   const saveChain = useRef(Promise.resolve());
   const latest = useRef(state);
+  /** True from a change is made until the server has confirmed it. */
+  const unsaved = useRef(false);
+  const retry = useRef<{ timer: number | null; tries: number }>({ timer: null, tries: 0 });
   const pendingGuest = useRef<{
     guest: ClassroomState;
     account: ClassroomState;
@@ -139,6 +148,8 @@ export function ClassroomProvider({
       setSaveStatus("conflict");
       return;
     }
+    if (retry.current.timer) window.clearTimeout(retry.current.timer);
+    retry.current.timer = null;
     if (!navigator.onLine) {
       setSaveStatus("offline");
       return;
@@ -150,14 +161,18 @@ export function ClassroomProvider({
         return;
       }
       const attemptRevision = revision.current;
-      const result = await saveTeacherWorkspace({ data: { revision: attemptRevision, stateJson: JSON.stringify(next) } });
+      const result = await saveTeacherWorkspace({ data: { ownerId: ownerKeyRef.current, revision: attemptRevision, stateJson: JSON.stringify(next) } });
+      retry.current.tries = 0;
       const outcome = applyWorkspaceSaveOutcome({
         ownerKey: ownerKeyRef.current,
         localState: next,
         localRevision: attemptRevision,
         response: result,
       });
-      if (outcome.kind === "conflict") {
+      // The server already has exactly this, e.g. when the answer to an earlier save was lost.
+      const alreadySaved = outcome.kind === "conflict" && sameWork(next, outcome.conflict.serverState);
+      if (alreadySaved) clearConflictBackup(ownerKeyRef.current);
+      if (outcome.kind === "conflict" && !alreadySaved) {
         // NEVER silently overwrite local teacher changes.
         conflictHold.current = true;
         setWorkspaceConflict(outcome.conflict);
@@ -171,13 +186,22 @@ export function ClassroomProvider({
         setSaveStatus("error");
         return;
       }
-      revision.current = outcome.revision;
+      revision.current = outcome.kind === "conflict" ? outcome.conflict.serverRevision : outcome.revision;
+      rememberRevision(ownerKeyRef.current, revision.current);
+      if (JSON.stringify(latest.current) === JSON.stringify(next)) {
+        unsaved.current = false;
+        clearUnsaved(ownerKeyRef.current);
+      }
       setSaveDetail(null);
       setSaveStatus("saved");
     });
     saveChain.current = run.catch(() => {
       setSaveDetail(null);
       setSaveStatus(navigator.onLine ? "error" : "offline");
+      // Try again without waiting for the teacher's next change.
+      const wait = RETRY_SECONDS[Math.min(retry.current.tries++, RETRY_SECONDS.length - 1)];
+      if (retry.current.timer) window.clearTimeout(retry.current.timer);
+      retry.current.timer = window.setTimeout(() => void persistRemote(latest.current), wait * 1000);
     });
     await saveChain.current;
   }, []);
@@ -197,6 +221,7 @@ export function ClassroomProvider({
           const remote = await loadTeacherWorkspace();
           if (!cancelled) {
             revision.current = remote.revision;
+            rememberRevision(session.user.id, remote.revision);
             const parsed = stripInventedStarter(normalizeClassroomState(JSON.parse(remote.stateJson) as ClassroomState));
             const owner = classroomOwner();
             const pendingRecord = readGuestPending();
@@ -238,13 +263,35 @@ export function ClassroomProvider({
               };
               conflictHold.current = true;
               setWorkspaceConflict(refreshedConflict);
-              setRaw(applyUrlLocale(existingConflict.localState, initialLang));
-              saveState(existingConflict.localState);
-              setClassroomOwner(session.user.id);
+              // Changes made while the question was open are newer than the backup.
+              const localState = readUnsaved(session.user.id)?.state ?? existingConflict.localState;
+              refreshedConflict.localState = localState;
+              refreshedConflict.summary = summarizeWorkspaceConflict(localState, parsed);
+              setRaw(applyUrlLocale(localState, initialLang));
+              takeOverLocal(session.user.id, localState);
               setSaveStatus("conflict");
               setReady(true);
               return;
             }
+            const left = readUnsaved(session.user.id);
+            if (left && !sameWork(left.state, parsed)) {
+              // The last visit ended before the server had everything. Show that work, never the older copy.
+              const local = applyUrlLocale(left.state, initialLang);
+              setRaw(local);
+              takeOverLocal(session.user.id, left.state);
+              unsaved.current = true;
+              if (remote.hasSnapshot && left.revision !== remote.revision && !isPresentationPath()) {
+                const { conflict } = conflictFrom(session.user.id, left, { revision: remote.revision, stateJson: remote.stateJson });
+                conflictHold.current = true;
+                setWorkspaceConflict(conflict);
+                setSaveStatus("conflict");
+              } else {
+                void persistRemote(local);
+              }
+              setReady(true);
+              return;
+            }
+            if (left) clearUnsaved(session.user.id);
             const hydrated = applyUrlLocale(remote.hasSnapshot ? parsed : parsed?.classes ? parsed : loaded, initialLang);
             const legacyMigrated = migrateLegacyLocalToolData(
               normalizeClassroomState({
@@ -254,8 +301,7 @@ export function ClassroomProvider({
             );
             const next = stripInventedStarter(legacyMigrated.state);
             setRaw(next);
-            saveState(next);
-            setClassroomOwner(session.user.id);
+            takeOverLocal(session.user.id, next);
             setSaveStatus(remote.hasSnapshot ? "saved" : "saving");
             setReady(true);
             const extrasGrew =
@@ -270,23 +316,47 @@ export function ClassroomProvider({
         }
       } catch {
         setSaveStatus(navigator.onLine ? "error" : "offline");
+        const owner = classroomOwner();
+        if (!cancelled && owner && owner !== "guest") {
+          // No answer is not the same as signed out. Keep the teacher's own copy, and check with the server on the
+          // next save, which is refused if somebody else has signed in or the server has something newer.
+          loggedIn.current = true;
+          ownerKeyRef.current = owner;
+          revision.current = readUnsaved(owner)?.revision ?? lastRevision(owner);
+          setRaw(loaded);
+          setReady(true);
+          if (readUnsaved(owner)) {
+            unsaved.current = true;
+            retry.current.timer = window.setTimeout(() => void persistRemote(latest.current), RETRY_SECONDS[0] * 1000);
+          }
+          return;
+        }
       }
       if (!cancelled) {
         const owner = classroomOwner();
-        const guestSafe = applyUrlLocale(stripInventedStarter(!owner || owner === "guest" ? loaded : emptyState(initialLang)), initialLang);
+        const wasTeacher = Boolean(owner) && owner !== "guest";
+        const guestSafe = applyUrlLocale(stripInventedStarter(wasTeacher ? emptyState(initialLang) : loaded), initialLang);
         setRaw(guestSafe);
-        setClassroomOwner("guest");
+        // The session has ended. The next person at this computer must not find the teacher's classes.
+        if (wasTeacher) takeOverLocal("guest", guestSafe);
+        else setClassroomOwner("guest");
         setReady(true);
       }
     })();
     const flush = () => {
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
-      if (loggedIn.current && !guestHold.current) void persistRemote(latest.current);
+      if (loggedIn.current && !guestHold.current && unsaved.current) void persistRemote(latest.current);
     };
+    const online = () => {
+      if (loggedIn.current && !guestHold.current && unsaved.current) void persistRemote(latest.current);
+    };
+    window.addEventListener("online", online);
     window.addEventListener("pagehide", flush);
     window.addEventListener("beforeunload", flush);
     return () => {
       cancelled = true;
+      if (retry.current.timer) window.clearTimeout(retry.current.timer);
+      window.removeEventListener("online", online);
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("beforeunload", flush);
     };
@@ -294,6 +364,8 @@ export function ClassroomProvider({
 
   useEffect(() => {
     const pull = () => {
+      // Signing out, or another teacher signing in, in another tab must not replace what is open here.
+      if (!guestHold.current && !ownsLocalCopy(ownerKeyRef.current)) return;
       const next = loadState();
       setRaw((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
@@ -318,8 +390,17 @@ export function ClassroomProvider({
     (fn: (s: ClassroomState) => ClassroomState) => {
       setRaw((prev) => {
         const next = fn(prev);
-        saveState(next);
-        publishClassroomSync();
+        const owner = ownerKeyRef.current;
+        if (guestHold.current) {
+          saveState(next);
+          publishClassroomSync();
+        } else {
+          if (owner !== "guest" && !isPresentationPath()) {
+            unsaved.current = true;
+            markUnsaved(owner, revision.current);
+          }
+          if (!saveLocal(owner, next)) setSaveDetail(OTHER_TEACHER);
+        }
         if (saveTimer.current) window.clearTimeout(saveTimer.current);
         saveTimer.current = window.setTimeout(() => {
           void persistRemote(next);
@@ -370,8 +451,7 @@ export function ClassroomProvider({
       clearGuestPending();
       setGuestPrompt(null);
       setRaw(next);
-      saveState(next);
-      setClassroomOwner(pending.userId);
+      takeOverLocal(pending.userId, next);
       setSaveStatus("saved");
     } catch {
       const copy = guestCopy(latest.current.uiLang);
@@ -387,8 +467,7 @@ export function ClassroomProvider({
     if (!pending || guestBusy.current) return;
     guestHold.current = false;
     setRaw(pending.account);
-    saveState(pending.account);
-    setClassroomOwner(pending.userId);
+    takeOverLocal(pending.userId, pending.account);
     setSaveStatus("pending");
     setGuestPrompt((prev) => (prev ? { ...prev, cancelled: true, busy: false } : prev));
   }, []);
@@ -408,13 +487,13 @@ export function ClassroomProvider({
     setGuestPrompt((prev) => (prev ? { ...prev, cancelled: false, error: null } : prev));
   }, []);
 
-  const commitResolvedState = useCallback(async (targetState: ClassroomState, baseRevision: number) => {
+  const commitResolvedState = useCallback(async (targetState: ClassroomState, baseRevision: number): Promise<boolean> => {
     setConflictBusy(true);
     setConflictError(null);
     setSaveStatus("saving");
     try {
       const result = await saveTeacherWorkspace({
-        data: { revision: baseRevision, stateJson: JSON.stringify(targetState) },
+        data: { ownerId: ownerKeyRef.current, revision: baseRevision, stateJson: JSON.stringify(targetState) },
       });
       const outcome = applyWorkspaceSaveOutcome({
         ownerKey: ownerKeyRef.current,
@@ -426,25 +505,29 @@ export function ClassroomProvider({
         conflictHold.current = true;
         setWorkspaceConflict(outcome.conflict);
         setSaveStatus("conflict");
-        return;
+        return false;
       }
       if (outcome.kind === "rejected") {
         setSaveDetail(outcome.message);
         setConflictError(outcome.message);
         setSaveStatus("error");
-        return;
+        return false;
       }
       conflictHold.current = false;
       revision.current = outcome.revision;
+      rememberRevision(ownerKeyRef.current, outcome.revision);
       setRaw(targetState);
-      saveState(targetState);
-      publishClassroomSync();
+      saveLocal(ownerKeyRef.current, targetState);
+      unsaved.current = false;
+      clearUnsaved(ownerKeyRef.current);
       clearConflictBackup(ownerKeyRef.current);
       setWorkspaceConflict(null);
       setSaveStatus("saved");
+      return true;
     } catch {
       setConflictError("Kunne ikke gemme valget. Dine lokale ændringer er stadig bevaret.");
       setSaveStatus(navigator.onLine ? "error" : "offline");
+      return false;
     } finally {
       setConflictBusy(false);
     }
@@ -468,8 +551,9 @@ export function ClassroomProvider({
     conflictHold.current = false;
     revision.current = workspaceConflict.serverRevision;
     setRaw(workspaceConflict.serverState);
-    saveState(workspaceConflict.serverState);
-    publishClassroomSync();
+    saveLocal(ownerKeyRef.current, workspaceConflict.serverState);
+    unsaved.current = false;
+    clearUnsaved(ownerKeyRef.current);
     clearConflictBackup(ownerKeyRef.current);
     setWorkspaceConflict(null);
     setConflictError(null);
@@ -478,7 +562,8 @@ export function ClassroomProvider({
 
   const restoreDiscardedLocal = useCallback(async () => {
     if (!discardedLocalBackup || conflictBusy) return;
-    await commitResolvedState(discardedLocalBackup.state, revision.current);
+    // The backup is the only copy, so it stays until the server has it.
+    if (!(await commitResolvedState(discardedLocalBackup.state, revision.current))) return;
     clearDiscardedLocalBackup(ownerKeyRef.current);
     setDiscardedLocalBackup(null);
   }, [discardedLocalBackup, conflictBusy, commitResolvedState]);
