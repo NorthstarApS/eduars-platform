@@ -1,5 +1,6 @@
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { HREFLANG, isLocale } from "../lib/site";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -19,9 +20,8 @@ export const Route = createRootRoute({
 });
 
 function htmlLang(pathname: string) {
-  if (pathname.startsWith("/da-dk")) return "da-DK";
-  if (pathname.startsWith("/en-gb")) return "en-GB";
-  if (pathname.startsWith("/de-de")) return "de-DE";
+  const first = pathname.split("/").filter(Boolean)[0];
+  if (first && isLocale(first)) return HREFLANG[first];
   return "en";
 }
 
@@ -56,7 +56,7 @@ function NotFound() {
         <p>This address does not match an Eduars page.</p>
         <p>
           <a href="/">eduars.com</a> · <a href="/da-dk/">Dansk</a> · <a href="/en-gb/">English</a> ·{" "}
-          <a href="/de-de/">Deutsch</a>
+          <a href="/de-de/">Deutsch</a> · <a href="/sv-se/klasse/">Svenska</a> · <a href="/nb-no/klasse/">Norsk</a>
         </p>
       </main>
     </RootDocument>

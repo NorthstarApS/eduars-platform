@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { copyFor } from "../lib/copy";
-import { LOCALES, NUMIO_APP_PATH, localePath, type Locale } from "../lib/site";
+import { MARKETING_LOCALES, NUMIO_APP_PATH, localePath, type Locale } from "../lib/site";
 
 export function Shell({
   locale,
@@ -46,7 +46,7 @@ export function Shell({
               {copy.nav.open}
             </a>
             <span className="lang">
-              {LOCALES.map((code) => (
+              {MARKETING_LOCALES.map((code) => (
                 <Link key={code} to={localePath(code, current === "/" ? "/" : current)}>
                   {code.slice(0, 2)}
                 </Link>

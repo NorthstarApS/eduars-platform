@@ -167,7 +167,7 @@ export function ClassroomShell({
                 const nextLang = e.target.value as UiLang;
                 setLang(setState, nextLang);
                 const targetLocale = uiLangToLocale(nextLang);
-                if (targetLocale && targetLocale !== locale && typeof window !== "undefined") {
+                if (targetLocale !== locale && typeof window !== "undefined") {
                   const nextPath = window.location.pathname.replace(new RegExp("^/" + locale + "(?=/|$)"), "/" + targetLocale);
                   if (nextPath !== window.location.pathname) {
                     window.location.assign(nextPath + window.location.search + window.location.hash);
