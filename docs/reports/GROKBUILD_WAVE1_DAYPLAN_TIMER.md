@@ -56,6 +56,7 @@ Already verified RC2 behaviours were smoke-checked on this branch: board favouri
 | `NODE_ENV=production npm run build` | PASS |
 | Production build hash (`.output`, 281 files) | `b08ec77e99bf4ee6dce4d617b1e8a796cf34b0e553baafc0405fb3319c413630` |
 | GitHub CI on `d390c22` | PASS, [Eduars CI #52585776509](https://github.com/NorthstarApS/eduars-platform/actions/runs/52585776509) |
+| GitHub CI on report tip `24ac734` | PASS, [Eduars CI #52586256663](https://github.com/NorthstarApS/eduars-platform/actions/runs/52586256663) |
 | Secret scan of the diff | no live secrets |
 
 Browser: Playwright, Chromium `/usr/bin/chromium-browser`, production server on `127.0.0.1:5306`. Viewports 1920×1080 and 390×844.
@@ -116,7 +117,7 @@ Teaching journey: saved groups → stations → student assignment visible → s
 ## Commits
 
 - `d390c2298a547eef35d041c5874ca67f0aba7f9b` — persist day plans and harden classroom timer alerts
-- This report commit follows on the same branch
+- `24ac734593feb1cd4ae8c0f33db4fe9bbd233fca` plus this CI note — developer report
 
 RC2, `develop`, and `main` were not updated.
 
