@@ -50,6 +50,13 @@ export const saveTeacherWorkspace = createServerFn({ method: "POST", strict: fal
           message: "Ugyldige data blev afvist. Tidligere gemte data er bevaret.",
         };
       }
+      if (error instanceof Error && error.message === "class-limit") {
+        return {
+          ok: false as const,
+          error: "class-limit" as const,
+          message: "Klasseloftet er nået. Tidligere gemte data er bevaret.",
+        };
+      }
       throw error;
     }
     if (!saved.ok) {

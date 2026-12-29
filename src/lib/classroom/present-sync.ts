@@ -19,6 +19,10 @@ export function isPresentationPath(pathname = typeof location === "undefined" ? 
   return /\/klasse\/vis\/?$/.test(pathname);
 }
 
+export function isTeacherRemotePath(pathname = typeof location === "undefined" ? "" : location.pathname) {
+  return /\/klasse\/fjern\/?$/.test(pathname);
+}
+
 export function publishClassroomSync() {
   try {
     const channel = new BroadcastChannel(CLASSROOM_SYNC);

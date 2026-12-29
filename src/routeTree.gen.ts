@@ -24,6 +24,7 @@ import { Route as DeltagCodeRouteImport } from './routes/deltag/$code'
 import { Route as LocaleKlasseIndexRouteImport } from './routes/$locale/klasse/index'
 import { Route as LocaleKlasseToolRouteImport } from './routes/$locale/klasse/$tool'
 import { Route as LocaleKlasseBibliotekRouteImport } from './routes/$locale/klasse/bibliotek'
+import { Route as LocaleKlasseFjernRouteImport } from './routes/$locale/klasse/fjern'
 import { Route as LocaleKlasseVisRouteImport } from './routes/$locale/klasse/vis'
 import { Route as LocaleKontoIndexRouteImport } from './routes/$locale/konto/index'
 import { Route as LocaleKontoIndloesRouteImport } from './routes/$locale/konto/indloes'
@@ -38,6 +39,8 @@ import { Route as ApiLiveLeaveRouteImport } from './routes/api/live/leave'
 import { Route as ApiLiveOpenRouteImport } from './routes/api/live/open'
 import { Route as ApiLivePollRouteImport } from './routes/api/live/poll'
 import { Route as ApiMailPreviewRouteImport } from './routes/api/mail/preview'
+import { Route as ApiRemoteCommandRouteImport } from './routes/api/remote/command'
+import { Route as ApiRemoteStateRouteImport } from './routes/api/remote/state'
 import { Route as ApiSkoleabcClaimRouteImport } from './routes/api/skoleabc/claim'
 import { Route as ApiSkoleabcWebhookRouteImport } from './routes/api/skoleabc/webhook'
 
@@ -116,6 +119,11 @@ const LocaleKlasseBibliotekRoute = LocaleKlasseBibliotekRouteImport.update({
   path: '/bibliotek',
   getParentRoute: () => LocaleKlasseRoute,
 } as any)
+const LocaleKlasseFjernRoute = LocaleKlasseFjernRouteImport.update({
+  id: '/fjern',
+  path: '/fjern',
+  getParentRoute: () => LocaleKlasseRoute,
+} as any)
 const LocaleKlasseVisRoute = LocaleKlasseVisRouteImport.update({
   id: '/vis',
   path: '/vis',
@@ -186,6 +194,16 @@ const ApiMailPreviewRoute = ApiMailPreviewRouteImport.update({
   path: '/api/mail/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRemoteCommandRoute = ApiRemoteCommandRouteImport.update({
+  id: '/api/remote/command',
+  path: '/api/remote/command',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRemoteStateRoute = ApiRemoteStateRouteImport.update({
+  id: '/api/remote/state',
+  path: '/api/remote/state',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSkoleabcClaimRoute = ApiSkoleabcClaimRouteImport.update({
   id: '/api/skoleabc/claim',
   path: '/api/skoleabc/claim',
@@ -212,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
+  '/$locale/klasse/fjern': typeof LocaleKlasseFjernRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
   '/$locale/konto/indloes': typeof LocaleKontoIndloesRoute
   '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
@@ -224,6 +243,8 @@ export interface FileRoutesByFullPath {
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
+  '/api/remote/command': typeof ApiRemoteCommandRoute
+  '/api/remote/state': typeof ApiRemoteStateRoute
   '/api/skoleabc/claim': typeof ApiSkoleabcClaimRoute
   '/api/skoleabc/webhook': typeof ApiSkoleabcWebhookRoute
   '/$locale/klasse/': typeof LocaleKlasseIndexRoute
@@ -242,6 +263,7 @@ export interface FileRoutesByTo {
   '/$locale': typeof LocaleIndexRoute
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
+  '/$locale/klasse/fjern': typeof LocaleKlasseFjernRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
   '/$locale/konto/indloes': typeof LocaleKontoIndloesRoute
   '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
@@ -254,6 +276,8 @@ export interface FileRoutesByTo {
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
+  '/api/remote/command': typeof ApiRemoteCommandRoute
+  '/api/remote/state': typeof ApiRemoteStateRoute
   '/api/skoleabc/claim': typeof ApiSkoleabcClaimRoute
   '/api/skoleabc/webhook': typeof ApiSkoleabcWebhookRoute
   '/$locale/klasse': typeof LocaleKlasseIndexRoute
@@ -276,6 +300,7 @@ export interface FileRoutesById {
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/klasse/$tool': typeof LocaleKlasseToolRoute
   '/$locale/klasse/bibliotek': typeof LocaleKlasseBibliotekRoute
+  '/$locale/klasse/fjern': typeof LocaleKlasseFjernRoute
   '/$locale/klasse/vis': typeof LocaleKlasseVisRoute
   '/$locale/konto/indloes': typeof LocaleKontoIndloesRoute
   '/$locale/konto/nulstil': typeof LocaleKontoNulstilRoute
@@ -288,6 +313,8 @@ export interface FileRoutesById {
   '/api/live/open': typeof ApiLiveOpenRoute
   '/api/live/poll': typeof ApiLivePollRoute
   '/api/mail/preview': typeof ApiMailPreviewRoute
+  '/api/remote/command': typeof ApiRemoteCommandRoute
+  '/api/remote/state': typeof ApiRemoteStateRoute
   '/api/skoleabc/claim': typeof ApiSkoleabcClaimRoute
   '/api/skoleabc/webhook': typeof ApiSkoleabcWebhookRoute
   '/$locale/klasse/': typeof LocaleKlasseIndexRoute
@@ -311,6 +338,7 @@ export interface FileRouteTypes {
     | '/$locale/'
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
+    | '/$locale/klasse/fjern'
     | '/$locale/klasse/vis'
     | '/$locale/konto/indloes'
     | '/$locale/konto/nulstil'
@@ -323,6 +351,8 @@ export interface FileRouteTypes {
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
+    | '/api/remote/command'
+    | '/api/remote/state'
     | '/api/skoleabc/claim'
     | '/api/skoleabc/webhook'
     | '/$locale/klasse/'
@@ -341,6 +371,7 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
+    | '/$locale/klasse/fjern'
     | '/$locale/klasse/vis'
     | '/$locale/konto/indloes'
     | '/$locale/konto/nulstil'
@@ -353,6 +384,8 @@ export interface FileRouteTypes {
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
+    | '/api/remote/command'
+    | '/api/remote/state'
     | '/api/skoleabc/claim'
     | '/api/skoleabc/webhook'
     | '/$locale/klasse'
@@ -374,6 +407,7 @@ export interface FileRouteTypes {
     | '/$locale/'
     | '/$locale/klasse/$tool'
     | '/$locale/klasse/bibliotek'
+    | '/$locale/klasse/fjern'
     | '/$locale/klasse/vis'
     | '/$locale/konto/indloes'
     | '/$locale/konto/nulstil'
@@ -386,6 +420,8 @@ export interface FileRouteTypes {
     | '/api/live/open'
     | '/api/live/poll'
     | '/api/mail/preview'
+    | '/api/remote/command'
+    | '/api/remote/state'
     | '/api/skoleabc/claim'
     | '/api/skoleabc/webhook'
     | '/$locale/klasse/'
@@ -409,6 +445,8 @@ export interface RootRouteChildren {
   ApiLiveOpenRoute: typeof ApiLiveOpenRoute
   ApiLivePollRoute: typeof ApiLivePollRoute
   ApiMailPreviewRoute: typeof ApiMailPreviewRoute
+  ApiRemoteCommandRoute: typeof ApiRemoteCommandRoute
+  ApiRemoteStateRoute: typeof ApiRemoteStateRoute
   ApiSkoleabcClaimRoute: typeof ApiSkoleabcClaimRoute
   ApiSkoleabcWebhookRoute: typeof ApiSkoleabcWebhookRoute
 }
@@ -520,6 +558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleKlasseBibliotekRouteImport
       parentRoute: typeof LocaleKlasseRoute
     }
+    '/$locale/klasse/fjern': {
+      id: '/$locale/klasse/fjern'
+      path: '/fjern'
+      fullPath: '/$locale/klasse/fjern'
+      preLoaderRoute: typeof LocaleKlasseFjernRouteImport
+      parentRoute: typeof LocaleKlasseRoute
+    }
     '/$locale/klasse/vis': {
       id: '/$locale/klasse/vis'
       path: '/vis'
@@ -618,6 +663,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMailPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/remote/command': {
+      id: '/api/remote/command'
+      path: '/api/remote/command'
+      fullPath: '/api/remote/command'
+      preLoaderRoute: typeof ApiRemoteCommandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/remote/state': {
+      id: '/api/remote/state'
+      path: '/api/remote/state'
+      fullPath: '/api/remote/state'
+      preLoaderRoute: typeof ApiRemoteStateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/skoleabc/claim': {
       id: '/api/skoleabc/claim'
       path: '/api/skoleabc/claim'
@@ -638,6 +697,7 @@ declare module '@tanstack/react-router' {
 interface LocaleKlasseRouteChildren {
   LocaleKlasseToolRoute: typeof LocaleKlasseToolRoute
   LocaleKlasseBibliotekRoute: typeof LocaleKlasseBibliotekRoute
+  LocaleKlasseFjernRoute: typeof LocaleKlasseFjernRoute
   LocaleKlasseVisRoute: typeof LocaleKlasseVisRoute
   LocaleKlasseIndexRoute: typeof LocaleKlasseIndexRoute
 }
@@ -645,6 +705,7 @@ interface LocaleKlasseRouteChildren {
 const LocaleKlasseRouteChildren: LocaleKlasseRouteChildren = {
   LocaleKlasseToolRoute: LocaleKlasseToolRoute,
   LocaleKlasseBibliotekRoute: LocaleKlasseBibliotekRoute,
+  LocaleKlasseFjernRoute: LocaleKlasseFjernRoute,
   LocaleKlasseVisRoute: LocaleKlasseVisRoute,
   LocaleKlasseIndexRoute: LocaleKlasseIndexRoute,
 }
@@ -717,6 +778,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLiveOpenRoute: ApiLiveOpenRoute,
   ApiLivePollRoute: ApiLivePollRoute,
   ApiMailPreviewRoute: ApiMailPreviewRoute,
+  ApiRemoteCommandRoute: ApiRemoteCommandRoute,
+  ApiRemoteStateRoute: ApiRemoteStateRoute,
   ApiSkoleabcClaimRoute: ApiSkoleabcClaimRoute,
   ApiSkoleabcWebhookRoute: ApiSkoleabcWebhookRoute,
 }

@@ -50,7 +50,13 @@ export const Route = createFileRoute("/api/workspace")({
           }
           const message = error instanceof Error ? error.message : "unauthenticated";
           const status =
-            message === "unauthenticated" ? 401 : message === "forbidden" || message === "foreign-reference" ? 403 : message === "invalid-references" || message === "invalid-workspace-payload" ? 400 : 500;
+            message === "unauthenticated"
+              ? 401
+              : message === "forbidden" || message === "foreign-reference" || message === "class-limit"
+                ? 403
+                : message === "invalid-references" || message === "invalid-workspace-payload"
+                  ? 400
+                  : 500;
           return Response.json({ ok: false, error: status === 500 ? "workspace-save-failed" : message }, { status });
         }
       },

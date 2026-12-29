@@ -3,6 +3,7 @@ import { emptyState, normalizeClassroomState } from "../lib/classroom/storage";
 import { assertWorkspacePayload } from "../lib/classroom/workspace-payload";
 import { query, withTx } from "./db.server";
 import { assertWorkspaceOwner } from "./authz.server";
+import { entitlementsFor } from "./entitlements.server";
 import { assertIdsNotOwnedElsewhere } from "./workspace-ids.server";
 
 export type WorkspaceLoad = {
@@ -45,6 +46,14 @@ export async function saveWorkspace(
   // Reject incomplete payloads before the transaction so a 500 projection cannot touch the snapshot.
   assertWorkspacePayload(state);
   const normalized = normalizeClassroomState(state, state.uiLang);
+  const snap = await entitlementsFor(userId);
+  const classCap = Number(snap.capabilities["classes.create"]) || 20;
+  if (normalized.classes.length > classCap) {
+    const current = await loadWorkspace(userId, workspaceId);
+    if (normalized.classes.length > current.state.classes.length) {
+      throw new Error("class-limit");
+    }
+  }
   return withTx(async (q) => {
     await assertIdsNotOwnedElsewhere(workspaceId, normalized, q);
     return writeWorkspaceSnapshot(q, userId, workspaceId, revision, normalized, "workspace.save");

@@ -3,9 +3,10 @@ import { uid } from "../../lib/classroom/id";
 import { formatMs, remainingFromEnd } from "../../lib/classroom/timer";
 import { blankBoard, type BoardRecord, type BoardWidget, type BoardWidgetType } from "../../lib/classroom/storage";
 import { toolById, type ToolId } from "../../lib/classroom/registry";
-import { NUMIO_APP_PATH } from "../../lib/site";
+import { overlayInstanceId, widgetInstanceId } from "../../lib/classroom/numio-host";
 import { NoiseMeter } from "../classroom/NoiseMeter";
 import { useClassroom } from "../classroom/state";
+import { NumioFrame } from "./NumioFrame";
 import { Die } from "./StudioExtras";
 import { CoreTool } from "./CoreTool";
 import { canvasFor, clampWidget, placeWidget, reflowWidgets } from "../../lib/classroom/board-layout";
@@ -252,7 +253,11 @@ export function BoardTool({
         </button>
       </div>
       {overlay === "numio" ? (
-        <iframe className="edu-numio-frame edu-numio-overlay" title={t.tools.numio.name} src={NUMIO_APP_PATH} />
+        <NumioFrame
+          instanceId={overlayInstanceId(board?.id ?? "board", page?.id ?? "page")}
+          title={t.tools.numio.name}
+          className="edu-numio-frame edu-numio-overlay"
+        />
       ) : (
         <div className="edu-board-overlay-body">
           <CoreTool toolId={overlay} locale="da-dk" />
@@ -800,7 +805,7 @@ function WidgetInner({
   if (widget.type === "clock") return <LiveClock />;
   if (widget.type === "timer") return <BoardTimer widget={widget} onChange={onChange} startLabel={t.start} pauseLabel={t.pause} resetLabel={t.reset} />;
   if (widget.type === "numio") {
-    return <iframe className="edu-numio-frame edu-numio-widget" title={t.board.numio} src={NUMIO_APP_PATH} />;
+    return <NumioFrame instanceId={widgetInstanceId(widget.id)} title={t.board.numio} className="edu-numio-frame edu-numio-widget" />;
   }
   if (widget.type === "schedule") {
     const blocks = (widget.data.blocks as Array<{ title: string; minutes: number }>) ?? [];

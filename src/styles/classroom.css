@@ -526,6 +526,13 @@
 .edu-board-overlay-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; flex: 0 0 auto; }
 .edu-board-overlay-body { overflow: auto; flex: 1; }
 .edu-numio-frame { width: 100%; flex: 1; border: 0; min-height: 560px; background: #f4f2ff; }
+.edu-remote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
+.edu-remote-grid .edu-btn { min-height: 48px; }
+.edu-remote-status { display: grid; gap: 6px; }
+.edu-remote-error { color: #9f1239; }
+@media (max-width: 700px) {
+  .edu-remote-grid { grid-template-columns: 1fr 1fr; }
+}
 .edu-board-overlay .edu-numio-frame,
 .edu-numio-overlay { min-height: 0; height: 100%; flex: 1 1 auto; }
 .edu-widget[data-type="numio"] { padding: 0; touch-action: auto; }

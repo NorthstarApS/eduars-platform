@@ -44,6 +44,7 @@ export type ClassroomState = {
   quizReports: QuizReport[];
   typingResults: TypingResult[];
   wheelDrawn: Record<string, string[]>;
+  wheelPick?: Record<string, string | null>;
   activeBoardId: string | null;
   classTrash: ClassRecord[];
 };
@@ -278,6 +279,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     quizReports: [],
     typingResults: [],
     wheelDrawn: {},
+    wheelPick: {},
     activeBoardId: null,
     classTrash: [],
   };
@@ -661,6 +663,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     quizReports: parsed.quizReports ?? [],
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},
+    wheelPick: parsed.wheelPick ?? {},
     activeBoardId: parsed.activeBoardId ?? parsed.boards?.[0]?.id ?? null,
     lessons: Array.isArray(parsed.lessons)
       ? parsed.lessons.map((lesson) => ({

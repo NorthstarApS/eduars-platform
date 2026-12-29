@@ -26,11 +26,18 @@ export function NameWheelTool() {
     const valid = saved.filter((id) => present.some((s) => s.id === id));
     const nextFace = exclude ? present.filter((s) => !valid.includes(s.id)) : present;
     setDrawn(valid);
-    setCurrent(null);
-    setCurrentId(null);
-    setCurrentIndex(null);
-    setFace(nextFace.length ? nextFace : present);
-    spinFace.current = nextFace.length ? nextFace : present;
+    const pickId = cls ? state.wheelPick?.[cls.id] ?? null : null;
+    const pick = pickId ? present.find((s) => s.id === pickId) ?? null : null;
+    const remainingFace = nextFace.length ? nextFace : present;
+    const pickOnRemaining = pick ? remainingFace.findIndex((s) => s.id === pick.id) : -1;
+    const faceNow = pick && pickOnRemaining < 0 ? present : remainingFace;
+    const pickIndex = pick ? faceNow.findIndex((s) => s.id === pick.id) : -1;
+    setCurrent(pick?.name ?? null);
+    setCurrentId(pick?.id ?? null);
+    setCurrentIndex(pickIndex >= 0 ? pickIndex : null);
+    setFace(faceNow);
+    spinFace.current = faceNow;
+    // Do not depend on wheelPick: a completed spin must keep the slice index that was just drawn.
   }, [ready, cls?.id, presentKey]);
 
   if (!present.length) {
@@ -71,6 +78,9 @@ export function NameWheelTool() {
             persistDrawn(next);
             return next;
           });
+          if (cls) {
+            setState((s) => ({ ...s, wheelPick: { ...(s.wheelPick ?? {}), [cls.id]: person.id } }));
+          }
         }}
       />
       {face.length > 8 ? (
@@ -95,7 +105,7 @@ export function NameWheelTool() {
         data-wheel-result="1"
         data-wheel-selected-id={currentId ?? ""}
         data-wheel-selected-name={current ?? ""}
-        data-wheel-selected-index={currentIndex == null ? "" : String(currentIndex)}
+        data-wheel-selected-index={currentIndex == null || currentIndex < 0 ? "" : String(currentIndex)}
       >
         <p className="edu-kicker">{t.tools.navnehjul.name}</p>
         <label className="edu-row">
@@ -112,7 +122,7 @@ export function NameWheelTool() {
             <p className="edu-muted">{t.wheel.spin}</p>
           </div>
         )}
-        {current && currentIndex != null ? (
+        {current && currentIndex != null && currentIndex >= 0 ? (
           <p className="edu-wheel-marker" data-wheel-marker={String(currentIndex + 1)}>
             {currentIndex + 1} · {current}
           </p>
@@ -135,6 +145,7 @@ export function NameWheelTool() {
           onClick={() => {
             setDrawn([]);
             persistDrawn([]);
+            if (cls) setState((s) => ({ ...s, wheelPick: { ...(s.wheelPick ?? {}), [cls.id]: null } }));
             setCurrent(null);
             setCurrentId(null);
             setCurrentIndex(null);

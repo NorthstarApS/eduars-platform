@@ -86,6 +86,7 @@ export type Messages = {
   week: Record<string, string>;
   dash: Record<string, string>;
   auth: Record<string, string>;
+  remote: Record<string, string>;
 };
 
 const da: Messages = {
@@ -813,6 +814,7 @@ const da: Messages = {
     export: "Eksportér mine data",
     logout: "Log ud på denne enhed",
     logoutAll: "Log ud på alle enheder",
+
     delete: "Slet konto",
     deleteConfirm: "Slet kontoen? Undervisningsdata slettes med kontoen.",
     org: "Organisation",
@@ -844,6 +846,30 @@ const da: Messages = {
     resetFail: "Kunne ikke sende reset",
     resetOk: "Reset-link er lagt i den lokale mail-outbox.",
     verifyLink: "Åbn bekræftelseslink til testadressen",
+  },
+  remote: {
+    title: "Fjernbetjening",
+    lead: "Styr tavlen fra denne enhed. Kun den loggede lærer kan styre sit eget rum.",
+    needLogin: "Log ind for at styre tavlen.",
+    loadFailed: "Fjernbetjeningen kunne ikke hente tavlens tilstand.",
+    commandFailed: "Kommandoen blev ikke udført. Tavlen er uændret.",
+    invalid: "Ufuldstændig kommando blev afvist. Tavlen er uændret.",
+    board: "Tavle",
+    noBoard: "Ingen tavle endnu",
+    page: "Side",
+    timer: "Tidstager",
+    running: "kører",
+    paused: "på pause",
+    traffic: "Trafiklys",
+    dice: "Terninger",
+    wheel: "Navnehjul",
+    seq: "Kommando",
+    revision: "Revision",
+    prevPage: "Forrige side",
+    nextPage: "Næste side",
+    rollDice: "Kast terninger",
+    openBoard: "Åbn tavlen",
+    openRemote: "Fjernbetjening",
   },
 };
 
@@ -880,6 +906,7 @@ function translate(base: Messages, tools: Messages["tools"], pack: Partial<Messa
     week: { ...base.week, ...(pack.week ?? {}) },
     dash: { ...base.dash, ...(pack.dash ?? {}) },
     auth: { ...base.auth, ...(pack.auth ?? {}) },
+    remote: { ...base.remote, ...(pack.remote ?? {}) },
   };
 }
 
@@ -1677,6 +1704,30 @@ const en: Messages = translate(da, enTools, {
     resetFail: "Could not send the reset",
     resetOk: "The reset link is in the local mail outbox.",
     verifyLink: "Open the confirmation link for the test address",
+  },
+  remote: {
+    title: "Teacher remote",
+    lead: "Control the board from this device. Only the signed-in teacher can control their own room.",
+    needLogin: "Sign in to control the board.",
+    loadFailed: "The remote could not load the board state.",
+    commandFailed: "The command was not applied. The board is unchanged.",
+    invalid: "An incomplete command was rejected. The board is unchanged.",
+    board: "Board",
+    noBoard: "No board yet",
+    page: "Page",
+    timer: "Timer",
+    running: "running",
+    paused: "paused",
+    traffic: "Traffic light",
+    dice: "Dice",
+    wheel: "Name wheel",
+    seq: "Command",
+    revision: "Revision",
+    prevPage: "Previous page",
+    nextPage: "Next page",
+    rollDice: "Roll dice",
+    openBoard: "Open the board",
+    openRemote: "Teacher remote",
   },
   brain: {
     spin: "Spin",

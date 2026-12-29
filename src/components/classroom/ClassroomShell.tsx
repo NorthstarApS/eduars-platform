@@ -187,6 +187,14 @@ export function ClassroomShell({
               <span>{saveStatus === "error" && saveDetail ? saveDetail : saveLabel}</span>
             </span>
             <Link
+              to={localePath(locale, "/klasse/fjern/")}
+              className="edu-pill keep"
+              title={t.remote.openRemote}
+              aria-label={t.remote.openRemote}
+            >
+              {t.remote.openRemote}
+            </Link>
+            <Link
               to={localePath(locale, "/konto/")}
               className="edu-pill keep edu-account-pill"
               title={!ready ? t.loading : (userEmail ?? t.login)}

@@ -172,6 +172,36 @@ export function validateWorkspacePayload(state: unknown): WorkspacePayloadIssue[
       });
     }
   }
+  if ("numio" in state && state.numio != null && !isRecord(state.numio)) {
+    issues.push({ path: "numio", code: "numio-not-object" });
+  }
+  if (isRecord(state.numio)) {
+    for (const [instanceId, record] of Object.entries(state.numio)) {
+      if (!instanceId) issues.push({ path: "numio", code: "numio-instance-id" });
+      if (record == null) continue;
+      if (!isRecord(record)) {
+        issues.push({ path: `numio.${instanceId}`, code: "numio-record-not-object" });
+        continue;
+      }
+      if (record.json !== undefined && typeof record.json !== "string") {
+        issues.push({ path: `numio.${instanceId}.json`, code: "numio-json" });
+      }
+      if (typeof record.json === "string" && record.json) {
+        try {
+          const parsed = JSON.parse(record.json) as { objs?: unknown };
+          if (!parsed || !Array.isArray(parsed.objs)) issues.push({ path: `numio.${instanceId}.json`, code: "numio-objs" });
+        } catch {
+          issues.push({ path: `numio.${instanceId}.json`, code: "numio-json-parse" });
+        }
+      }
+      if (record.revision !== undefined && !finiteNumber(record.revision)) {
+        issues.push({ path: `numio.${instanceId}.revision`, code: "numio-revision" });
+      }
+    }
+  }
+  if ("wheelPick" in state && state.wheelPick != null && !isRecord(state.wheelPick)) {
+    issues.push({ path: "wheelPick", code: "wheel-pick-not-object" });
+  }
   if ("normalPages" in state && state.normalPages != null && !isRecord(state.normalPages)) {
     issues.push({ path: "normalPages", code: "normal-pages-not-object" });
   }

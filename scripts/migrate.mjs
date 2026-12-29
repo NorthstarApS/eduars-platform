@@ -19,7 +19,9 @@ function loadEnv(path) {
 }
 
 loadEnv(join(root, ".data/dev.env"));
-loadEnv("/etc/eduars-staging/app.env");
+if (process.env.EDUARS_NO_STAGING_ENV !== "1") {
+  loadEnv("/etc/eduars-staging/app.env");
+}
 
 const url = process.env.DATABASE_URL;
 if (!url) {

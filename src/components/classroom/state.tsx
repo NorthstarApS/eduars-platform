@@ -29,7 +29,7 @@ import { guestCopy } from "../../lib/classroom/guest-i18n";
 import { messages, type Messages } from "../../lib/classroom/i18n";
 import { uiLangToHtmlLang, type ModeId, type ThemeId, type UiLang } from "../../lib/classroom/themes";
 import { getPlatformSession, loadTeacherWorkspace, saveTeacherWorkspace } from "../../lib/platform-api";
-import { CLASSROOM_SYNC, isPresentationPath, publishClassroomSync } from "../../lib/classroom/present-sync";
+import { CLASSROOM_SYNC, isPresentationPath, isTeacherRemotePath, publishClassroomSync } from "../../lib/classroom/present-sync";
 import {
   applyWorkspaceSaveOutcome,
   clearConflictBackup,
@@ -110,6 +110,7 @@ export function ClassroomProvider({
   const saveTimer = useRef<number | null>(null);
   const saveChain = useRef(Promise.resolve());
   const latest = useRef(state);
+  const dirty = useRef(false);
   const pendingGuest = useRef<{
     guest: ClassroomState;
     account: ClassroomState;
@@ -122,7 +123,7 @@ export function ClassroomProvider({
   latest.current = state;
 
   const persistRemote = useCallback(async (next: ClassroomState) => {
-    if (isPresentationPath()) {
+    if (isPresentationPath() || isTeacherRemotePath()) {
       setSaveStatus("local");
       return;
     }
@@ -171,6 +172,7 @@ export function ClassroomProvider({
         return;
       }
       revision.current = outcome.revision;
+      if (latest.current === next) dirty.current = false;
       setSaveDetail(null);
       setSaveStatus("saved");
     });
@@ -263,7 +265,7 @@ export function ClassroomProvider({
               (next.brainFavs?.length ?? 0) > (parsed.brainFavs?.length ?? 0) ||
               (Boolean(next.videoSetup?.title || next.videoSetup?.link) && !(parsed.videoSetup?.title || parsed.videoSetup?.link));
             const boardsGrew = JSON.stringify(next.boards) !== JSON.stringify(parsed.boards ?? []);
-            if (!remote.hasSnapshot || extrasGrew || boardsGrew) void persistRemote(next);
+            if (!isTeacherRemotePath() && (!remote.hasSnapshot || extrasGrew || boardsGrew)) void persistRemote(next);
             return;
           }
         }
@@ -279,7 +281,10 @@ export function ClassroomProvider({
       }
     })();
     const flush = () => {
-      if (saveTimer.current) window.clearTimeout(saveTimer.current);
+      if (saveTimer.current) {
+        window.clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+      }
       if (loggedIn.current && !guestHold.current) void persistRemote(latest.current);
     };
     window.addEventListener("pagehide", flush);
@@ -313,15 +318,52 @@ export function ClassroomProvider({
     };
   }, []);
 
+  useEffect(() => {
+    if (!ready) return;
+    if (isTeacherRemotePath()) return;
+    let cancelled = false;
+    const pullRemote = async () => {
+      if (!loggedIn.current || guestHold.current || conflictHold.current) return;
+      if (saveStatus === "saving" || saveStatus === "pending") return;
+      if (dirty.current || saveTimer.current) return;
+      try {
+        const res = await fetch("/api/remote/state", { credentials: "include" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { revision?: number };
+        if (!data.revision || data.revision <= revision.current) return;
+        if (dirty.current || saveTimer.current) return;
+        const remote = await loadTeacherWorkspace();
+        if (cancelled || remote.revision <= revision.current) return;
+        if (dirty.current || saveTimer.current) return;
+        const parsed = stripInventedStarter(normalizeClassroomState(JSON.parse(remote.stateJson) as ClassroomState));
+        revision.current = remote.revision;
+        dirty.current = false;
+        setRaw(applyUrlLocale(parsed, initialLang));
+        saveState(parsed);
+        setClassroomOwner(ownerKeyRef.current);
+        setSaveStatus("saved");
+      } catch {
+        /* board keeps the last saved classroom state if remote poll fails */
+      }
+    };
+    const id = window.setInterval(() => void pullRemote(), 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [ready, saveStatus, initialLang]);
+
   const setState = useCallback(
     (fn: (s: ClassroomState) => ClassroomState) => {
       setRaw((prev) => {
         const next = fn(prev);
+        dirty.current = true;
         saveState(next);
         publishClassroomSync();
         if (saveTimer.current) window.clearTimeout(saveTimer.current);
         saveTimer.current = window.setTimeout(() => {
-          void persistRemote(next);
+          saveTimer.current = null;
+          void persistRemote(latest.current);
         }, 200);
         return next;
       });
