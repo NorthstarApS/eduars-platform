@@ -1925,7 +1925,8 @@
 }
 .edu-wheel-label[data-count="few"] { font-size: clamp(1.25rem, 2.1vw, 1.85rem); max-width: 30%; }
 .edu-wheel-label[data-count="mid"] { font-size: clamp(1.05rem, 1.6vw, 1.4rem); max-width: 24%; }
-.edu-wheel-label[data-count="many"] { font-size: clamp(0.88rem, 1.2vw, 1.12rem); max-width: 20%; }
+.edu-wheel-label[data-count="many"] { font-size: clamp(0.72rem, 1.05vw, 0.98rem); max-width: 22%; }
+.edu-wheel-label[data-count="crowd"] { font-size: clamp(0.62rem, 0.9vw, 0.86rem); max-width: 18%; }
 [data-mode="classroom"] .edu-wheel-page .edu-wheel,
 [data-mode="classroom"] .edu-wheel {
   width: min(780px, 78vw);
@@ -2802,6 +2803,7 @@
 }
 .edu-palette-item .edu-dock-btn {
   width: 100%;
+  padding-top: 16px;
 }
 .edu-palette-star {
   position: absolute;
@@ -2810,6 +2812,7 @@
   width: 32px;
   height: 32px;
   font-size: 0.95rem;
+  z-index: 2;
 }
 .edu-board-overlays {
   flex-wrap: wrap;
@@ -3129,4 +3132,171 @@
   .edu-top .edu-date {
     display: none;
   }
+}
+
+/* QA 2026-12-29: seating board-first, readable names, wheel marker */
+.edu-seating-shell {
+  width: 100%;
+}
+.edu-app button.edu-btn.edu-settings-toggle {
+  display: none;
+}
+.edu-app button.edu-sheet-backdrop {
+  display: none;
+}
+.edu-seating-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.edu-seating-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.edu-seating-page > .edu-seating-floor {
+  grid-column: 1;
+}
+.edu-seating-page > .edu-panel {
+  grid-column: 2;
+}
+.edu-seating-toolbar h1 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+}
+.edu-seating-page .edu-seating-floor {
+  overflow: auto;
+  min-height: calc(100dvh - 168px);
+  padding: 12px;
+}
+.edu-seating-scale-slot {
+  position: relative;
+  overflow: hidden;
+}
+.edu-seating-scale {
+  position: relative;
+}
+.edu-seating-namelist {
+  display: none;
+}
+.edu-seating-page .edu-desk {
+  width: 112px;
+  height: 96px;
+  padding: 8px 6px 16px;
+}
+.edu-seating-page .edu-desk-chair,
+.edu-seating-page .edu-desk-chair-back,
+.edu-seating-page .edu-desk-seat,
+.edu-seating-page .edu-desk-chair-legs {
+  pointer-events: none;
+}
+.edu-seating-page .edu-desk-top {
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: unset;
+  line-height: 1.15;
+  font-size: 0.95rem;
+  max-height: 2.5em;
+  font-weight: 800;
+}
+.edu-wheel-label[data-selected="true"] {
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px #392475;
+  padding: 2px 6px;
+  z-index: 3;
+}
+.edu-wheel-names li[data-selected="true"] {
+  outline: 3px solid #392475;
+  outline-offset: 1px;
+  font-size: 1.28rem;
+}
+.edu-wheel-marker {
+  margin: 0 0 8px;
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  font-weight: 800;
+  color: var(--edu-purple-deep);
+}
+.edu-wheel-pick {
+  font-size: clamp(3rem, 7vw, 5.4rem);
+}
+.edu-wheel-hub[data-wheel-hub-result]:not([data-wheel-hub-result=""]) {
+  font-size: clamp(0.95rem, 1.6vw, 1.35rem);
+  padding: 8px;
+  text-align: center;
+  line-height: 1.15;
+}
+@media (min-width: 901px) {
+  .edu-seating-page.edu-adaptive.edu-split,
+  .edu-seating-page.edu-adaptive {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) !important;
+    align-items: start;
+  }
+  .edu-seating-page > .edu-panel {
+    position: sticky;
+    top: 96px;
+    max-height: calc(100dvh - 120px);
+    overflow: auto;
+  }
+}
+@media (min-width: 1366px) {
+  .edu-seating-page .edu-seating-floor {
+    min-height: calc(100dvh - 150px);
+  }
+}
+@media (max-width: 900px) {
+  .edu-app button.edu-btn.edu-settings-toggle {
+    display: inline-flex;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 48;
+    justify-content: center;
+    min-height: 48px;
+    background: #fff;
+    box-shadow: var(--edu-shadow);
+  }
+  .edu-adaptive[data-sheet="open"] > button.edu-sheet-backdrop {
+    display: block;
+  }
+  .edu-seating-page .edu-seating-floor {
+    min-height: calc(100dvh - 220px);
+    order: -1;
+  }
+  .edu-seating-namelist {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+  .edu-seating-namelist .edu-chip {
+    width: 100%;
+    min-height: 36px;
+    font-size: 14px;
+    font-weight: 800;
+    justify-content: center;
+  }
+  .edu-seating-page > .edu-seating-floor,
+  .edu-seating-page > .edu-panel {
+    grid-column: auto;
+  }
+}
+.edu-seating-shell:fullscreen,
+.edu-seating-shell:fullscreen .edu-seating-page {
+  width: 100%;
+  background: var(--edu-bg);
+  padding: 16px;
+}
+.edu-seating-shell:fullscreen .edu-panel {
+  display: none;
+}
+.edu-seating-shell:fullscreen .edu-seating-page {
+  grid-template-columns: 1fr;
 }

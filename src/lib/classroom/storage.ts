@@ -1,6 +1,6 @@
 import { uid } from "./id";
 import type { GroupRule } from "./groups";
-import type { NormalPageRuleId, NormalPagesBook } from "./normalsider";
+import type { NormalPageDoc, NormalPageRuleId, NormalPagesBook } from "./normalsider";
 import type { ThemeId, UiLang, ModeId } from "./themes";
 
 export type Student = { id: string; name: string };
@@ -319,6 +319,61 @@ export function emptyGroupSettings(): GroupClassSettings {
   };
 }
 
+function asPositiveInt(value: unknown, fallback: number): number {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  if (!Number.isFinite(n)) return fallback;
+  const rounded = Math.round(n);
+  return rounded >= 1 ? rounded : fallback;
+}
+
+/** Fill missing group fields without dropping previously saved compositions. */
+export function normalizeGroupSettings(input: Partial<GroupClassSettings> | null | undefined): GroupClassSettings {
+  const base = emptyGroupSettings();
+  if (!input || typeof input !== "object") return base;
+  const saved = Array.isArray(input.saved)
+    ? input.saved.filter((item): item is SavedGroupComposition => Boolean(item && typeof item === "object" && typeof item.id === "string" && Array.isArray(item.groups)))
+    : [];
+  return {
+    mode: input.mode === "size" ? "size" : "count",
+    size: asPositiveInt(input.size, base.size),
+    count: asPositiveInt(input.count, base.count),
+    locks: input.locks && typeof input.locks === "object" && !Array.isArray(input.locks) ? input.locks : {},
+    avoidRepeats: Boolean(input.avoidRepeats),
+    history: Array.isArray(input.history) ? input.history : [],
+    saved,
+    previousPairs: Array.isArray(input.previousPairs) ? input.previousPairs.filter((pair) => typeof pair === "string") : [],
+    names: Array.isArray(input.names) ? input.names.map((name) => (typeof name === "string" ? name : "")) : [],
+  };
+}
+
+export function normalizeGroupSettingsMap(
+  input: Record<string, Partial<GroupClassSettings> | GroupClassSettings> | null | undefined,
+): Record<string, GroupClassSettings> {
+  const next: Record<string, GroupClassSettings> = {};
+  if (!input || typeof input !== "object") return next;
+  for (const [classId, settings] of Object.entries(input)) {
+    next[classId] = normalizeGroupSettings(settings);
+  }
+  return next;
+}
+
+function finiteStamp(value: unknown, fallback: number): number {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function normalizeNormalPageDoc(doc: Partial<NormalPageDoc> | null | undefined): NormalPageDoc {
+  const now = Date.now();
+  return {
+    id: typeof doc?.id === "string" && doc.id ? doc.id : uid("np"),
+    title: typeof doc?.title === "string" ? doc.title : "",
+    text: typeof doc?.text === "string" ? doc.text : "",
+    createdAt: finiteStamp(doc?.createdAt, finiteStamp(doc?.updatedAt, now)),
+    updatedAt: finiteStamp(doc?.updatedAt, finiteStamp(doc?.createdAt, now)),
+    classId: typeof doc?.classId === "string" ? doc.classId : null,
+  };
+}
+
 export function emptyNormalPages(): NormalPagesBook {
   return {
     docs: [],
@@ -468,7 +523,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     writing: { ...base.writing, ...(parsed.writing ?? {}), checks: { ...base.writing.checks, ...(parsed.writing?.checks ?? {}) } },
     groups: parsed.groups ?? {},
     groupRules: parsed.groupRules ?? {},
-    groupSettings: parsed.groupSettings ?? {},
+    groupSettings: normalizeGroupSettingsMap(parsed.groupSettings),
     stationPlans: parsed.stationPlans ?? {},
     teaching: parsed.teaching ?? null,
     numio: parsed.numio ?? {},
@@ -487,6 +542,19 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},
     activeBoardId: parsed.activeBoardId ?? parsed.boards?.[0]?.id ?? null,
+    lessons: Array.isArray(parsed.lessons)
+      ? parsed.lessons.map((lesson) => ({
+          ...lesson,
+          steps: Array.isArray(lesson.steps)
+            ? lesson.steps.map((step) => ({
+                ...step,
+                toolId: typeof step.toolId === "string" && step.toolId.trim() ? step.toolId : "tavle",
+                title: typeof step.title === "string" ? step.title : "",
+                minutes: Number.isFinite(step.minutes) ? step.minutes : 5,
+              }))
+            : [],
+        }))
+      : base.lessons,
     boards: enlargeBoards(Array.isArray(parsed.boards) ? parsed.boards : []),
     classTrash: Array.isArray(parsed.classTrash) ? parsed.classTrash : [],
     normalPages: parsed.normalPages ?? emptyNormalPages(),
@@ -514,8 +582,8 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     merged.normalPages = {
       ...emptyNormalPages(),
       ...parsed.normalPages,
-      docs: Array.isArray(parsed.normalPages.docs) ? parsed.normalPages.docs : [],
-      trash: Array.isArray(parsed.normalPages.trash) ? parsed.normalPages.trash : [],
+      docs: Array.isArray(parsed.normalPages.docs) ? parsed.normalPages.docs.map((doc) => normalizeNormalPageDoc(doc)) : [],
+      trash: Array.isArray(parsed.normalPages.trash) ? parsed.normalPages.trash.map((doc) => normalizeNormalPageDoc(doc)) : [],
     };
   }
   const active = merged.normalPages.docs.find((doc) => doc.id === merged.normalPages.activeId) ?? merged.normalPages.docs[0];

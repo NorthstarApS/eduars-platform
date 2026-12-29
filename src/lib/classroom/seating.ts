@@ -6,6 +6,55 @@ export function emptySeating(): SeatingState {
   return { cols: 5, rows: 4, desks: [], lockedDeskIds: [], rules: [], layouts: [], activeLayoutId: null };
 }
 
+/** CSS pixel size of `.edu-seating-page .edu-desk-top` at the default 16px root. */
+export const SEATING_NAME_CSS_PX = 15.62;
+/** Classroom names must stay at least this large after any floor scale-to-fit. */
+export const SEATING_MIN_VISUAL_NAME_PX = 12;
+
+export function seatingFloorSize(desks: Array<{ x: number; y: number }>): { width: number; height: number } {
+  return {
+    width: Math.max(360, ...desks.map((desk) => desk.x + 140), 420),
+    height: Math.max(320, ...desks.map((desk) => desk.y + 130), 380),
+  };
+}
+
+/**
+ * Scale-to-fit used on commit 3c0fe88. At 390 px this shrinks a 28-desk floor
+ * until names are about 6 px. Kept so the regression test can prove the old failure.
+ */
+export function seatingFloorFitLegacy(availW: number, availH: number, floorW: number, floorH: number): number {
+  return Math.min(1, availW / Math.max(1, floorW), availH / Math.max(1, floorH));
+}
+
+/** Fit the floor into the viewport without shrinking names below the readable minimum. */
+export function seatingFloorFit(input: {
+  availW: number;
+  availH: number;
+  floorW: number;
+  floorH: number;
+  nameCssPx?: number;
+  minVisualPx?: number;
+}): number {
+  const raw = seatingFloorFitLegacy(input.availW, input.availH, input.floorW, input.floorH);
+  const nameCssPx = input.nameCssPx && input.nameCssPx > 0 ? input.nameCssPx : SEATING_NAME_CSS_PX;
+  const minVisualPx = input.minVisualPx && input.minVisualPx > 0 ? input.minVisualPx : SEATING_MIN_VISUAL_NAME_PX;
+  const minFit = Math.min(1, minVisualPx / nameCssPx);
+  if (!Number.isFinite(raw) || raw <= 0) return minFit;
+  return Math.max(raw, minFit);
+}
+
+export function seatingVisualNamePx(fit: number, nameCssPx = SEATING_NAME_CSS_PX): number {
+  return fit * nameCssPx;
+}
+
+/** Fit a classroom grid to the student count, with at least 28 seats for a full class. */
+export function gridSizeForCount(count: number): { cols: number; rows: number } {
+  const n = Math.max(1, Math.round(count) || 1);
+  const cols = Math.min(8, Math.max(4, Math.ceil(Math.sqrt(n * 1.35))));
+  const rows = Math.max(1, Math.ceil(n / cols));
+  return { cols, rows };
+}
+
 export function normalizeSeating(input: SeatingState | undefined): SeatingState {
   return {
     cols: input?.cols ?? 5,

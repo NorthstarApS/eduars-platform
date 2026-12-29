@@ -1,5 +1,6 @@
 import type { ClassroomState } from "../lib/classroom/storage";
 import { emptyState, normalizeClassroomState } from "../lib/classroom/storage";
+import { assertWorkspacePayload } from "../lib/classroom/workspace-payload";
 import { query, withTx } from "./db.server";
 import { assertWorkspaceOwner } from "./authz.server";
 import { assertIdsNotOwnedElsewhere } from "./workspace-ids.server";
@@ -41,6 +42,8 @@ export async function saveWorkspace(
   state: ClassroomState,
 ): Promise<{ ok: true; revision: number } | { ok: false; conflict: true; revision: number; state: ClassroomState }> {
   await assertWorkspaceOwner(userId, workspaceId);
+  // Reject incomplete payloads before the transaction so a 500 projection cannot touch the snapshot.
+  assertWorkspacePayload(state);
   const normalized = normalizeClassroomState(state, state.uiLang);
   return withTx(async (q) => {
     await assertIdsNotOwnedElsewhere(workspaceId, normalized, q);

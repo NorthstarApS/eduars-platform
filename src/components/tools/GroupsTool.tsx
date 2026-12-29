@@ -22,14 +22,14 @@ function uniqueGroups(groups: string[][]) {
   );
 }
 import { uid } from "../../lib/classroom/id";
-import { emptyGroupSettings, type GroupClassSettings } from "../../lib/classroom/storage";
+import { emptyGroupSettings, normalizeGroupSettings, type GroupClassSettings } from "../../lib/classroom/storage";
 import { stationPlanFromGroups } from "../../lib/classroom/stations";
 import { useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
 
 export function GroupsTool({ presentation = false }: { presentation?: boolean }) {
   const { t, present, cls, state, setState } = useClassroom();
-  const settings = cls ? state.groupSettings?.[cls.id] ?? emptyGroupSettings() : emptyGroupSettings();
+  const settings = cls ? normalizeGroupSettings(state.groupSettings?.[cls.id]) : emptyGroupSettings();
   const [pick, setPick] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saveName, setSaveName] = useState("");
@@ -47,7 +47,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
       ...s,
       groupSettings: {
         ...(s.groupSettings ?? {}),
-        [cls.id]: { ...emptyGroupSettings(), ...(s.groupSettings?.[cls.id] ?? {}), ...next },
+        [cls.id]: { ...normalizeGroupSettings(s.groupSettings?.[cls.id]), ...next },
       },
     }));
   }
@@ -61,7 +61,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
     if (!cls) return;
     const pairs = compositionPairs(next);
     setState((s) => {
-      const current = { ...emptyGroupSettings(), ...(s.groupSettings?.[cls.id] ?? {}) };
+      const current = normalizeGroupSettings(s.groupSettings?.[cls.id]);
       return {
         ...s,
         groups: { ...s.groups, [cls.id]: next },
@@ -206,7 +206,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
               const prev = settings.history[0];
               if (!prev || !cls) return;
               setState((s) => {
-                const current = { ...emptyGroupSettings(), ...(s.groupSettings?.[cls.id] ?? {}) };
+                const current = normalizeGroupSettings(s.groupSettings?.[cls.id]);
                 return {
                   ...s,
                   groups: { ...s.groups, [cls.id]: prev },
@@ -270,7 +270,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
             const savedId = uid("gs");
             const savedName = saveName.trim() || `${t.groups.saved} ${settings.saved.length + 1}`;
             setState((s) => {
-              const current = { ...emptyGroupSettings(), ...(s.groupSettings?.[cls.id] ?? {}) };
+              const current = normalizeGroupSettings(s.groupSettings?.[cls.id]);
               return {
                 ...s,
                 groups: { ...s.groups, [cls.id]: groups },

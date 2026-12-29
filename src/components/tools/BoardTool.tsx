@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { uid } from "../../lib/classroom/id";
 import { formatMs, remainingFromEnd } from "../../lib/classroom/timer";
 import { blankBoard, type BoardRecord, type BoardWidget, type BoardWidgetType } from "../../lib/classroom/storage";
@@ -36,19 +36,6 @@ const PALETTE_CATS = {
   media: ["image", "file", "video"] as BoardWidgetType[],
   class: ["traffic", "noise", "dice", "numio"] as BoardWidgetType[],
 };
-
-const FAV_KEY = "eduars.board.widgetFavs";
-const RECENT_KEY = "eduars.board.widgetRecent";
-
-function readWidgetList(key: string): BoardWidgetType[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]") as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is BoardWidgetType => TYPES.includes(item as BoardWidgetType));
-  } catch {
-    return [];
-  }
-}
 
 function stackWidgetsForMobile(widgets: BoardWidget[], width: number): BoardWidget[] {
   const colW = Math.max(240, width - 28);
@@ -100,8 +87,14 @@ export function BoardTool({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [boardSheet, setBoardSheet] = useState(false);
   const [paletteTab, setPaletteTab] = useState<"all" | "fav" | "recent" | "text" | "time" | "media" | "class">("all");
-  const [favs, setFavs] = useState<BoardWidgetType[]>([]);
-  const [recent, setRecent] = useState<BoardWidgetType[]>([]);
+  const favs = useMemo(
+    () => (state.boardWidgetFavs ?? []).filter((item): item is BoardWidgetType => TYPES.includes(item)),
+    [state.boardWidgetFavs],
+  );
+  const recent = useMemo(
+    () => (state.boardWidgetRecent ?? []).filter((item): item is BoardWidgetType => TYPES.includes(item)),
+    [state.boardWidgetRecent],
+  );
   const editing = !presentation && state.mode !== "classroom";
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -127,11 +120,6 @@ export function BoardTool({
   useEffect(() => {
     if (overlayProp !== undefined) setOverlay(overlayProp);
   }, [overlayProp]);
-
-  useEffect(() => {
-    setFavs(readWidgetList(FAV_KEY));
-    setRecent(readWidgetList(RECENT_KEY));
-  }, []);
 
   function patch(fn: (b: BoardRecord) => BoardRecord) {
     setState((s) => ({ ...s, boards: s.boards.map((b) => (b.id === board.id ? fn(b) : b)) }));
