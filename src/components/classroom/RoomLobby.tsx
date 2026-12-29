@@ -3,6 +3,7 @@ import { closeLiveRoom, openLiveRoom, patchLiveRoom, pollLiveRoom, resumeLiveRoo
 import type { JsonValue, PublicRoom, RoomKind } from "../../lib/classroom/rooms";
 import { useClassroom } from "./state";
 import { QrCode } from "./QrCode";
+import { reconnectingText } from "../../lib/classroom/status-texts";
 import { StudentSim } from "./StudentSim";
 
 type LiveHandle = { code: string; teacherToken: string };
@@ -213,7 +214,7 @@ export function RoomLobby({
           <QrCode text={joinUrl} label={`${t.live.showQr} ${handle.code}`} />
           <p className="edu-muted edu-join-url">{joinUrl}</p>
           <p className="edu-muted">{t.live.persistHint}</p>
-          {reconnecting ? <p className="edu-muted" role="status">Genopretter forbindelse…</p> : null}
+          {reconnecting ? <p className="edu-muted" role="status">{reconnectingText(state.uiLang)}</p> : null}
           <div className="edu-row">
             <button
               className="edu-btn"

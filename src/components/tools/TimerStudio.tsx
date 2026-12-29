@@ -73,16 +73,15 @@ function useCatchUpMark(active: boolean) {
 }
 
 function SoundProbe({ sound }: { sound: TimerSoundRecord | null }) {
+  // Measured values for tests. They mean nothing to a teacher, so they are not shown.
   return (
     <p
-      className="edu-muted"
+      hidden
       data-timer-sound={sound?.kind ?? ""}
       data-timer-sound-at={sound?.at ?? ""}
       data-timer-sound-peak={sound ? sound.peak.toFixed(4) : ""}
       data-timer-sound-beep={sound ? (sound.beep ? "true" : "false") : ""}
-    >
-      {sound ? `${sound.kind} · ${sound.peak.toFixed(3)}` : ""}
-    </p>
+    />
   );
 }
 
@@ -183,12 +182,11 @@ export function TimerStudio() {
 function Clock({ ms, label, running, totalMs }: { ms: number; label: string; running: boolean; totalMs?: number }) {
   const progress = totalMs && totalMs > 0 ? Math.max(0, Math.min(1, ms / totalMs)) : 1;
   return (
-    <div className="edu-clock-face" aria-live="polite" data-remain-ms={Math.max(0, Math.round(ms))} style={{ ["--edu-timer-progress" as string]: String(progress) }}>
+    <div className="edu-clock-face" role="timer" data-running={running ? "true" : "false"} data-remain-ms={Math.max(0, Math.round(ms))} style={{ ["--edu-timer-progress" as string]: String(progress) }}>
       <div>
         <time className="edu-big-time">{formatMs(ms)}</time>
-        <div className="edu-status">{label}</div>
+        <div className="edu-status" aria-live="polite">{label}</div>
       </div>
-      <span className="sr-only">{running ? "running" : "idle"}</span>
     </div>
   );
 }
@@ -1119,7 +1117,7 @@ function IntervalTimer() {
       <h2>
         {t.timer.round} {snap.round} · {snap.phase === "work" ? t.timer.work : t.timer.rest}
       </h2>
-      <Clock ms={snap.remainingMs} label={snap.done ? t.timer.done : snap.phase} running={running} />
+      <Clock ms={snap.remainingMs} label={snap.done ? t.timer.done : snap.phase === "work" ? t.timer.work : t.timer.rest} running={running} />
       <div className="edu-actions">
         <button
           className="edu-btn edu-btn-primary"

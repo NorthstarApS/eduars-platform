@@ -26,6 +26,7 @@ import {
   type GuestResolution,
 } from "../../lib/classroom/guest-migrate";
 import { guestCopy } from "../../lib/classroom/guest-i18n";
+import { noticeText } from "../../lib/classroom/status-texts";
 import { messages, type Messages } from "../../lib/classroom/i18n";
 import { uiLangToHtmlLang, type ModeId, type ThemeId, type UiLang } from "../../lib/classroom/themes";
 import { getPlatformSession, loadTeacherWorkspace, saveTeacherWorkspace } from "../../lib/platform-api";
@@ -502,7 +503,7 @@ export function ClassroomProvider({
       present,
       ready,
       saveStatus,
-      saveDetail,
+      saveDetail: noticeText(saveDetail, state.uiLang),
       userEmail,
       guestPrompt,
       resolveGuest,
@@ -511,7 +512,7 @@ export function ClassroomProvider({
       resumeGuest,
       workspaceConflict,
       conflictBusy,
-      conflictError,
+      conflictError: noticeText(conflictError, state.uiLang),
       discardedLocalBackup,
       resolveConflictKeepLocal,
       resolveConflictMerge,

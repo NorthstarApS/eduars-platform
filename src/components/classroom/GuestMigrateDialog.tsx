@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { guestCopy } from "../../lib/classroom/guest-i18n";
+import { messages } from "../../lib/classroom/i18n";
+import { guestDetailText } from "../../lib/classroom/status-texts";
 import type { GuestMaterial, GuestResolution } from "../../lib/classroom/guest-migrate";
 import type { UiLang } from "../../lib/classroom/themes";
 
@@ -42,7 +44,7 @@ export function GuestMigrateDialog({
         ["lesson", t.lessons],
         ["page", t.pages],
         ["quiz", t.quizzes],
-        ["tools", lang === "en" ? "Tools" : lang === "de" ? "Werkzeuge" : "Værktøjer"],
+        ["tools", messages(lang).toolsTitle],
       ] as const,
     [t, lang],
   );
@@ -98,7 +100,7 @@ export function GuestMigrateDialog({
                           checked={Boolean(selected[key])}
                           onChange={(event) => setSelected((prev) => ({ ...prev, [key]: event.target.checked }))}
                         />{" "}
-                        {item.name} · {item.detail}
+                        {item.kind === "tools" ? messages(lang).toolsTitle : item.name} · {guestDetailText(item.detail, lang)}
                       </label>
                       {item.conflict ? <span className="edu-muted">{t.conflict}</span> : null}
                       {item.conflict ? (
