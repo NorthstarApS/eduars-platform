@@ -3172,8 +3172,15 @@
   min-height: calc(100dvh - 168px);
   padding: 12px;
 }
+.edu-seating-scale-slot {
+  position: relative;
+  overflow: hidden;
+}
 .edu-seating-scale {
   position: relative;
+}
+.edu-seating-namelist {
+  display: none;
 }
 .edu-seating-page .edu-desk {
   width: 112px;
@@ -3260,6 +3267,21 @@
   .edu-seating-page .edu-seating-floor {
     min-height: calc(100dvh - 220px);
     order: -1;
+  }
+  .edu-seating-namelist {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+  .edu-seating-namelist .edu-chip {
+    width: 100%;
+    min-height: 36px;
+    font-size: 14px;
+    font-weight: 800;
+    justify-content: center;
   }
   .edu-seating-page > .edu-seating-floor,
   .edu-seating-page > .edu-panel {

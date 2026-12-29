@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { uid } from "../../lib/classroom/id";
-import { assignWithRules, evaluateSeating, gridSizeForCount, normalizeSeating } from "../../lib/classroom/seating";
+import { assignWithRules, evaluateSeating, gridSizeForCount, normalizeSeating, seatingFloorFit, seatingFloorSize } from "../../lib/classroom/seating";
 import type { Desk } from "../../lib/classroom/storage";
 import { useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
@@ -54,15 +54,18 @@ export function SeatingTool() {
     return () => window.removeEventListener("keydown", onKey);
   }, [cls, selectedDesk, setState, state.seating]);
   const seatingForFit = cls ? normalizeSeating(state.seating[cls.id]) : null;
-  const floorWidth = Math.max(360, ...(seatingForFit?.desks.map((desk) => desk.x + 140) ?? []), 420);
-  const floorHeight = Math.max(320, ...(seatingForFit?.desks.map((desk) => desk.y + 130) ?? []), 380);
+  const floorSize = seatingFloorSize(seatingForFit?.desks ?? []);
+  const floorWidth = floorSize.width;
+  const floorHeight = floorSize.height;
   useEffect(() => {
     const el = floorRef.current;
     if (!el) return;
     const update = () => {
       const availW = Math.max(240, el.clientWidth - 12);
       const availH = Math.max(280, el.clientHeight - 12);
-      setFit(Math.min(1, availW / floorWidth, availH / floorHeight));
+      const sample = el.querySelector(".edu-desk-top");
+      const nameCssPx = sample ? Number.parseFloat(getComputedStyle(sample).fontSize) || undefined : undefined;
+      setFit(seatingFloorFit({ availW, availH, floorW: floorWidth, floorH: floorHeight, nameCssPx, minVisualPx: 12 }));
     };
     update();
     const observer = new ResizeObserver(update);
@@ -176,7 +179,7 @@ export function SeatingTool() {
   return (
     <div ref={pageRef} className="edu-seating-shell" data-seating-board-first="1">
     <ToolSplit className="edu-main edu-seating-page">
-      <section ref={floorRef} className="edu-stage edu-seating-floor" data-seating-floor="1" style={{ position: "relative", minHeight: 420 }}>
+      <section ref={floorRef} className="edu-stage edu-seating-floor" data-seating-floor="1" data-seating-fit={fit.toFixed(3)} style={{ position: "relative", minHeight: 420 }}>
         <div className="edu-seating-toolbar">
           <h1>
             {cls.name} · {t.tools.pladsplan.name}
@@ -203,6 +206,7 @@ export function SeatingTool() {
             </button>
           </div>
         </div>
+        <div className="edu-seating-scale-slot" style={{ width: floorWidth * fit, height: floorHeight * fit }}>
         <div
           className="edu-seating-scale"
           style={{ width: floorWidth, height: floorHeight, transform: `scale(${fit})`, transformOrigin: "top left" }}
@@ -258,11 +262,12 @@ export function SeatingTool() {
                 dragged.current = false;
                 return;
               }
-              if (!assign) {
-                if (desk.studentId) save({ desks: seating.desks.map((d) => (d.id === desk.id ? { ...d, studentId: null } : d)) });
+              if (assign) {
+                if (desk.studentId === assign) return;
+                placeStudent(desk.id, assign);
                 return;
               }
-              placeStudent(desk.id, assign);
+              if (desk.studentId) setAssign(desk.studentId);
             }}
             onDoubleClick={() => {
               const next = new Set(locked);
@@ -339,6 +344,33 @@ export function SeatingTool() {
           </button>
         ) : null}
         </div>
+        </div>
+        {seating.desks.some((desk) => desk.studentId) ? (
+          <ol className="edu-seating-namelist" data-seating-name-list="1">
+            {[...seating.desks]
+              .filter((desk) => desk.studentId)
+              .sort((a, b) => a.y - b.y || a.x - b.x)
+              .map((desk) => {
+                const name = present.find((s) => s.id === desk.studentId)?.name ?? cls.students.find((s) => s.id === desk.studentId)?.name ?? "";
+                return (
+                  <li key={desk.id}>
+                    <button
+                      type="button"
+                      className="edu-chip"
+                      data-selected={assign === desk.studentId}
+                      data-student-name={name}
+                      onClick={() => {
+                        setSelectedDesk(desk.id);
+                        if (desk.studentId) setAssign(desk.studentId);
+                      }}
+                    >
+                      {name}
+                    </button>
+                  </li>
+                );
+              })}
+          </ol>
+        ) : null}
       </section>
       <aside className="edu-panel">
         <label className="edu-field">
@@ -428,6 +460,18 @@ export function SeatingTool() {
             <button className="edu-btn" type="button" onClick={() => nudgeDesk(16, 0)}>{t.seating.moveRight}</button>
             <button className="edu-btn" type="button" onClick={() => nudgeDesk(0, -16)}>{t.seating.moveUp}</button>
             <button className="edu-btn" type="button" onClick={() => nudgeDesk(0, 16)}>{t.seating.moveDown}</button>
+            {seating.desks.find((desk) => desk.id === selectedDesk)?.studentId && !locked.has(selectedDesk) ? (
+              <button
+                className="edu-btn"
+                type="button"
+                onClick={() => {
+                  save({ desks: seating.desks.map((d) => (d.id === selectedDesk ? { ...d, studentId: null } : d)) });
+                  setAssign(null);
+                }}
+              >
+                {t.seating.unseat}
+              </button>
+            ) : null}
           </div>
         ) : null}
         <button className="edu-btn" type="button" onClick={() => window.print()}>
