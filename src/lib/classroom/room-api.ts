@@ -12,6 +12,7 @@ import {
   joinStudent,
   joinManyStudents,
   leaveStudent,
+  heartbeatStudent,
   postEvent,
   postManyEvents,
   simulateClassAnswers,
@@ -188,9 +189,16 @@ export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
   });
 
 export const pollLiveRoom = createServerFn({ method: "POST", strict: false })
-  .validator((d: { code: string }) => ({ code: String(d.code ?? "").toUpperCase() }))
+  .validator((d: { code: string; studentId?: string }) => ({
+    code: String(d.code ?? "").toUpperCase(),
+    studentId: d.studentId ? String(d.studentId) : "",
+  }))
   .handler(async ({ data }) => {
     await ready(data.code);
+    if (data.studentId) {
+      const beat = heartbeatStudent(data.code, data.studentId);
+      if (beat.ok) return { ok: true as const, room: beat.room };
+    }
     const room = getRoom(data.code);
     if (!room) return { ok: false as const, error: "missing" as const };
     return { ok: true as const, room: publicRoom(room) };

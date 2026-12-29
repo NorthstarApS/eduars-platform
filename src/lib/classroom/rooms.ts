@@ -61,7 +61,14 @@ export function rotateTeacherToken(room: Room): string {
 
 export type RoomKind = "quiz" | "wall" | "typing" | "video" | "lesson" | "poll" | "cloud" | "exit";
 
-export type RoomStudent = { id: string; name: string; joinedAt: number; connected?: boolean };
+export type RoomStudent = {
+  id: string;
+  name: string;
+  joinedAt: number;
+  connected?: boolean;
+  lastSeenAt?: number;
+  presence?: boolean;
+};
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -85,6 +92,8 @@ const rooms = new Map<string, Room>();
 
 export const ROOM_MAX_AGE_MS = 1000 * 60 * 180;
 export const ROOM_IDLE_MS = 1000 * 60 * 30;
+/** Browser students that send heartbeats are marked disconnected after this silence. */
+export const PRESENCE_TIMEOUT_MS = 10_000;
 
 export function nowMs() {
   return Date.now();
@@ -116,6 +125,7 @@ export function getRoom(code: string): Room | undefined {
     rooms.delete(room.code);
     return undefined;
   }
+  expireStalePresence(room, now);
   return room;
 }
 
@@ -160,6 +170,7 @@ export function joinStudent(code: string, name: string, studentId?: string) {
     existing.name = trimmed;
     existing.connected = true;
     existing.joinedAt = nowMs();
+    existing.lastSeenAt = existing.joinedAt;
     room.events.push({ at: nowMs(), type: "reconnect", body: { id: existing.id, name: existing.name } });
     trimEvents(room);
     touch(room);
@@ -171,7 +182,8 @@ export function joinStudent(code: string, name: string, studentId?: string) {
   }
   const sameName = room.students.filter((s) => s.name === trimmed);
   if (sameName.length) return reconnect(sameName[sameName.length - 1]);
-  const student: RoomStudent = { id: studentId || uid("el"), name: trimmed, joinedAt: nowMs(), connected: true };
+  const joinedAt = nowMs();
+  const student: RoomStudent = { id: studentId || uid("el"), name: trimmed, joinedAt, lastSeenAt: joinedAt, connected: true };
   room.students.push(student);
   room.events.push({ at: nowMs(), type: "join", body: { id: student.id, name: student.name } });
   trimEvents(room);
@@ -193,13 +205,56 @@ export function joinManyStudents(code: string, names: string[]) {
 export function leaveStudent(code: string, studentId: string) {
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
+  if (!studentId) return { ok: false as const, error: "not-joined" as const };
   const student = room.students.find((s) => s.id === studentId);
   if (!student) return { ok: false as const, error: "not-joined" as const };
-  student.connected = false;
-  room.events.push({ at: nowMs(), type: "leave", body: { id: student.id, name: student.name } });
-  trimEvents(room);
+  markDisconnected(room, student, "leave");
   touch(room);
   return { ok: true as const, student, room: publicRoom(room) };
+}
+
+export function heartbeatStudent(code: string, studentId: string) {
+  const room = getRoom(code);
+  if (!room) return { ok: false as const, error: "missing" as const };
+  if (!studentId) return { ok: false as const, error: "not-joined" as const };
+  const student = room.students.find((s) => s.id === studentId);
+  if (!student) return { ok: false as const, error: "not-joined" as const };
+  const wasDisconnected = student.connected === false;
+  const now = nowMs();
+  student.presence = true;
+  student.lastSeenAt = now;
+  student.connected = true;
+  if (wasDisconnected) {
+    room.events.push({ at: now, type: "reconnect", body: { id: student.id, name: student.name } });
+    trimEvents(room);
+  }
+  touch(room, now);
+  return { ok: true as const, student, room: publicRoom(room) };
+}
+
+export function expireStalePresence(room: Room, now = nowMs()) {
+  let changed = false;
+  for (const student of room.students) {
+    if (student.presence !== true) continue;
+    if (student.connected === false) continue;
+    const lastSeen = student.lastSeenAt ?? student.joinedAt;
+    if (now - lastSeen > PRESENCE_TIMEOUT_MS) {
+      markDisconnected(room, student, "timeout");
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function markDisconnected(room: Room, student: RoomStudent, reason: "leave" | "timeout") {
+  if (student.connected === false) return;
+  student.connected = false;
+  room.events.push({
+    at: nowMs(),
+    type: "leave",
+    body: { id: student.id, name: student.name, reason },
+  });
+  trimEvents(room);
 }
 
 function asNonNegInt(value: JsonValue | undefined): number | null {
@@ -253,6 +308,13 @@ export function postEvent(code: string, type: string, body: Record<string, JsonV
   const checked = validateLiveEvent(type, body);
   if (!checked.ok) return checked;
   const clean = checked.body;
+  if (studentId) {
+    const student = room.students.find((s) => s.id === studentId);
+    if (student?.presence === true) {
+      student.lastSeenAt = nowMs();
+      student.connected = true;
+    }
+  }
   if (studentId && (type === "vote" || type === "answer")) {
     const qIndex = type === "answer" ? Number(clean.qIndex ?? 0) : null;
     room.events = room.events.filter((event) => {
@@ -348,6 +410,7 @@ function trimEvents(room: Room) {
 }
 
 export function publicRoom(room: Room) {
+  expireStalePresence(room);
   return {
     code: room.code,
     kind: room.kind,

@@ -68,6 +68,7 @@ export function LessonLiveProvider({
 
   const connected = (room?.students ?? []).filter((s) => s.connected !== false).length;
   const total = room?.students.length ?? 0;
+  const disconnected = (room?.students ?? []).filter((s) => s.connected === false);
 
   return (
     <LessonLiveContext.Provider value={{ room, handle, className, lessonTitle, activity }}>
@@ -80,7 +81,11 @@ export function LessonLiveProvider({
             </strong>
             <span>
               {t.live.studentsHere} ({total}
-              {connected !== total ? ` · ${connected} forbundet` : ""})
+              {connected !== total ? ` · ${connected} forbundet` : ""}
+              {disconnected.length
+                ? ` · ${disconnected.map((student) => student.name).join(", ")} ${t.live.disconnected}`
+                : ""}
+              )
             </span>
           </div>
           {handle ? (

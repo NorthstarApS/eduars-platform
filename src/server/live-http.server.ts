@@ -3,6 +3,7 @@ import {
   getRoom,
   joinStudent,
   leaveStudent,
+  heartbeatStudent,
   postEvent,
   publicRoom,
   type JsonValue,
@@ -77,11 +78,21 @@ export async function joinHttpRoom(code: string, name: string, studentId?: strin
   return result;
 }
 
-export async function pollHttpRoom(code: string) {
+export async function pollHttpRoom(code: string, studentId?: string) {
   await readyLive(code);
+  if (studentId) {
+    const beat = heartbeatStudent(code, studentId);
+    if (beat.ok) return { ok: true as const, room: beat.room };
+  }
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
   return { ok: true as const, room: publicRoom(room) };
+}
+
+export async function heartbeatHttpRoom(code: string, studentId: string) {
+  if (!studentId) return { ok: false as const, error: "not-joined" as const };
+  await readyLive(code);
+  return heartbeatStudent(code, studentId);
 }
 
 const STUDENT_EVENT_TYPES = new Set(["answer", "vote", "note", "word", "exit", "progress"]);

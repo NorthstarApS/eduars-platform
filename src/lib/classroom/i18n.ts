@@ -572,6 +572,8 @@ const da: Messages = {
     title: "Deltag i klassen",
     needName: "Skriv et kaldenavn. Ingen e-mail.",
     badCode: "Koden findes ikke eller er udløbet.",
+    leave: "Forlad rummet",
+    offline: "Forbindelsen er væk. Prøver at genoprette…",
   },
   live: {
     openRoom: "Åbn elevrum",
@@ -1441,6 +1443,8 @@ const en: Messages = translate(da, enTools, {
     title: "Join the class",
     needName: "Write a nickname. No email.",
     badCode: "The code does not exist or has expired.",
+    leave: "Leave the room",
+    offline: "Connection lost. Trying to restore…",
   },
   live: {
     participate: "Let 35 students answer",
@@ -2168,6 +2172,8 @@ brain: {
     title: "Der Klasse beitreten",
     needName: "Schreiben Sie einen Spitznamen. Keine E-Mail.",
     badCode: "Der Code existiert nicht oder ist abgelaufen.",
+    leave: "Raum verlassen",
+    offline: "Verbindung verloren. Wiederherstellung läuft…",
   },
 
   poll: { title: "Abstimmung", question: "Frage", option: "Antwortmöglichkeit", addOption: "Möglichkeit hinzufügen", open: "Abstimmung öffnen", votes: "Stimmen" },
@@ -2838,6 +2844,8 @@ brain: {
     title: "Gå med i klassen",
     needName: "Skriv ett smeknamn. Ingen e-post.",
     badCode: "Koden finns inte eller har gått ut.",
+    leave: "Lämna rummet",
+    offline: "Anslutningen bröts. Försöker återställa…",
   },
 
   poll: { title: "Omröstning", question: "Fråga", option: "Svarsalternativ", addOption: "Lägg till alternativ", open: "Öppna omröstning", votes: "Röster" },
@@ -3508,6 +3516,8 @@ brain: {
     title: "Bli med i klassen",
     needName: "Skriv et kallenavn. Ingen e-post.",
     badCode: "Koden finnes ikke eller er utløpt.",
+    leave: "Forlat rommet",
+    offline: "Tilkoblingen ble brutt. Prøver å gjenopprette…",
   },
 
   poll: { title: "Avstemning", question: "Spørsmål", option: "Svaralternativ", addOption: "Legg til alternativ", open: "Åpne avstemning", votes: "Avgitte stemmer" },

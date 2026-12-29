@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { joinLiveRoom, pollLiveRoom, postLiveEvent } from "../../lib/classroom/room-api";
+import { joinLiveRoom, leaveLiveRoom, pollLiveRoom, postLiveEvent } from "../../lib/classroom/room-api";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import { PASSAGES, accuracy, marksFor, progress, wpm } from "../../lib/classroom/typing";
 import { messages } from "../../lib/classroom/i18n";
@@ -84,7 +84,7 @@ export function StudentJoin({ code }: { code: string }) {
     };
     const tick = async () => {
       try {
-        const res = await pollLiveRoom({ data: { code } });
+        const res = await pollLiveRoom({ data: { code, studentId: me.id } });
         if (stop) return;
         if (res.ok) {
           delay = 900;
@@ -103,12 +103,71 @@ export function StudentJoin({ code }: { code: string }) {
         schedule(delay);
       }
     };
-    schedule(delay);
+    void tick();
     return () => {
       stop = true;
       if (timer !== null) window.clearTimeout(timer);
     };
   }, [code, me, t.student.badCode]);
+
+  useEffect(() => {
+    if (!me) return;
+    const sendLeave = () => {
+      const payload = JSON.stringify({ code, studentId: me.id });
+      try {
+        const blob = new Blob([payload], { type: "application/json" });
+        if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon("/api/live/leave", blob)) return;
+      } catch {
+        /* fall through to keepalive fetch */
+      }
+      void fetch("/api/live/leave", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => undefined);
+    };
+    const restore = () => {
+      void joinLiveRoom({ data: { code, name: me.name, studentId: me.id } }).then((res) => {
+        if (res.ok) {
+          setMe(res.student);
+          setRoom(res.room);
+          setReconnecting(false);
+        }
+      });
+    };
+    const onPageHide = () => sendLeave();
+    const onOffline = () => setReconnecting(true);
+    const onOnline = () => restore();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) restore();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onPageHide);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("beforeunload", onPageHide);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [code, me]);
+
+  async function leaveRoom() {
+    if (!me) return;
+    await leaveLiveRoom({ data: { code, studentId: me.id } }).catch(() => undefined);
+    try {
+      sessionStorage.removeItem(storageKey(code, sim));
+    } catch {
+      /* sessionStorage can be blocked */
+    }
+    setMe(null);
+    setRoom(null);
+    setReconnecting(false);
+  }
 
   async function join() {
     if (!name.trim()) {
@@ -196,6 +255,15 @@ export function StudentJoin({ code }: { code: string }) {
         <p className="edu-join-code">
           {t.joinCode}: {code}
         </p>
+        {me ? (
+          <p className="edu-row">
+            <span className="edu-muted">{me.name}</span>
+            {reconnecting ? <span role="status">{t.student.offline}</span> : null}
+            <button className="edu-btn" type="button" onClick={() => void leaveRoom()}>
+              {t.student.leave}
+            </button>
+          </p>
+        ) : null}
         {!me ? (
           <form
             className="edu-panel"
