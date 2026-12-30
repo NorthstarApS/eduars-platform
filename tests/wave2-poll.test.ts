@@ -15,6 +15,8 @@ const extras = readFileSync("src/components/tools/StudioExtras.tsx", "utf8");
 const lobby = readFileSync("src/components/classroom/RoomLobby.tsx", "utf8");
 const studentJoin = readFileSync("src/components/classroom/StudentJoin.tsx", "utf8");
 const roomsSrc = readFileSync("src/lib/classroom/rooms.ts", "utf8");
+const lessonLive = readFileSync("src/components/classroom/LessonLive.tsx", "utf8");
+const css = readFileSync("src/styles/classroom.css", "utf8");
 
 test("lesson poll stays on the lesson room and restores a saved classroom poll", () => {
   assert.match(extras, /if \(lesson\) return;/, "PollTool must not resume a standalone poll room during a lesson");
@@ -77,6 +79,22 @@ test("a student vote is counted once and a second vote cannot inflate the poll",
   assert.equal(votes.filter((event) => event.body.option === 0).length, 1);
   assert.equal(votes.filter((event) => event.body.option === 2).length, 1);
   assert.equal(votes.filter((event) => event.body.option === 1).length, 0);
+});
+
+test("390 lesson poll setup wraps the question and keeps Åbn afstemning in the overlay first viewport", () => {
+  assert.match(extras, /<textarea[\s\S]*data-poll-question-input="1"/, "The poll question must wrap instead of clipping in a single-line input");
+  assert.match(lessonLive, /data-lesson-activity=\{activity\}/, "Lesson live chrome must expose the current activity for poll layout");
+  assert.match(css, /\.edu-poll-stage textarea\[data-poll-question-input="1"\][\s\S]*white-space:\s*pre-wrap/, "The filled poll question must wrap");
+  assert.match(
+    css,
+    /\.edu-lesson-live\[data-lesson-activity="poll"\] \[data-poll-primary="1"\][\s\S]*margin-top:\s*auto/,
+    "The 390 lesson poll primary action must sit in the remaining overlay viewport",
+  );
+  assert.doesNotMatch(
+    css,
+    /@media \(max-width: 700px\) \{[\s\S]*\.edu-lesson-live \[data-poll-primary="1"\] \{\s*position:\s*sticky/,
+    "A sticky rule that never enters the 390 viewport is not a first-viewport fix",
+  );
 });
 
 test("student poll view still hides wall notes and keeps the student's own vote event", () => {

@@ -436,7 +436,12 @@ export function PollTool() {
         <h1 className={lesson ? "sr-only" : undefined}>{t.poll.title}</h1>
         <label className="edu-field">
           {t.poll.question}
-          <input data-poll-question-input="1" value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <textarea
+            data-poll-question-input="1"
+            rows={2}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
         </label>
         {options.map((opt, i) => (
           <label key={i} className="edu-field">

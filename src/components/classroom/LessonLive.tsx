@@ -72,7 +72,7 @@ export function LessonLiveProvider({
 
   return (
     <LessonLiveContext.Provider value={{ room, handle, className, lessonTitle, activity }}>
-      <div className="edu-lesson-live">
+      <div className="edu-lesson-live" data-lesson-activity={activity}>
         <section className="edu-lesson-live-room keep" aria-label={t.live.lessonRoom}>
           <div className="edu-lesson-live-meta">
             <strong>
