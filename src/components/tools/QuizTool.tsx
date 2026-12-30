@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uid } from "../../lib/classroom/id";
 import { patchLiveRoom, pollLiveRoom } from "../../lib/classroom/room-api";
 import type { PublicRoom } from "../../lib/classroom/rooms";
-import type { QuizQuestion, QuizRecord } from "../../lib/classroom/storage";
+import type { QuizQuestion, QuizRecord, QuizReport } from "../../lib/classroom/storage";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useLessonLive } from "../classroom/LessonLive";
 import { useClassroom } from "../classroom/state";
@@ -69,16 +69,38 @@ export function QuizTool() {
   const reports = state.quizReports ?? [];
   const [qEndsAt, setQEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [lessonFinished, setLessonFinished] = useState<QuizReport | null>(null);
+  const lessonAutoStarted = useRef(false);
+  const finishedPanel = useRef<HTMLElement | null>(null);
   const lesson = useLessonLive();
 
   useEffect(() => {
-    if (!lesson || play || editing) return;
+    if (!lessonFinished) return;
+    const reveal = () => {
+      window.scrollTo(0, 0);
+      const overlay = document.querySelector(".edu-board-overlay-body");
+      if (overlay instanceof HTMLElement) overlay.scrollTop = 0;
+      finishedPanel.current?.scrollIntoView({ block: "start" });
+    };
+    reveal();
+    const id = window.requestAnimationFrame(reveal);
+    return () => window.cancelAnimationFrame(id);
+  }, [lessonFinished]);
+
+  useEffect(() => {
+    if (!lesson) {
+      lessonAutoStarted.current = false;
+      setLessonFinished(null);
+      return;
+    }
+    if (play || editing || lessonFinished || lessonAutoStarted.current) return;
     const first = mine.find((q) => q.questions.length) ?? ready[0];
     if (!first) return;
+    lessonAutoStarted.current = true;
     setPlay(first);
     setQIndex(0);
     setReveal(false);
-  }, [editing, lesson, mine, play, ready]);
+  }, [editing, lesson, lessonFinished, mine, play, ready]);
 
   useEffect(() => {
     if (!lesson?.handle || !play) return;
@@ -153,6 +175,29 @@ export function QuizTool() {
   }, [play, qIndex, reveal]);
 
   if (editing) return <QuizEditor quiz={editing} t={t} onCancel={() => setEditing(null)} onSave={(q) => { saveQuiz(q); setEditing(null); }} />;
+
+  if (lesson && lessonFinished && !play) {
+    return (
+      <div className="edu-main edu-live-play">
+        <aside>
+          <section className="edu-panel keep">
+            <h2>{t.live.lessonRoom}</h2>
+            <p>
+              {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
+            </p>
+            <p className="edu-muted">{lessonFinished.title}</p>
+          </section>
+        </aside>
+        <section className="edu-stage edu-quiz-stage" data-quiz-finished="1" ref={finishedPanel}>
+          <h1>{lessonFinished.title || t.quiz.draft}</h1>
+          <p>{t.quiz.finished}</p>
+          <p>
+            {lessonFinished.questionCount} {t.quiz.question.toLowerCase()} · {lessonFinished.answerCount} {t.live.answers.toLowerCase()}
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   if (play) {
     const q = play.questions[qIndex];
@@ -268,20 +313,42 @@ export function QuizTool() {
                       const polled = await pollLiveRoom({ data: { code: nextHandle.code } });
                       if (polled.ok) answerCount = uniqueAnswers(polled.room.events as { type: string; body: Record<string, unknown> }[]);
                     }
+                    const report: QuizReport = {
+                      id: uid("rep"),
+                      quizId: play.id,
+                      title: play.title,
+                      playedAt: Date.now(),
+                      questionCount: play.questions.length,
+                      answerCount,
+                    };
                     setState((s) => ({
                       ...s,
-                      quizReports: [
-                        {
-                          id: uid("rep"),
-                          quizId: play.id,
-                          title: play.title,
-                          playedAt: Date.now(),
-                          questionCount: play.questions.length,
-                          answerCount,
-                        },
-                        ...(s.quizReports ?? []),
-                      ].slice(0, 30),
+                      quizReports: [report, ...(s.quizReports ?? [])].slice(0, 30),
                     }));
+                    if (nextHandle) {
+                      await patchLiveRoom({
+                        data: {
+                          code: nextHandle.code,
+                          teacherToken: nextHandle.teacherToken,
+                          payload: lesson
+                            ? {
+                                activity: "wait",
+                                title: play.title,
+                                className: lesson.className,
+                                lessonTitle: lesson.lessonTitle,
+                                finished: true,
+                              }
+                            : {
+                                title: play.title,
+                                questions: play.questions,
+                                qIndex,
+                                reveal: true,
+                                finished: true,
+                              },
+                        },
+                      });
+                    }
+                    if (lesson) setLessonFinished(report);
                     setPlay(null);
                   })();
                 }

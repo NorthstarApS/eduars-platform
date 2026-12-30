@@ -188,7 +188,8 @@ export function StudentJoin({ code }: { code: string }) {
 
   const activity = room?.kind === "lesson" ? String(room.payload.activity ?? "wait") : room?.kind;
   const quiz = activity === "quiz" ? (room?.payload as QuizPayload) : null;
-  const q = quiz?.questions?.[quiz.qIndex ?? 0];
+  const quizFinished = Boolean(quiz?.finished) || room?.payload?.finished === true;
+  const q = quizFinished ? undefined : quiz?.questions?.[quiz.qIndex ?? 0];
   const qIndex = quiz?.qIndex ?? 0;
 
   useEffect(() => {
@@ -283,6 +284,10 @@ export function StudentJoin({ code }: { code: string }) {
           </form>
         ) : !room ? (
           <p role="status">{error ?? t.live.expired}</p>
+        ) : quizFinished ? (
+          <div className="edu-panel">
+            <p>{t.quiz.finished}</p>
+          </div>
         ) : activity === "quiz" && q ? (
           <div className="edu-panel">
             <p className="edu-muted">
@@ -448,5 +453,6 @@ export function StudentJoin({ code }: { code: string }) {
 
 type QuizPayload = {
   qIndex?: number;
+  finished?: boolean;
   questions: { prompt: string; options: string[]; correct: number }[];
 };
