@@ -403,15 +403,16 @@ export function StudentJoin({ code }: { code: string }) {
             </button>
           </div>
         ) : activity === "exit" ? (
-          <div className="edu-panel">
-            <p>{String(room.payload.prompt ?? t.exit.prompt)}</p>
+          <div className="edu-panel" data-student-exit="1">
+            <p data-exit-prompt="1">{String(room.payload.prompt ?? t.exit.prompt)}</p>
             <label className="edu-field">
               {t.exit.prompt}
-              <textarea value={exitText} onChange={(e) => setExitText(e.target.value)} />
+              <textarea data-exit-answer-input="1" value={exitText} onChange={(e) => setExitText(e.target.value)} />
             </label>
             <button
               className="edu-btn edu-btn-primary"
               type="button"
+              data-exit-send="1"
               onClick={() => {
                 if (!exitText.trim()) return;
                 void postLiveEvent({

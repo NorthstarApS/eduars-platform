@@ -6,7 +6,7 @@ import { useLessonLive } from "../classroom/LessonLive";
 import { useClassroom } from "../classroom/state";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import { patchLiveRoom, resumeLiveRoom } from "../../lib/classroom/room-api";
-import { normalizeCloudWord, type ClassCloudWord } from "../../lib/classroom/storage";
+import { normalizeCloudWord, type ClassCloudWord, type ClassExitAnswer } from "../../lib/classroom/storage";
 
 export function NoiseTool() {
   const { t } = useClassroom();
@@ -702,57 +702,162 @@ export function WordCloudTool() {
   );
 }
 
+function emptyExit(prompt = "") {
+  return { prompt, answers: [] as ClassExitAnswer[] };
+}
+
+function exitAnswerId(studentId: string, at: number, text: string) {
+  return `${studentId}:${at}:${text.slice(0, 48)}`;
+}
+
+function exitAnswersFromRoom(room: PublicRoom | null): ClassExitAnswer[] {
+  const answers: ClassExitAnswer[] = [];
+  for (const ev of room?.events ?? []) {
+    if (ev.type !== "exit") continue;
+    const text = String(ev.body.text ?? "").trim();
+    if (!text) continue;
+    const studentId = String(ev.body.studentId ?? "");
+    const author = String(ev.body.author ?? "").trim();
+    answers.push({ id: exitAnswerId(studentId, ev.at, text), studentId, author, text, at: ev.at });
+  }
+  return answers;
+}
+
 export function ExitTicketTool() {
-  const { t } = useClassroom();
+  const { t, state, setState } = useClassroom();
   const lesson = useLessonLive();
-  const [prompt, setPrompt] = useState(t.exit.defaultPrompt);
+  const saved = state.classExit;
+  const [prompt, setPrompt] = useState(saved?.prompt || t.exit.defaultPrompt);
   const [live, setLive] = useState<PublicRoom | null>(null);
-  const answers = (live?.events ?? []).filter((e) => e.type === "exit");
+  const [standalone, setStandalone] = useState<{ code: string; teacherToken: string } | null>(null);
+
+  useEffect(() => {
+    if (saved?.prompt) setPrompt(saved.prompt);
+  }, [saved?.prompt]);
+
+  useEffect(() => {
+    if (lesson) return;
+    let cancelled = false;
+    void resumeLiveRoom({ data: { kind: "exit" } })
+      .then((remote) => {
+        if (!cancelled && remote.ok) setLive(remote.room);
+      })
+      .catch(() => {
+        /* resume is optional when no live exit room exists */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lesson]);
 
   useEffect(() => {
     if (lesson?.room) setLive(lesson.room);
   }, [lesson?.room]);
 
   useEffect(() => {
-    if (!lesson?.handle) return;
+    if (!lesson) return;
+    const resetOverlay = () => {
+      const overlay = document.querySelector(".edu-board-overlay-body");
+      if (overlay instanceof HTMLElement) overlay.scrollTop = 0;
+    };
+    resetOverlay();
+    const id = window.requestAnimationFrame(resetOverlay);
+    return () => window.cancelAnimationFrame(id);
+  }, [lesson, saved?.answers.length]);
+
+  const liveHandle = lesson?.handle ?? standalone;
+  const shownPrompt = prompt.trim() || saved?.prompt || t.exit.defaultPrompt;
+
+  useEffect(() => {
+    const room = lesson?.room ?? live;
+    if (!room) return;
+    const incoming = exitAnswersFromRoom(room);
+    if (!incoming.length) return;
+    setState((current) => {
+      const exit = current.classExit ?? emptyExit(prompt.trim());
+      const known = new Set(exit.answers.map((answer) => answer.id));
+      const nextAnswers = [...exit.answers];
+      for (const answer of incoming) {
+        if (known.has(answer.id)) continue;
+        known.add(answer.id);
+        nextAnswers.push(answer);
+      }
+      if (nextAnswers.length === exit.answers.length && current.classExit) return current;
+      return { ...current, classExit: { ...exit, prompt: exit.prompt || prompt.trim(), answers: nextAnswers } };
+    });
+  }, [lesson?.room, live, prompt, setState]);
+
+  useEffect(() => {
+    const nextPrompt = prompt.trim();
+    if (!nextPrompt && !saved) return;
+    setState((current) => {
+      const exit = current.classExit ?? emptyExit(nextPrompt);
+      if (exit.prompt === nextPrompt) return current.classExit ? current : { ...current, classExit: exit };
+      return { ...current, classExit: { ...exit, prompt: nextPrompt } };
+    });
+  }, [prompt, saved, setState]);
+
+  useEffect(() => {
+    if (!liveHandle) return;
     void patchLiveRoom({
       data: {
-        code: lesson.handle.code,
-        teacherToken: lesson.handle.teacherToken,
-        payload: { activity: "exit", prompt, className: lesson.className, lessonTitle: lesson.lessonTitle },
+        code: liveHandle.code,
+        teacherToken: liveHandle.teacherToken,
+        payload: {
+          activity: "exit",
+          prompt: shownPrompt,
+          className: lesson?.className ?? "",
+          lessonTitle: lesson?.lessonTitle ?? "",
+        },
       },
     });
-  }, [lesson?.handle, lesson?.className, lesson?.lessonTitle, prompt]);
+  }, [liveHandle, lesson?.className, lesson?.lessonTitle, shownPrompt]);
+
+  const answers = saved?.answers?.length ? saved.answers : exitAnswersFromRoom(live);
 
   return (
-    <div className="edu-main edu-live-play">
+    <div className={`edu-main${lesson ? " edu-exit-lesson" : " edu-live-play"}`} data-exit-tool="1">
       <aside>
         <section className="edu-panel keep">
-          <h1>{t.exit.title}</h1>
+          <h1 className={lesson ? "sr-only" : undefined}>{t.exit.title}</h1>
           <label className="edu-field">
             {t.exit.prompt}
-            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} />
+            <textarea
+              data-exit-prompt-input="1"
+              rows={2}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+            />
           </label>
         </section>
         {lesson ? (
-          <section className="edu-panel keep">
+          <section className="edu-panel keep edu-exit-lesson-meta">
             <p>
               {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
             </p>
           </section>
         ) : (
-          <RoomLobby kind="exit" compact autoStart payload={{ prompt }} onRoom={setLive} />
+          <RoomLobby
+            kind="exit"
+            compact
+            autoStart
+            payload={{ activity: "exit", prompt: shownPrompt }}
+            onRoom={(room, handle) => {
+              setLive(room);
+              setStandalone(handle);
+            }}
+          />
         )}
       </aside>
-      <section className="edu-clay-stage">
-        <img src="/illustrations/exit.jpg" alt="" width={96} height={96} />
+      <section className="edu-clay-stage edu-exit-answers" data-exit-answers="1">
+        <img src="/illustrations/exit.jpg" alt="" width={lesson ? 72 : 96} height={lesson ? 72 : 96} />
         <h2>{t.exit.answers}</h2>
         {answers.length === 0 ? <p className="edu-muted">{t.exit.empty}</p> : null}
         <div className="edu-wall">
-          {answers.map((ev, i) => (
-            <article key={`${ev.at}-${i}`} className="edu-note" style={{ background: "#fde68a" }}>
-              <strong>{String(ev.body.author ?? "")}</strong>
-              <p>{String(ev.body.text ?? "")}</p>
+          {answers.map((answer) => (
+            <article key={answer.id} className="edu-note" data-exit-answer={answer.id} style={{ background: "#fde68a" }}>
+              <strong>{answer.author}</strong>
+              <p>{answer.text}</p>
             </article>
           ))}
         </div>

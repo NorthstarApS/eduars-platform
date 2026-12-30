@@ -22,6 +22,12 @@ export type ClassCloud = {
   removed: string[];
 };
 
+export type ClassExitAnswer = { id: string; studentId: string; author: string; text: string; at: number };
+export type ClassExit = {
+  prompt: string;
+  answers: ClassExitAnswer[];
+};
+
 export type ClassroomState = {
   version: 1;
   classes: ClassRecord[];
@@ -45,6 +51,7 @@ export type ClassroomState = {
   wallRejected: WallNote[];
   classPoll: ClassPoll | null;
   classCloud: ClassCloud | null;
+  classExit: ClassExit | null;
   groups: Record<string, string[][]>;
   groupRules: Record<string, GroupRule[]>;
   groupSettings: Record<string, GroupClassSettings>;
@@ -283,6 +290,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     wallRejected: [],
     classPoll: null,
     classCloud: null,
+    classExit: null,
     groups: {},
     groupRules: {},
     groupSettings: {},
@@ -723,6 +731,32 @@ export function normalizeClassCloud(value: unknown): ClassCloud | null {
   return { prompt, words, hidden, removed };
 }
 
+export function normalizeClassExit(value: unknown): ClassExit | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Partial<ClassExit>;
+  const prompt = typeof raw.prompt === "string" ? raw.prompt.trim() : "";
+  const answers: ClassExitAnswer[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(raw.answers)) {
+    for (const item of raw.answers) {
+      if (!item || typeof item !== "object") continue;
+      const text = typeof item.text === "string" ? item.text.trim() : "";
+      const id = typeof item.id === "string" ? item.id.trim() : "";
+      if (!text || !id || seen.has(id)) continue;
+      seen.add(id);
+      answers.push({
+        id,
+        studentId: typeof item.studentId === "string" ? item.studentId.trim() : "",
+        author: typeof item.author === "string" ? item.author.trim() : "",
+        text,
+        at: Number.isFinite(item.at) ? Number(item.at) : 0,
+      });
+    }
+  }
+  if (!prompt && answers.length === 0) return null;
+  return { prompt, answers };
+}
+
 export function normalizeClassroomState(parsed: Partial<ClassroomState> | ClassroomState, lang?: UiLang): ClassroomState {
   const uiLang = (parsed.uiLang ?? lang ?? "da") as UiLang;
   const base = emptyState(uiLang);
@@ -756,6 +790,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     wallRejected: parsed.wallRejected ?? [],
     classPoll: normalizeClassPoll(parsed.classPoll),
     classCloud: normalizeClassCloud(parsed.classCloud),
+    classExit: normalizeClassExit(parsed.classExit),
     quizReports: parsed.quizReports ?? [],
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},
