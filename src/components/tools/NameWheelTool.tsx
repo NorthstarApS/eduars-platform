@@ -52,7 +52,10 @@ export function NameWheelTool() {
     );
   }
   return (
-    <div className="edu-main edu-brain-layout edu-wheel-stage edu-wheel-page">
+    <div
+      className="edu-main edu-brain-layout edu-wheel-stage edu-wheel-page"
+      data-wheel-has-result={current ? "1" : "0"}
+    >
       <div className="edu-wheel-cluster">
       <ColorWheel
         labels={face.map((s) => s.name)}

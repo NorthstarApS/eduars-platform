@@ -3681,6 +3681,53 @@
     padding: 0 10px;
     font-size: 0.82rem;
   }
+  /* After a 390 draw the result panel grows. Keep all 28 board names fully visible, including Elev 25-28. */
+  .edu-wheel-page[data-wheel-has-result="1"] {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"]:has([data-wheel-name-board]) {
+    gap: 6px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"]:has([data-wheel-name-board]) .edu-wheel-result,
+  .edu-wheel-page[data-wheel-has-result="1"]:has([data-wheel-name-board]) .edu-stage {
+    padding: 6px 8px 6px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"]:has([data-wheel-name-board]) .edu-wheel-pick {
+    margin: 2px 0;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"]:has([data-wheel-name-board]) .edu-wheel-marker {
+    margin-bottom: 2px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"]:has([data-wheel-name-board]) .edu-wheel-count {
+    margin: 0 0 4px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"]:has([data-wheel-name-board]) .edu-wheel-drawn {
+    max-height: 36px;
+    margin: 4px 0 6px;
+    gap: 4px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"] .edu-wheel-names-panel {
+    padding: 6px 8px 8px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"] .edu-wheel-names-panel h2 {
+    margin-bottom: 0;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"] .edu-wheel-names-compact-hint {
+    margin: 0 0 4px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"] .edu-wheel-names {
+    gap: 4px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"] .edu-wheel-names li {
+    min-height: 28px;
+    font-size: 0.88rem;
+    padding: 2px 5px;
+  }
+  .edu-wheel-page[data-wheel-has-result="1"] .edu-wheel-names li[data-selected="true"] {
+    font-size: 0.98rem;
+    outline-offset: 0;
+  }
 }
 .edu-seating-floor[data-seating-spatial="1"] {
   overflow: auto;
