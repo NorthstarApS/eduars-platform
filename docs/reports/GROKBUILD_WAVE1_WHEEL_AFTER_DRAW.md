@@ -80,4 +80,7 @@ Evidence: `/mnt/ai-data2/eduars/reports/grokbuild-wave1-wheel-after-draw-2026-12
 
 ## GitHub CI
 
-CI is recorded after push. This CI note is documentation only. It does not change product code and is not independent QA.
+Public GitHub CI on `b95ee1244d2e6e2fd28428603dcfea645c5103dc`: **PASS**  
+https://github.com/NorthstarApS/eduars-platform/actions/runs/52665918967
+
+This CI note is documentation only. It does not change product code and is not independent QA.
