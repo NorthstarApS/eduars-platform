@@ -25,6 +25,8 @@ test("Wave 1: name-board copy exists in Danish and English", () => {
   assert.equal(en.wheel.namesBoard, "Names on the wheel");
   assert.match(da.wheel.namesBoardHint, /bagerst i klassen/);
   assert.match(en.seating.mobileHint, /every desk/);
+  assert.match(da.wheel.namesBoardCompactHint, /Kompakt navneliste/);
+  assert.match(en.wheel.namesBoardCompactHint, /Compact name list/);
 });
 
 test("Wave 1: selected wheel result attributes stay on the result panel", () => {

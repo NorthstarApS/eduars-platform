@@ -10,10 +10,18 @@ export function emptySeating(): SeatingState {
 export const SEATING_NAME_CSS_PX = 15.62;
 /** Classroom names must stay at least this large after any floor scale-to-fit. */
 export const SEATING_MIN_VISUAL_NAME_PX = 12;
-/** Viewports at or below this width reflow the desk plan so every desk is reachable by vertical movement. */
+/** Viewports at or below this width keep the spatial floor and pan to reach every desk. */
 export const SEATING_MOBILE_MAX_PX = 900;
 
-export function seatingUsesMobileReflow(viewportWidth: number) {
+/**
+ * Wave 1 professional used a 3-column reflow at 390. That hid the saved spatial
+ * classroom. Narrow viewports now keep desk coordinates and pan the floor.
+ */
+export function seatingUsesMobileReflow(_viewportWidth: number) {
+  return false;
+}
+
+export function seatingUsesNarrowPan(viewportWidth: number) {
   return viewportWidth > 0 && viewportWidth <= SEATING_MOBILE_MAX_PX;
 }
 

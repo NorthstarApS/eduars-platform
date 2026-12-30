@@ -8,6 +8,7 @@ import {
   seatingFloorSize,
   seatingMobileColumns,
   seatingUsesMobileReflow,
+  seatingUsesNarrowPan,
   seatingVisualNamePx,
   SEATING_MIN_VISUAL_NAME_PX,
   SEATING_NAME_CSS_PX,
@@ -76,15 +77,19 @@ test("QA-P2-003: seating tool uses readable fit and exposes a 28-name list", () 
   assert.match(src, /setAssign\(desk\.studentId\)/);
 });
 
-test("Wave 1: 390 px seating reflows so every desk is reachable without shrinking names", () => {
-  assert.equal(seatingUsesMobileReflow(390), true);
+test("Wave 1: 390 px seating keeps the spatial floor and pans so every desk is reachable", () => {
+  assert.equal(seatingUsesMobileReflow(390), false);
   assert.equal(seatingUsesMobileReflow(1366), false);
   assert.equal(seatingUsesMobileReflow(1920), false);
+  assert.equal(seatingUsesNarrowPan(390), true);
+  assert.equal(seatingUsesNarrowPan(1366), false);
   assert.equal(seatingMobileColumns(390), 3);
   const src = readFileSync(new URL("../src/components/tools/SeatingTool.tsx", import.meta.url), "utf8");
-  assert.match(src, /data-seating-mobile-reflow/);
-  assert.match(src, /seatingUsesMobileReflow/);
+  assert.match(src, /data-seating-spatial="1"/);
+  assert.match(src, /data-seating-mobile-reflow="0"/);
+  assert.match(src, /seatingUsesNarrowPan/);
+  assert.match(src, /left: desk\.x/);
   const css = readFileSync(new URL("../src/styles/classroom.css", import.meta.url), "utf8");
-  assert.match(css, /data-seating-mobile-reflow="1"/);
-  assert.match(css, /overflow-x: hidden/);
+  assert.match(css, /data-seating-narrow-pan="1"/);
+  assert.match(css, /overflow-x: auto/);
 });

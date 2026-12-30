@@ -142,9 +142,10 @@ export function NameWheelTool() {
         </button>
       </section>
       {face.length > 8 || wheelUsesNameBoard(face.length) ? (
-        <section className="edu-wheel-names-panel" data-wheel-name-board="1" aria-labelledby="edu-wheel-names-title">
+        <section className="edu-wheel-names-panel" data-wheel-name-board="1" data-wheel-compact-board="1" aria-labelledby="edu-wheel-names-title">
           <h2 id="edu-wheel-names-title">{t.wheel.namesBoard}</h2>
-          <p className="edu-muted">{t.wheel.namesBoardHint}</p>
+          <p className="edu-muted edu-wheel-names-hint">{t.wheel.namesBoardHint}</p>
+          <p className="edu-muted edu-wheel-names-compact-hint">{t.wheel.namesBoardCompactHint}</p>
           <ol className="edu-wheel-names" aria-label={t.wheel.namesBoard}>
             {face.map((s, i) => (
               <li

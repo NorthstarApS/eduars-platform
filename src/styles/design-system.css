@@ -399,6 +399,13 @@
   }
 }
 
+@media (max-width: 960px) {
+  .edu-top-right .edu-mode-btn {
+    display: inline-flex;
+    order: 3;
+  }
+}
+
 @media (max-width: 700px) {
   .edu-main {
     padding: var(--edu-space-4) var(--edu-space-3) var(--edu-space-7);

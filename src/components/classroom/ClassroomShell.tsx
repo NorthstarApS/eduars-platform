@@ -141,6 +141,15 @@ export function ClassroomShell({
             <EduIcons.SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
             <span>{menuOpen ? t.cancel : `${t.theme} · ${t.language}`}</span>
           </button>
+          <button
+            className="edu-btn edu-btn-primary keep edu-mode-btn"
+            type="button"
+            data-testid="topbar-mode-btn"
+            onClick={() => setMode(setState, state.mode === "classroom" ? "studio" : "classroom")}
+          >
+            <EduIcons.Monitor size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{state.mode === "classroom" ? t.studioMode : t.classroomMode}</span>
+          </button>
           <div id="edu-top-panel" className="edu-top-panel" data-open={menuOpen ? "true" : "false"}>
             <span className="edu-date">
               <EduIcons.Calendar size={15} strokeWidth={1.9} aria-hidden="true" />
@@ -214,14 +223,6 @@ export function ClassroomShell({
                 {t.board.exitFullscreen}
               </button>
             ) : null}
-            <button
-              className="edu-btn edu-btn-primary keep edu-mode-btn"
-              type="button"
-              onClick={() => setMode(setState, state.mode === "classroom" ? "studio" : "classroom")}
-            >
-              <EduIcons.Monitor size={16} strokeWidth={2} aria-hidden="true" />
-              <span>{state.mode === "classroom" ? t.studioMode : t.classroomMode}</span>
-            </button>
           </div>
         </div>
       </header>
