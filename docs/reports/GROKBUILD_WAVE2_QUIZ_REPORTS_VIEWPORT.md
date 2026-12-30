@@ -94,4 +94,7 @@ Evidence: `/mnt/ai-data2/eduars/reports/grokbuild-wave2-quiz-reports-viewport-20
 
 ## GitHub CI
 
-CI is recorded after push. This CI note is documentation only. It does not change product code and is not independent QA.
+Public GitHub CI on `466090a85c79bbbee2146fb950d7492812ad598b`: **PASS**  
+https://github.com/NorthstarApS/eduars-platform/actions/runs/52785546853
+
+This CI note is documentation only. It does not change product code and is not independent QA.
