@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { asPayload, eventHttpRoom } from "../../../server/live-http.server";
-import { checkRateLimit, clientIpFromRequest, rateLimitResponse } from "../../../server/rate-limit.server";
+import { eventLimit, missingLimit } from "../../../server/live-limits.server";
+import { clientIpFromRequest, rateLimitResponse } from "../../../server/rate-limit.server";
 
 export const Route = createFileRoute("/api/live/event")({
   server: {
@@ -15,14 +16,12 @@ export const Route = createFileRoute("/api/live/event")({
             studentId?: string;
           };
           const code = String(body.code ?? "").toUpperCase();
-          const roomRl = checkRateLimit("live.event.room", `${ip}:${code || "_"}`, { max: 3000, windowMs: 60_000 });
-          if (!roomRl.allowed) return rateLimitResponse(roomRl);
-          const ipRl = checkRateLimit("live.event", ip, { max: 8000, windowMs: 60_000 });
-          if (!ipRl.allowed) return rateLimitResponse(ipRl);
+          const blocked = eventLimit(ip, code);
+          if (blocked) return rateLimitResponse(blocked);
           const result = await eventHttpRoom(code, String(body.type ?? ""), asPayload(body.body), String(body.studentId ?? ""));
           if (!result.ok && result.error === "missing") {
-            const missRl = checkRateLimit("live.event.missing", ip, { max: 20, windowMs: 60_000 });
-            if (!missRl.allowed) return rateLimitResponse(missRl);
+            const guessing = missingLimit("event", ip);
+            if (guessing) return rateLimitResponse(guessing);
           }
           return Response.json(result, { status: result.ok ? 200 : 400 });
         } catch {

@@ -75,7 +75,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
         },
         stationPlans: {
           ...(s.stationPlans ?? {}),
-          [cls.id]: stationPlanFromGroups(cls, next, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []),
+          [cls.id]: { ...stationPlanFromGroups(cls, next, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []), timing: s.stationPlans?.[cls.id]?.timing },
         },
       };
     });
@@ -213,7 +213,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
                   groupSettings: { ...(s.groupSettings ?? {}), [cls.id]: { ...current, history: current.history.slice(1) } },
                   stationPlans: {
                     ...(s.stationPlans ?? {}),
-                    [cls.id]: stationPlanFromGroups(cls, prev, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []),
+                    [cls.id]: { ...stationPlanFromGroups(cls, prev, "groups", null, s.stationPlans?.[cls.id]?.stationNames ?? []), timing: s.stationPlans?.[cls.id]?.timing },
                   },
                 };
               });
@@ -283,7 +283,7 @@ export function GroupsTool({ presentation = false }: { presentation?: boolean })
                 },
                 stationPlans: {
                   ...(s.stationPlans ?? {}),
-                  [cls.id]: stationPlanFromGroups(cls, groups, "saved", savedId, s.stationPlans?.[cls.id]?.stationNames ?? []),
+                  [cls.id]: { ...stationPlanFromGroups(cls, groups, "saved", savedId, s.stationPlans?.[cls.id]?.stationNames ?? []), timing: s.stationPlans?.[cls.id]?.timing },
                 },
               };
             });

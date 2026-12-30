@@ -7,7 +7,7 @@ import {
   joinStudent,
   postEvent,
   publicRoom,
-  studentViewRoom,
+  studentRoom,
 } from "../src/lib/classroom/rooms.ts";
 import { emptyState, normalizeClassPoll, normalizeClassroomState } from "../src/lib/classroom/storage.ts";
 
@@ -120,7 +120,8 @@ test("student poll view still hides wall notes and keeps the student's own vote 
   if (!joined.ok) return;
   postEvent(room.code, "vote", { option: 1 }, joined.student.id);
   postEvent(room.code, "note", { id: "n1", text: "hemmelig", author: "Elev 01" }, joined.student.id);
-  const view = studentViewRoom(publicRoom(room));
+  const view = studentRoom(room, joined.student.id);
   assert.equal(view.events.some((event) => event.type === "note"), false);
   assert.equal(view.events.some((event) => event.type === "vote" && event.body.studentId === joined.student.id), true);
+  assert.equal(view.students.every((student) => student.id === joined.student.id), true);
 });

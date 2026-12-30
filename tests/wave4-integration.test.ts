@@ -87,7 +87,7 @@ test("wave4: remote UI and Numio host are wired, OIDC stays unconfigured on this
   assert.match(konto, /sso/);
   assert.match(presentSync, /isTeacherRemotePath/);
   assert.match(classroomState, /isTeacherRemotePath/);
-  assert.match(classroomState, /dirty\.current/);
+  assert.match(classroomState, /unsaved\.current/);
   assert.match(classroomState, /if \(isTeacherRemotePath\(\)\) return;/);
   assert.match(classroomState, /saveTimer\.current = null;/);
   assert.match(nameWheel, /pickOnRemaining/);

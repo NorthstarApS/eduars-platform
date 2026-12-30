@@ -91,6 +91,31 @@ export function ClassroomShell({
     };
   }, [setState]);
 
+  const fullscreenButton = fullscreen ? (
+    <button
+      className="edu-btn keep"
+      type="button"
+      onClick={() => {
+        void document.exitFullscreen?.();
+      }}
+    >
+      {t.board.exitFullscreen}
+    </button>
+  ) : null;
+  const modeButton = (
+    <button
+      className="edu-btn edu-btn-primary keep edu-mode-btn"
+      type="button"
+      onClick={() => {
+        setMenuOpen(false);
+        setMode(setState, state.mode === "classroom" ? "studio" : "classroom");
+      }}
+    >
+      <EduIcons.Monitor size={16} strokeWidth={2} aria-hidden="true" />
+      <span>{state.mode === "classroom" ? t.studioMode : t.classroomMode}</span>
+    </button>
+  );
+
   return (
     <div className="edu-app" data-theme={state.theme} data-mode={state.mode}>
       <a className="skip" href="#klasse-indhold">
@@ -195,35 +220,38 @@ export function ClassroomShell({
               <span className="edu-save-dot" aria-hidden="true" />
               <span>{saveStatus === "error" && saveDetail ? saveDetail : saveLabel}</span>
             </span>
-            <Link
-              to={localePath(locale, "/klasse/fjern/")}
-              className="edu-pill keep"
-              title={t.remote.openRemote}
-              aria-label={t.remote.openRemote}
-            >
-              {t.remote.openRemote}
-            </Link>
-            <Link
-              to={localePath(locale, "/konto/")}
-              className="edu-pill keep edu-account-pill"
-              title={!ready ? t.loading : (userEmail ?? t.login)}
-              aria-label={!ready ? t.loading : (userEmail ?? t.login)}
-            >
-              <EduIcons.User size={15} strokeWidth={2} aria-hidden="true" />
-              <span className="edu-account-label">{!ready ? t.loading : (userEmail ?? t.login)}</span>
-            </Link>
-            {fullscreen ? (
-              <button
-                className="edu-btn keep"
-                type="button"
-                onClick={() => {
-                  void document.exitFullscreen?.();
-                }}
+            {/* The board is visible to the class, so the account is not rendered there at all. */}
+            {state.mode === "classroom" ? null : (
+              <Link
+                to={localePath(locale, "/konto/")}
+                className="edu-pill keep edu-account-pill"
+                title={!ready ? t.loading : (userEmail ?? t.login)}
+                aria-label={!ready ? t.loading : (userEmail ?? t.login)}
               >
-                {t.board.exitFullscreen}
-              </button>
-            ) : null}
+                <EduIcons.User size={15} strokeWidth={2} aria-hidden="true" />
+                <span className="edu-account-label">{!ready ? t.loading : (userEmail ?? t.login)}</span>
+              </Link>
+            )}
+            {state.mode === "classroom" ? null : (
+              <Link
+                to={localePath(locale, "/klasse/fjern/")}
+                className="edu-pill keep"
+                title={t.remote.openRemote}
+                aria-label={t.remote.openRemote}
+              >
+                {t.remote.openRemote}
+              </Link>
+            )}
+            {state.mode === "classroom" ? null : fullscreenButton}
+            {state.mode === "classroom" ? null : modeButton}
           </div>
+          {/* Outside the menu, which is closed and hidden in classroom mode on small screens. */}
+          {state.mode === "classroom" ? (
+            <>
+              {fullscreenButton}
+              {modeButton}
+            </>
+          ) : null}
         </div>
       </header>
       {!translationComplete(state.uiLang) && t.translationGap ? (

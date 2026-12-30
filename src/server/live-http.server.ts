@@ -6,7 +6,8 @@ import {
   heartbeatStudent,
   postEvent,
   publicRoom,
-  studentViewRoom,
+  roomView,
+  studentRoom,
   type JsonValue,
   type RoomKind,
 } from "../lib/classroom/rooms";
@@ -81,18 +82,23 @@ export async function joinHttpRoom(code: string, name: string, studentId?: strin
   const result = joinStudent(code, name, studentId);
   if (result.ok) await persistLiveRoom(store, code);
   if (!result.ok) return result;
-  return { ...result, room: studentViewRoom(result.room) };
+  return forStudent(code, result);
 }
 
-export async function pollHttpRoom(code: string, studentId?: string) {
+/** Answers to students never carry the rest of the class. */
+export function forStudent<T extends { ok: boolean }>(code: string, result: T, studentId?: string): T {
+  const room = getRoom(code);
+  if (!result.ok || !room || !("room" in result)) return result;
+  const own = studentId ?? (result as { student?: { id: string } }).student?.id;
+  return { ...result, room: studentRoom(room, own) };
+}
+
+export async function pollHttpRoom(code: string, studentId?: string, teacherToken?: string) {
   await readyLive(code);
-  if (studentId) {
-    const beat = heartbeatStudent(code, studentId);
-    if (beat.ok) return { ok: true as const, room: studentViewRoom(beat.room) };
-  }
+  if (studentId) heartbeatStudent(code, studentId);
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
-  return { ok: true as const, room: publicRoom(room) };
+  return { ok: true as const, ...roomView(room, { studentId, teacherToken }) };
 }
 
 export async function heartbeatHttpRoom(code: string, studentId: string) {
@@ -100,7 +106,7 @@ export async function heartbeatHttpRoom(code: string, studentId: string) {
   await readyLive(code);
   const beat = heartbeatStudent(code, studentId);
   if (!beat.ok) return beat;
-  return { ...beat, room: studentViewRoom(beat.room) };
+  return forStudent(code, beat, studentId);
 }
 
 const STUDENT_EVENT_TYPES = new Set(["answer", "vote", "note", "word", "exit", "progress"]);
@@ -112,7 +118,7 @@ export async function eventHttpRoom(code: string, type: string, body: Record<str
   const result = postEvent(code, type, body, studentId);
   if (result.ok) await persistLiveRoom(store, code);
   if (!result.ok) return result;
-  return { ...result, room: studentViewRoom(result.room) };
+  return forStudent(code, result, studentId);
 }
 
 export async function leaveHttpRoom(code: string, studentId: string) {
@@ -120,5 +126,5 @@ export async function leaveHttpRoom(code: string, studentId: string) {
   const result = leaveStudent(code, studentId);
   if (result.ok) await persistLiveRoom(store, code);
   if (!result.ok) return result;
-  return { ...result, room: studentViewRoom(result.room) };
+  return forStudent(code, result, studentId);
 }

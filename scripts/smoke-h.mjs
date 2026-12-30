@@ -1,5 +1,21 @@
 import { chromium } from "playwright";
 
+/** Only the teacher's key gives the whole class. It is kept in the teacher's own browser. */
+async function teacherHeaders(page, code) {
+  const token = await page.evaluate((wanted) => {
+    for (const key of Object.keys(localStorage).filter((name) => name.startsWith("eduars.live."))) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+        if (saved?.code === wanted) return saved.teacherToken;
+      } catch {
+        /* not a saved room */
+      }
+    }
+    return "";
+  }, code);
+  return { "x-eduars-teacher-token": token };
+}
+
 const base = process.env.EDUARS_BASE || "http://127.0.0.1:4177";
 const stamp = Date.now();
 const password = `Accept-${stamp}-Aa1`;
@@ -61,7 +77,7 @@ try {
   await page.getByText(/er afbrudt/).waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "Genforbind første elev" }).click();
   await page.getByText(/forbundet igen/).waitFor({ timeout: 10000 });
-  const poll = await page.request.get(`${base}/api/live/poll?code=${encodeURIComponent(code)}`);
+  const poll = await page.request.get(`${base}/api/live/poll?code=${encodeURIComponent(code)}`, { headers: await teacherHeaders(page, code) });
   const pollBody = await poll.json();
   const students = pollBody.room?.students ?? [];
   console.log(

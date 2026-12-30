@@ -1508,3 +1508,43 @@
   align-self: stretch;
   box-sizing: border-box;
 }
+
+/* The quiz banner ran past the edge on phones and cut off the button. */
+@media (max-width: 700px) {
+  .edu-quiz-banner {
+    flex-wrap: wrap;
+  }
+  .edu-quiz-banner > div {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .edu-quiz-banner .edu-btn {
+    margin-left: 0;
+  }
+}
+
+/* Classroom mode is read from the back of the room. */
+@media (min-width: 1800px) {
+  [data-mode="classroom"] .edu-app main .edu-btn {
+    font-size: 1.125rem;
+  }
+  [data-mode="classroom"] .edu-app .edu-wheel-hub {
+    font-size: 1.25rem;
+  }
+}
+
+/* On a 4K board without display scaling everything else would be half size. The board and the seating plan
+   place their items by pointer coordinates, and the timer already fills the screen, so they keep their own scale. */
+@media (min-width: 2560px) {
+  html[data-mode="classroom"] .edu-app[data-mode="classroom"] > header,
+  html[data-mode="classroom"] .edu-app[data-mode="classroom"] > main:not(:has(.edu-board-stage, .edu-board-home, .edu-desk, .edu-seating-board, .edu-timer-page)) {
+    zoom: 1.6;
+  }
+}
+
+/* Class wall: notes keep their own height, long words stay inside, and the teacher's remove button sits below the text. */
+.edu-wall { align-items: start; align-content: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.edu-wall .edu-note { overflow-wrap: break-word; hyphens: auto; min-width: 0; }
+.edu-wall .edu-note:has(> .edu-iconbtn) { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 4px; }
+.edu-wall .edu-note > .edu-iconbtn { align-self: flex-end; margin-right: -10px; background: transparent; border-color: transparent; box-shadow: none; }
+@media print { .edu-wall .edu-note > .edu-iconbtn { display: none; } }

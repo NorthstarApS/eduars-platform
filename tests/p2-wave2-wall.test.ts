@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { __resetRoomsForTests, createRoom, joinStudent, postEvent, publicRoom, setPayload, studentViewRoom } from "../src/lib/classroom/rooms.ts";
+import { __resetRoomsForTests, createRoom, joinStudent, postEvent, publicRoom, setPayload, studentRoom } from "../src/lib/classroom/rooms.ts";
 
 const wallTool = readFileSync("src/components/tools/WallTool.tsx", "utf8");
 const studentJoin = readFileSync("src/components/classroom/StudentJoin.tsx", "utf8");
@@ -18,12 +18,13 @@ test("lesson wall keeps moderation state and does not drop a later student note"
   assert.match(storage, /wallRejected: parsed\.wallRejected \?\? \[\]/, "Reload must restore hidden wall notes from the workspace snapshot");
 });
 
-test("students see only approved wall notes and hidden notes stay off the student wall", () => {
-  assert.match(studentJoin, /data-student-wall="1"/, "The student wall view must render approved notes");
-  assert.match(studentJoin, /approvedWallNotes/, "Students must read the moderated wall from the live payload");
+test("students do not receive classmates names or pending wall notes", () => {
+  assert.match(studentJoin, /data-student-wall="1"/, "The student wall view must stay a student wall");
+  assert.doesNotMatch(studentJoin, /approvedWallNotes/, "Students must not render classmates wall notes with names");
   assert.match(wallTool, /approvedNotes: approvedPayload\(approved\)/, "The teacher must publish only approved notes to the live room");
   assert.match(lessonLive, /activity === "wall"/, "LessonLive must not overwrite the moderated wall payload");
-  assert.match(liveHttp, /studentViewRoom/, "Student live responses must not include pending note events");
+  assert.match(liveHttp, /studentRoom/, "Student live responses must use the private student room view");
+  assert.doesNotMatch(liveHttp, /studentViewRoom/, "The old student view leaked classmates");
 });
 
 test("wall layout keeps note text and moderation usable on a narrow lesson overlay", () => {
@@ -44,10 +45,23 @@ test("student room view hides pending note events while the teacher still sees t
   assert.equal(posted.ok, true);
   const teacherView = publicRoom(room);
   assert.equal(teacherView.events.filter((event) => event.type === "note").length, 1);
-  const studentView = studentViewRoom(teacherView);
+  const studentView = studentRoom(room, joined.student.id);
   assert.equal(studentView.events.filter((event) => event.type === "note").length, 0);
+  assert.equal(studentView.students.every((student) => student.id === joined.student.id), true);
+  const other = joinStudent(room.code, "Elev 02");
+  assert.equal(other.ok, true);
+  if (!other.ok) return;
+  const otherView = studentRoom(room, other.student.id);
+  assert.equal(otherView.events.filter((event) => event.type === "note").length, 0);
+  assert.equal(otherView.students.some((student) => student.id === joined.student.id), false);
   const patched = setPayload(room.code, { activity: "wall", approvedNotes: [{ id: "n1", text: "hemmelig seddel", color: "#fde68a", author: "Elev 01" }], hiddenIds: [] }, room.teacherToken);
   assert.equal(patched.ok, true);
   if (!patched.ok) return;
   assert.equal(Array.isArray(patched.room.payload.approvedNotes), true);
+  const studentAfterApprove = studentRoom(room, joined.student.id);
+  const notes = studentAfterApprove.payload.approvedNotes;
+  assert.equal(Array.isArray(notes), true);
+  if (Array.isArray(notes) && notes[0] && typeof notes[0] === "object" && !Array.isArray(notes[0])) {
+    assert.equal("author" in notes[0], false);
+  }
 });

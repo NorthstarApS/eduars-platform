@@ -2,7 +2,16 @@ import { createHash } from "node:crypto";
 import { query, withTx } from "./db.server";
 import { entitlementsFor } from "./entitlements.server";
 import type { Room, RoomEvent } from "../lib/classroom/rooms";
-import { allTeacherTokenHashes, exportRooms, getRoom, hashTeacherToken, mergeRooms } from "../lib/classroom/rooms";
+import {
+  allTeacherTokenHashes,
+  compactEvents,
+  exportRooms,
+  getRoom,
+  hashTeacherToken,
+  mergeRooms,
+  ROOM_IDLE_MS,
+  ROOM_MAX_AGE_MS,
+} from "../lib/classroom/rooms";
 
 export class LiveSessionLimitError extends Error {
   constructor() {
@@ -55,6 +64,9 @@ function eventUid(roomCode: string, event: RoomEvent, idx: number): string {
     .slice(0, 32);
 }
 
+/** Rooms the memory would throw away at once are not worth loading. */
+const STILL_OPEN = `last_activity > now() - interval '${ROOM_IDLE_MS} milliseconds' and created_at > now() - interval '${ROOM_MAX_AGE_MS} milliseconds'`;
+
 let hydratedAt = 0;
 const roomLocks = new Map<string, Promise<void>>();
 
@@ -73,9 +85,21 @@ function withRoomLock<T>(code: string, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export async function persistRoomToPostgres(code: string): Promise<boolean> {
+/** Rows the database already has. Entries disappear with the objects they describe. */
+const savedEvents = new WeakSet<RoomEvent>();
+const savedStudents = new WeakMap<Room["students"][number], string>();
+const waiting = new Map<string, Promise<boolean>>();
+
+/**
+ * A save reads the room when its turn comes, so everybody who asks while one is waiting can share it. When a whole
+ * class answers at once, that is one or two saves instead of 35.
+ */
+export function persistRoomToPostgres(code: string): Promise<boolean> {
   const normalized = code.toUpperCase();
-  return withRoomLock(normalized, async () => {
+  const shared = waiting.get(normalized);
+  if (shared) return shared;
+  const run = withRoomLock(normalized, async () => {
+    waiting.delete(normalized);
     // Read the room after the lock is held, so a queued persist writes the latest memory state.
     const room = getRoom(normalized);
     if (!room) return false;
@@ -89,6 +113,11 @@ export async function persistRoomToPostgres(code: string): Promise<boolean> {
     } else {
       delete cleanPayload._teacherTokenHashes;
     }
+
+    const events = room.events.filter((event) => !savedEvents.has(event));
+    for (const event of events) event.uid = eventUid(room.code, event, room.events.indexOf(event));
+    const students = room.students.filter((student) => savedStudents.get(student) !== student.name);
+    const studentNames = students.map((student) => student.name);
 
     await withTx(async (q) => {
       await q(
@@ -119,31 +148,38 @@ export async function persistRoomToPostgres(code: string): Promise<boolean> {
           "delete from live_session_students where session_code = $1 and not (id = any($2::text[]))",
           [room.code, studentIds],
         );
-        for (const student of room.students) {
+        if (students.length) {
           await q(
             `insert into live_session_students (id, session_code, display_name, joined_at)
-             values ($1,$2,$3,to_timestamp($4/1000.0))
-             on conflict (id) do update set display_name = excluded.display_name`,
-            [student.id, room.code, student.name, student.joinedAt],
+             select id, $1, name, to_timestamp(joined / 1000.0)
+             from unnest($2::text[], $3::text[], $4::float8[]) as s(id, name, joined)
+             on conflict (id) do update set display_name = excluded.display_name
+             where live_session_students.session_code = excluded.session_code`,
+            [room.code, students.map((s) => s.id), students.map((s) => s.name), students.map((s) => s.joinedAt)],
           );
         }
       } else {
         await q("delete from live_session_students where session_code = $1", [room.code]);
       }
 
-      for (const [idx, event] of room.events.entries()) {
-        const euid = eventUid(room.code, event, idx);
-        event.uid = euid;
+      if (events.length) {
         await q(
           `insert into live_session_events (session_code, at, type, body, event_uid)
-           values ($1, to_timestamp($2/1000.0), $3, $4, $5)
+           select $1, to_timestamp(at / 1000.0), type, body::jsonb, uid
+           from unnest($2::float8[], $3::text[], $4::text[], $5::text[]) with ordinality as e(at, type, body, uid, n)
+           order by n
            on conflict (session_code, event_uid) where event_uid is not null do nothing`,
-          [room.code, event.at, event.type, event.body, euid],
+          [room.code, events.map((e) => e.at), events.map((e) => e.type), events.map((e) => JSON.stringify(e.body)), events.map((e) => e.uid)],
         );
       }
     });
+    // Only after the commit. A failed save leaves everything to be tried again.
+    for (const event of events) savedEvents.add(event);
+    for (const [index, student] of students.entries()) savedStudents.set(student, studentNames[index]);
     return true;
   });
+  waiting.set(normalized, run);
+  return run;
 }
 
 export async function markRoomClosedInPostgres(code: string): Promise<void> {
@@ -198,12 +234,19 @@ async function loadRoomRow(row: {
     ownerUserId: row.owner_user_id,
     payload: payload as Room["payload"],
     students: students.rows.map((s) => ({ id: s.id, name: s.display_name, joinedAt: s.joined_at.getTime() })),
-    events: events.rows.map((event) => ({
-      at: event.at.getTime(),
-      type: event.type,
-      body: event.body as Room["events"][number]["body"],
-      ...(event.event_uid ? { uid: event.event_uid } : {}),
-    })),
+    // The table keeps every answer a student has given. The room only needs the latest.
+    events: compactEvents(
+      events.rows.map((event) => {
+        const loaded: RoomEvent = {
+          at: event.at.getTime(),
+          type: event.type,
+          body: event.body as RoomEvent["body"],
+          ...(event.event_uid ? { uid: event.event_uid } : {}),
+        };
+        savedEvents.add(loaded);
+        return loaded;
+      }),
+    ),
   };
 }
 
@@ -218,7 +261,7 @@ export async function hydrateRoomFromPostgres(code: string): Promise<Room | null
     created_at: Date;
     last_activity: Date;
   }>(
-    "select code, kind, owner_user_id, teacher_token_hash, payload, created_at, last_activity from live_sessions where code = $1 and closed_at is null",
+    `select code, kind, owner_user_id, teacher_token_hash, payload, created_at, last_activity from live_sessions where code = $1 and closed_at is null and ${STILL_OPEN}`,
     [normalized],
   );
   const row = res.rows[0];
@@ -239,7 +282,7 @@ export async function hydrateRoomsFromPostgres(force = false) {
     payload: Record<string, unknown>;
     created_at: Date;
     last_activity: Date;
-  }>("select code, kind, owner_user_id, teacher_token_hash, payload, created_at, last_activity from live_sessions where closed_at is null");
+  }>(`select code, kind, owner_user_id, teacher_token_hash, payload, created_at, last_activity from live_sessions where closed_at is null and ${STILL_OPEN}`);
   const rooms = await Promise.all(sessions.rows.map((row) => loadRoomRow(row)));
   if (rooms.length) mergeRooms(rooms);
 }

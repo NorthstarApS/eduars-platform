@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { messages } from "../src/lib/classroom/i18n.ts";
+import { studentCountText } from "../src/lib/classroom/status-texts.ts";
 import {
   PRESENCE_TIMEOUT_MS,
   __resetRoomsForTests,
@@ -34,7 +36,9 @@ test("student UI heartbeats, leaves on pagehide, and exposes a visible leave con
   assert.match(studentJoin, /offline/, "Student UI must react to browser offline");
   assert.match(studentJoin, /t\.student\.leave/, "Student UI must show a visible leave control");
   assert.match(studentJoin, /leaveLiveRoom/, "Visible leave must call the leave API");
-  assert.match(lessonLive, /disconnected\.map/, "Teacher lesson bar must name disconnected students");
+  assert.match(lessonLive, /studentCountText\([^)]*, true\)/, "Teacher lesson bar must name disconnected students");
+  const list = [{ name: "Elev 01", connected: false }, { name: "Elev 02", connected: true }];
+  assert.equal(studentCountText(list, messages("da").live, "da", true), "Elever i rummet (2 · 1 forbundet · Elev 01 afbrudt)");
   assert.match(pollRoute, /studentId/, "HTTP poll must accept a student heartbeat id");
   assert.match(leaveRoute, /studentId/, "Leave route must still require a student id");
   assert.match(liveHttp, /heartbeatStudent/, "HTTP poll must record student presence");

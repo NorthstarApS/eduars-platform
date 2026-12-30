@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { patchLiveRoom } from "../../lib/classroom/room-api";
 import type { JsonValue, PublicRoom } from "../../lib/classroom/rooms";
 import type { ToolId } from "../../lib/classroom/registry";
+import { studentCountText } from "../../lib/classroom/status-texts";
 import { RoomLobby } from "./RoomLobby";
 import { useClassroom } from "./state";
 
@@ -42,7 +43,7 @@ export function LessonLiveProvider({
   toolId?: ToolId | string;
   children: ReactNode;
 }) {
-  const { t } = useClassroom();
+  const { t, state } = useClassroom();
   const activity = activityForTool(toolId);
   const [room, setRoom] = useState<PublicRoom | null>(null);
   const [handle, setHandle] = useState<LessonLiveHandle | null>(null);
@@ -66,10 +67,6 @@ export function LessonLiveProvider({
     });
   }, [activity, handle, payload]);
 
-  const connected = (room?.students ?? []).filter((s) => s.connected !== false).length;
-  const total = room?.students.length ?? 0;
-  const disconnected = (room?.students ?? []).filter((s) => s.connected === false);
-
   return (
     <LessonLiveContext.Provider value={{ room, handle, className, lessonTitle, activity }}>
       <div className="edu-lesson-live" data-lesson-activity={activity}>
@@ -80,12 +77,7 @@ export function LessonLiveProvider({
               {className ? ` · ${className}` : ""}
             </strong>
             <span>
-              {t.live.studentsHere} ({total}
-              {connected !== total ? ` · ${connected} forbundet` : ""}
-              {disconnected.length
-                ? ` · ${disconnected.map((student) => student.name).join(", ")} ${t.live.disconnected}`
-                : ""}
-              )
+              {studentCountText(room?.students ?? [], t.live, state.uiLang, true)}
             </span>
           </div>
           {handle ? (

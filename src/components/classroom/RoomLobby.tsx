@@ -3,6 +3,7 @@ import { closeLiveRoom, openLiveRoom, patchLiveRoom, pollLiveRoom, resumeLiveRoo
 import type { JsonValue, PublicRoom, RoomKind } from "../../lib/classroom/rooms";
 import { useClassroom } from "./state";
 import { QrCode } from "./QrCode";
+import { reconnectingText, studentCountText } from "../../lib/classroom/status-texts";
 import { StudentSim } from "./StudentSim";
 
 type LiveHandle = { code: string; teacherToken: string };
@@ -85,8 +86,9 @@ export function RoomLobby({
     (async () => {
       const saved = readSaved();
       if (saved) {
-        const polled = await pollLiveRoom({ data: { code: saved.code } });
-        if (!cancelled && polled.ok) {
+        const polled = await pollLiveRoom({ data: { code: saved.code, teacherToken: saved.teacherToken } });
+        // A saved key that no longer opens the room would show it without students. Fetch a new one below instead.
+        if (!cancelled && polled.ok && polled.role === "teacher") {
           const published = await publishCurrentQuiz(saved, polled.room);
           if (cancelled) return;
           remember(saved);
@@ -163,9 +165,12 @@ export function RoomLobby({
     };
     const tick = async () => {
       try {
-        const res = await pollLiveRoom({ data: { code: handle.code } });
+        const res = await pollLiveRoom({ data: { code: handle.code, teacherToken: handle.teacherToken } });
         if (stop) return;
-        if (res.ok) {
+        if (res.ok && res.role !== "teacher") {
+          remember(null);
+          setHandle(null);
+        } else if (res.ok) {
           delay = 900;
           setReconnecting(false);
           setRoom(res.room);
@@ -232,7 +237,7 @@ export function RoomLobby({
           <QrCode text={joinUrl} label={`${t.live.showQr} ${handle.code}`} />
           <p className="edu-muted edu-join-url">{joinUrl}</p>
           <p className="edu-muted">{t.live.persistHint}</p>
-          {reconnecting ? <p className="edu-muted" role="status">Genopretter forbindelse…</p> : null}
+          {reconnecting ? <p className="edu-muted" role="status">{reconnectingText(state.uiLang)}</p> : null}
           <div className="edu-row">
             <button
               className="edu-btn"
@@ -261,7 +266,7 @@ export function RoomLobby({
             </button>
           </div>
           <h3>
-            {t.live.studentsHere} ({room?.students.length ?? 0})
+            {studentCountText(room?.students ?? [], t.live, state.uiLang)}
           </h3>
           <ul className="edu-student-list">
             {(room?.students ?? []).map((s) => (
@@ -271,7 +276,7 @@ export function RoomLobby({
               </li>
             ))}
           </ul>
-          <StudentSim code={handle.code} />
+          <StudentSim code={handle.code} teacherToken={handle.teacherToken} />
           {children}
         </>
       )}

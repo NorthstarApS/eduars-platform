@@ -83,13 +83,20 @@ export function readSkoleAbcWebhookBody(raw: string):
   return event ? { ok: true, event } : { ok: false, error: "invalid-event" };
 }
 
+const MAX_WEBHOOK_BYTES = 64 * 1024;
+
 export async function skoleAbcWebhookResponse(request: Request): Promise<Response> {
-  const rl = checkRateLimit("skoleabc.webhook", clientIpFromRequest(request), { max: 60, windowMs: 60_000 });
-  if (!rl.allowed) return rateLimitResponse(rl);
+  // Without a trusted proxy everybody shares one address, so only unsigned calls count against the limit.
+  // Otherwise a stranger could use it up and keep real purchases and refunds out.
+  const tooLarge = () => Response.json({ ok: false, error: "too-large" }, { status: 413 });
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_WEBHOOK_BYTES) return tooLarge();
   const raw = await request.text();
+  if (raw.length > MAX_WEBHOOK_BYTES) return tooLarge();
   const timestamp = request.headers.get("x-eduars-timestamp") ?? "";
   const signature = request.headers.get("x-eduars-signature") ?? "";
   if (!verifySignature(raw, timestamp, signature)) {
+    const rl = checkRateLimit("skoleabc.webhook", clientIpFromRequest(request), { max: 60, windowMs: 60_000 });
+    if (!rl.allowed) return rateLimitResponse(rl);
     return Response.json({ ok: false, error: "invalid-signature" }, { status: 401 });
   }
   const body = readSkoleAbcWebhookBody(raw);

@@ -1,47 +1,48 @@
 import { useState } from "react";
 import { joinLiveRoom, joinManyLiveRoom, leaveLiveRoom, pollLiveRoom, simulateLiveAnswers } from "../../lib/classroom/room-api";
+import { simTexts } from "../../lib/classroom/status-texts";
 import { useClassroom } from "./state";
 
-export function StudentSim({ code }: { code: string }) {
+export function StudentSim({ code, teacherToken }: { code: string; teacherToken: string }) {
   const { t, state } = useClassroom();
+  const s = simTexts(state.uiLang);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
   const names = ["Asta", "Bo", "Cille"];
 
   async function joinMany(count: number) {
-    const result = await joinManyLiveRoom({ data: { code, count } });
+    const result = await joinManyLiveRoom({ data: { code, teacherToken, count } });
     const joined = result.ok ? result.students.length : 0;
-    setStatus(`${joined} simulerede elever er tilsluttet.`);
+    setStatus(s.joined(joined));
     return result.ok ? result.students.map((s) => s.id) : [];
   }
 
   async function participate() {
-    const posted = await simulateLiveAnswers({ data: { code } });
+    const posted = await simulateLiveAnswers({ data: { code, teacherToken } });
     const sent = posted.ok ? posted.accepted : 0;
-    const activity = posted.ok ? posted.activity : "wait";
-    setStatus(sent ? `${sent} elever har svaret på ${activity}.` : "Ingen live-aktivitet at svare på endnu.");
+    setStatus(sent ? s.answered(sent) : s.nothingToAnswer);
   }
 
   async function disconnectOne() {
-    const polled = await pollLiveRoom({ data: { code } });
+    const polled = await pollLiveRoom({ data: { code, teacherToken } });
     const first = polled.ok ? polled.room.students[0] : null;
     if (!first) {
-      setStatus("Ingen elev at afbryde.");
+      setStatus(s.noneToDisconnect);
       return;
     }
     const left = await leaveLiveRoom({ data: { code, studentId: first.id } });
-    setStatus(left.ok ? `${first.name} er afbrudt. Læreren kan stadig se eleven.` : "Afbrydelse mislykkedes.");
+    setStatus(left.ok ? s.disconnected(first.name) : s.disconnectFailed);
   }
 
   async function reconnectOne() {
-    const polled = await pollLiveRoom({ data: { code } });
+    const polled = await pollLiveRoom({ data: { code, teacherToken } });
     const first = polled.ok ? polled.room.students[0] : null;
     if (!first) {
-      setStatus("Ingen elev at genforbinde.");
+      setStatus(s.noneToReconnect);
       return;
     }
     const again = await joinLiveRoom({ data: { code, name: first.name, studentId: first.id } });
-    setStatus(again.ok ? `${first.name} er forbundet igen med samme elev-id.` : "Genforbindelse mislykkedes.");
+    setStatus(again.ok ? s.reconnected(first.name) : s.reconnectFailed);
   }
 
   return (
@@ -72,7 +73,7 @@ export function StudentSim({ code }: { code: string }) {
             </button>
           </div>
           {status ? <p role="status">{status}</p> : null}
-          <p className="edu-muted">De tre visninger nedenfor er kun eksempler. Beviset for 35 elever er listen i lærerens rum.</p>
+          <p className="edu-muted">{s.examples}</p>
           <div className="edu-sim-grid">
             {names.map((name, i) => (
               <iframe

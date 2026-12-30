@@ -1,4 +1,5 @@
 import { uid } from "./id";
+import { setAsideUnsaved } from "./unsaved";
 import type { GroupRule } from "./groups";
 import type { NormalPageDoc, NormalPageRuleId, NormalPagesBook } from "./normalsider";
 import type { ThemeId, UiLang, ModeId } from "./themes";
@@ -110,6 +111,17 @@ export type StationPlan = {
   source: "groups" | "saved" | "manual";
   savedId: string | null;
   fingerprint: string;
+  /** Times and the rotation in progress. Missing in older plans. */
+  timing?: StationTiming;
+};
+
+export type StationTiming = {
+  stationSec: number;
+  transitionSec: number;
+  startedAt: number | null;
+  pausedMs: number;
+  pauseMark: number | null;
+  extraMs: number;
 };
 
 export type DayPlanBlock = { id: string; title: string; durationMs: number };
@@ -657,6 +669,7 @@ export function setClassroomOwner(owner: string | null) {
 
 export function clearClassroomLocal() {
   if (typeof localStorage === "undefined") return;
+  setAsideUnsaved();
   const pendingRaw = localStorage.getItem("eduars.guest.pending.v1");
   const classroomRaw = localStorage.getItem(KEY);
   const owner = localStorage.getItem(OWNER_KEY);

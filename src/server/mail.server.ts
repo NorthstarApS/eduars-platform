@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { query, withTx } from "./db.server";
 import { isProductionMode, optionalEnv, requiredEnv } from "./env.server";
+import { currentMailLang } from "./mail-lang.server";
 import { mailTexts, renderSystemHtml } from "./mail-texts";
 import { redactSecrets } from "./redact";
 import { uid } from "../lib/classroom/id";
@@ -436,27 +437,27 @@ export async function sendSystemMail(options: MailSendOptions): Promise<MailSend
 }
 
 export async function sendVerificationMail(to: string, url: string, opts?: MailCallOptions) {
-  return sendSystemMail({ to, ...mailTexts.verification(url), template: "email_verification", ...opts });
+  return sendSystemMail({ to, ...mailTexts.verification(url, currentMailLang(url)), template: "email_verification", ...opts });
 }
 
 export async function sendPasswordResetMail(to: string, url: string, opts?: MailCallOptions) {
-  return sendSystemMail({ to, ...mailTexts.passwordReset(url), template: "password_reset", ...opts });
+  return sendSystemMail({ to, ...mailTexts.passwordReset(url, currentMailLang(url)), template: "password_reset", ...opts });
 }
 
 export async function sendMagicLinkMail(to: string, url: string, opts?: MailCallOptions) {
-  return sendSystemMail({ to, ...mailTexts.magicLink(url), template: "magic_link", ...opts });
+  return sendSystemMail({ to, ...mailTexts.magicLink(url, currentMailLang(url)), template: "magic_link", ...opts });
 }
 
 export async function sendWelcomeMail(to: string, name: string, opts?: MailCallOptions) {
-  return sendSystemMail({ to, ...mailTexts.welcome(name), template: "welcome", ...opts });
+  return sendSystemMail({ to, ...mailTexts.welcome(name, currentMailLang()), template: "welcome", ...opts });
 }
 
 export async function sendSecurityNoticeMail(to: string, eventSummary: string, opts?: MailCallOptions) {
-  return sendSystemMail({ to, ...mailTexts.securityNotice(eventSummary), template: "security_notice", ...opts });
+  return sendSystemMail({ to, ...mailTexts.securityNotice(eventSummary, currentMailLang()), template: "security_notice", ...opts });
 }
 
 export async function sendExistingAccountMail(to: string, opts?: MailCallOptions) {
-  return sendSystemMail({ to, ...mailTexts.existingAccount(), template: "existing_account", ...opts });
+  return sendSystemMail({ to, ...mailTexts.existingAccount(currentMailLang()), template: "existing_account", ...opts });
 }
 
 export async function sendLocalMail(to: string, subject: string, body: string) {

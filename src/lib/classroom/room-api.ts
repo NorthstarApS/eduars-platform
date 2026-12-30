@@ -11,11 +11,11 @@ import {
   leaveStudent,
   heartbeatStudent,
   postEvent,
-  postManyEvents,
   simulateClassAnswers,
   publicRoom,
+  roomView,
+  studentRoom,
   setPayload,
-  studentViewRoom,
   type RoomKind,
 } from "./rooms";
 
@@ -60,6 +60,27 @@ async function ready(code?: string) {
     /* database may be unavailable in isolated engine tests */
   }
   return store;
+}
+
+type Limited = { ok: false; error: "rate-limited"; retryAfterSec: number };
+
+/** Same limits and buckets as the REST routes. */
+async function limited(kind: "join" | "event", code: string): Promise<Limited | null> {
+  const limits = await import("../../server/live-limits.server");
+  const ip = await limits.currentClientIp();
+  const hit = kind === "join" ? limits.joinLimit(ip, code) : limits.eventLimit(ip, code);
+  return hit ? { ok: false, error: "rate-limited", retryAfterSec: hit.retryAfterSec } : null;
+}
+
+async function unknownCode(kind: "join" | "event" | "poll"): Promise<Limited | { ok: false; error: "missing" }> {
+  const limits = await import("../../server/live-limits.server");
+  const hit = limits.missingLimit(kind, await limits.currentClientIp());
+  return hit ? { ok: false, error: "rate-limited", retryAfterSec: hit.retryAfterSec } : { ok: false, error: "missing" };
+}
+
+function ownRoom(code: string, studentId: string) {
+  const room = getRoom(code);
+  return room ? studentRoom(room, studentId) : null;
 }
 
 async function persistOne(store: Awaited<ReturnType<typeof disk>>, code: string) {
@@ -117,20 +138,29 @@ export const joinLiveRoom = createServerFn({ method: "POST", strict: false })
     studentId: d.studentId ? String(d.studentId) : undefined,
   }))
   .handler(async ({ data }) => {
+    const blocked = await limited("join", data.code);
+    if (blocked) return blocked;
     const store = await ready(data.code);
     const result = joinStudent(data.code, data.name, data.studentId);
-    if (result.ok) await persistOne(store, data.code);
-    if (!result.ok) return result;
-    return { ...result, room: studentViewRoom(result.room) };
+    if (!result.ok) return result.error === "missing" ? unknownCode("join") : result;
+    await persistOne(store, data.code);
+    return { ...result, room: ownRoom(data.code, result.student.id) ?? result.room };
   });
 
 export const joinManyLiveRoom = createServerFn({ method: "POST", strict: false })
-  .validator((d: { code: string; count?: number }) => ({
+  .validator((d: { code: string; teacherToken: string; count?: number }) => ({
     code: String(d.code ?? "").toUpperCase(),
+    teacherToken: String(d.teacherToken ?? ""),
     count: Math.max(1, Math.min(40, Number(d.count ?? 35) || 35)),
   }))
   .handler(async ({ data }) => {
+    const blocked = await limited("join", data.code);
+    if (blocked) return blocked;
     const store = await ready(data.code);
+    const room = getRoom(data.code);
+    if (!room) return unknownCode("join");
+    // Fills the room with practice students, so it is the teacher's button only.
+    if (!verifyTeacherToken(room, data.teacherToken)) return { ok: false as const, error: "forbidden" as const };
     const names = Array.from({ length: data.count }, (_, i) => `Elev ${i + 1}`);
     const result = joinManyStudents(data.code, names);
     if (result.ok) await persistOne(store, data.code);
@@ -145,9 +175,9 @@ export const leaveLiveRoom = createServerFn({ method: "POST", strict: false })
   .handler(async ({ data }) => {
     const store = await ready(data.code);
     const result = leaveStudent(data.code, data.studentId);
-    if (result.ok) await persistOne(store, data.code);
     if (!result.ok) return result;
-    return { ...result, room: studentViewRoom(result.room) };
+    await persistOne(store, data.code);
+    return { ...result, room: ownRoom(data.code, data.studentId) ?? result.room };
   });
 
 export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
@@ -193,19 +223,17 @@ export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
   });
 
 export const pollLiveRoom = createServerFn({ method: "POST", strict: false })
-  .validator((d: { code: string; studentId?: string }) => ({
+  .validator((d: { code: string; studentId?: string; teacherToken?: string }) => ({
     code: String(d.code ?? "").toUpperCase(),
     studentId: d.studentId ? String(d.studentId) : "",
+    teacherToken: d.teacherToken ? String(d.teacherToken) : "",
   }))
   .handler(async ({ data }) => {
     await ready(data.code);
-    if (data.studentId) {
-      const beat = heartbeatStudent(data.code, data.studentId);
-      if (beat.ok) return { ok: true as const, room: studentViewRoom(beat.room) };
-    }
+    if (data.studentId) heartbeatStudent(data.code, data.studentId);
     const room = getRoom(data.code);
-    if (!room) return { ok: false as const, error: "missing" as const };
-    return { ok: true as const, room: publicRoom(room) };
+    if (!room) return unknownCode("poll");
+    return { ok: true as const, ...roomView(room, data) };
   });
 
 export const postLiveEvent = createServerFn({ method: "POST", strict: false })
@@ -216,36 +244,27 @@ export const postLiveEvent = createServerFn({ method: "POST", strict: false })
     studentId: d.studentId ? String(d.studentId) : undefined,
   }))
   .handler(async ({ data }) => {
+    const blocked = await limited("event", data.code);
+    if (blocked) return blocked;
+    if (!data.studentId) return { ok: false as const, error: "not-joined" as const };
     const store = await ready(data.code);
     const result = postEvent(data.code, data.type, data.body, data.studentId);
-    if (result.ok) await persistOne(store, data.code);
-    if (!result.ok || !data.studentId) return result;
-    return { ...result, room: studentViewRoom(result.room) };
+    if (!result.ok) return result.error === "missing" ? unknownCode("event") : result;
+    await persistOne(store, data.code);
+    return { ...result, room: ownRoom(data.code, data.studentId) ?? result.room };
   });
 
 export const simulateLiveAnswers = createServerFn({ method: "POST", strict: false })
-  .validator((d: { code: string }) => ({ code: String(d.code ?? "").toUpperCase() }))
-  .handler(async ({ data }) => {
-    const store = await ready(data.code);
-    const result = simulateClassAnswers(data.code);
-    if (result.ok) await persistOne(store, data.code);
-    return result;
-  });
-
-export const postManyLiveEvents = createServerFn({ method: "POST", strict: false })
-  .validator((d: { code: string; events: Array<{ type: string; body?: Record<string, JsonValue>; studentId?: string }> }) => ({
+  .validator((d: { code: string; teacherToken: string }) => ({
     code: String(d.code ?? "").toUpperCase(),
-    events: Array.isArray(d.events)
-      ? d.events.slice(0, 40).map((event) => ({
-          type: String(event.type ?? ""),
-          body: asObj(event.body),
-          studentId: event.studentId ? String(event.studentId) : undefined,
-        }))
-      : [],
+    teacherToken: String(d.teacherToken ?? ""),
   }))
   .handler(async ({ data }) => {
     const store = await ready(data.code);
-    const result = postManyEvents(data.code, data.events);
+    const room = getRoom(data.code);
+    if (!room) return { ok: false as const, error: "missing" as const };
+    if (!verifyTeacherToken(room, data.teacherToken)) return { ok: false as const, error: "forbidden" as const };
+    const result = simulateClassAnswers(data.code);
     if (result.ok) await persistOne(store, data.code);
     return result;
   });
