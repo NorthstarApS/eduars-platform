@@ -43,7 +43,7 @@ test("wave4-remain: lesson Numio overlay leaves Afslut lektion and Luk værktøj
   assert.match(lesson, /data-lesson-chrome="1"/);
   assert.match(lesson, /t\.live\.endLesson/);
   assert.match(board, /t\.board\.closeOverlay/);
-  assert.match(board, /setOverlay\(null\)/);
+  assert.match(board, /(?:setOverlay|requestOverlay)\(null\)/);
 });
 
 test("wave4-remain: de/sv/nb Teacher Remote strings are localized", () => {

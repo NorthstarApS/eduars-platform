@@ -5,10 +5,10 @@ import { formatMs, remainingFromEnd } from "../../lib/classroom/timer";
 import { blankBoard, type BoardRecord, type BoardWidget, type BoardWidgetType } from "../../lib/classroom/storage";
 import { toolById, type ToolId } from "../../lib/classroom/registry";
 import { dndMessages } from "../../lib/classroom/dnd-i18n";
-import { overlayInstanceId, widgetInstanceId } from "../../lib/classroom/numio-host";
+import { overlayInstanceId, readOverlayRecord, widgetInstanceId, writeOverlayRecord, type NumioStoredRecord } from "../../lib/classroom/numio-host";
 import { NoiseMeter } from "../classroom/NoiseMeter";
 import { useClassroom } from "../classroom/state";
-import { NumioFrame } from "./NumioFrame";
+import { NumioFrame, type NumioFrameHandle } from "./NumioFrame";
 import { Die } from "./StudioExtras";
 import { CoreTool } from "./CoreTool";
 import { canvasFor, clampWidget, placeWidget } from "../../lib/classroom/board-layout";
@@ -179,6 +179,7 @@ function BoardToolInner({
   const [zoom, setZoom] = useState(1);
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [overlay, setOverlay] = useState<ToolId | "numio" | null>(overlayProp ?? null);
+  const numioOverlayRef = useRef<NumioFrameHandle>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [boardSheet, setBoardSheet] = useState(false);
   const [paletteTab, setPaletteTab] = useState<"all" | "fav" | "recent" | "text" | "time" | "media" | "class">("all");
@@ -478,19 +479,38 @@ function BoardToolInner({
     [setDropRef],
   );
 
+  function flushNumioOverlay() {
+    if (overlay === "numio") numioOverlayRef.current?.flush();
+  }
+
+  function requestOverlay(next: ToolId | "numio" | null) {
+    flushNumioOverlay();
+    setOverlay(next);
+  }
+
+  function persistOverlayNumio(next: NumioStoredRecord) {
+    if (!board || !page) return;
+    const instanceId = overlayInstanceId(board.id, page.id);
+    setState((s) => ({ ...s, numio: writeOverlayRecord(s.numio, instanceId, next) }));
+  }
+
   const overlayDialog = overlay ? (
     <div className="edu-board-overlay" role="dialog" aria-label={t.board.toolsOnBoard}>
       <div className="edu-board-overlay-bar">
         <strong>{overlay === "numio" ? t.tools.numio.name : t.tools[overlay].name}</strong>
-        <button className="edu-btn" type="button" onClick={() => setOverlay(null)}>
+        <button className="edu-btn" type="button" onClick={() => requestOverlay(null)}>
           {t.board.closeOverlay}
         </button>
       </div>
       {overlay === "numio" ? (
         <NumioFrame
+          ref={numioOverlayRef}
           instanceId={overlayInstanceId(board?.id ?? "board", page?.id ?? "page")}
           title={t.tools.numio.name}
           className="edu-numio-frame edu-numio-overlay"
+          stored={readOverlayRecord(state.numio, overlayInstanceId(board?.id ?? "board", page?.id ?? "page"))}
+          conflictLabel={t.board.numioConflict}
+          onPersist={persistOverlayNumio}
         />
       ) : (
         <div className="edu-board-overlay-body">
@@ -689,19 +709,19 @@ function BoardToolInner({
             </div>
             <div className="edu-board-sheet-tools">
               {OVERLAYS.map((id) => (
-                <button key={id} type="button" className="edu-btn" onClick={() => { setOverlay(id); setBoardSheet(false); }}>
+                <button key={id} type="button" className="edu-btn" onClick={() => { requestOverlay(id); setBoardSheet(false); }}>
                   {id === "numio" ? t.tools.numio.name : t.tools[id].name}
                 </button>
               ))}
               {board.pages.map((_, i) => (
-                <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => patch((b) => ({ ...b, active: i }))}>
+                <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, active: i })); }}>
                   {t.board.page} {i + 1}
                 </button>
               ))}
               <button
                 className="edu-btn"
                 type="button"
-                onClick={() => patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length }))}
+                onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length })); }}
               >
                 {t.board.addPage}
               </button>
@@ -824,14 +844,14 @@ function BoardToolInner({
         <>
           <div className="edu-row edu-board-pager" style={{ justifyContent: "center", marginTop: 8 }}>
             {board.pages.map((_, i) => (
-              <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => patch((b) => ({ ...b, active: i }))}>
+              <button key={i} className="edu-pill" type="button" aria-current={i === board.active} onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, active: i })); }}>
                 {t.board.page} {i + 1}
               </button>
             ))}
             <button
               className="edu-btn"
               type="button"
-              onClick={() => patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length }))}
+              onClick={() => { flushNumioOverlay(); patch((b) => ({ ...b, pages: [...b.pages, { id: uid("page"), widgets: [], background: page.background }], active: b.pages.length })); }}
             >
               {t.board.addPage}
             </button>
@@ -864,7 +884,7 @@ function BoardToolInner({
 
           <nav className="edu-dock edu-dock-art edu-board-overlays" aria-label={t.board.toolsOnBoard}>
             {OVERLAYS.map((id) => (
-              <button key={id} type="button" className="edu-dock-btn" onClick={() => setOverlay(id)}>
+              <button key={id} type="button" className="edu-dock-btn" onClick={() => requestOverlay(id)}>
                 <img src={toolById(id)?.illustration ?? "/illustrations/v2/tavle.svg"} alt="" width={36} height={36} />
                 <span>{id === "numio" ? t.tools.numio.name : t.tools[id].name}</span>
               </button>
@@ -935,7 +955,7 @@ function BoardToolInner({
       ) : presentation || state.mode === "classroom" ? (
         <nav className="edu-dock edu-dock-art edu-board-overlays keep" aria-label={t.board.toolsOnBoard}>
           {OVERLAYS.map((id) => (
-            <button key={id} type="button" className="edu-dock-btn" onClick={() => setOverlay(id)}>
+            <button key={id} type="button" className="edu-dock-btn" onClick={() => requestOverlay(id)}>
               <img src={toolById(id)?.illustration ?? "/illustrations/v2/tavle.svg"} alt="" width={36} height={36} />
               <span>{id === "numio" ? t.tools.numio.name : t.tools[id].name}</span>
             </button>
@@ -1355,7 +1375,34 @@ function WidgetInner({
   if (widget.type === "clock") return <LiveClock />;
   if (widget.type === "timer") return <BoardTimer widget={widget} onChange={onChange} startLabel={t.start} pauseLabel={t.pause} resetLabel={t.reset} />;
   if (widget.type === "numio") {
-    return <NumioFrame instanceId={widgetInstanceId(widget.id)} title={t.board.numio} className="edu-numio-frame edu-numio-widget" />;
+    const instanceId = widgetInstanceId(widget.id);
+    const stored: NumioStoredRecord = {
+      numioDoc: typeof widget.data.numioDoc === "string" ? widget.data.numioDoc : typeof widget.data.json === "string" ? widget.data.json : undefined,
+      numioRev: typeof widget.data.numioRev === "number" ? widget.data.numioRev : typeof widget.data.revision === "number" ? widget.data.revision : undefined,
+      numioConflictDoc: typeof widget.data.numioConflictDoc === "string" ? widget.data.numioConflictDoc : undefined,
+      numioConflictRev: typeof widget.data.numioConflictRev === "number" ? widget.data.numioConflictRev : undefined,
+    };
+    return (
+      <NumioFrame
+        instanceId={instanceId}
+        title={t.board.numio}
+        className="edu-numio-frame edu-numio-widget"
+        stored={stored}
+        readOnly={readOnly}
+        conflictLabel={t.board.numioConflict}
+        onPersist={(next) =>
+          onChange({
+            ...widget,
+            data: {
+              ...widget.data,
+              ...next,
+              json: next.numioDoc ?? next.json,
+              revision: next.numioRev ?? next.revision,
+            },
+          })
+        }
+      />
+    );
   }
   if (widget.type === "schedule") {
     const blocks = (widget.data.blocks as Array<{ title: string; minutes: number }>) ?? [];

@@ -549,7 +549,8 @@
   border-radius: 18px; z-index: 8; display: flex; flex-direction: column; overflow: hidden;
   box-shadow: var(--edu-shadow);
 }
-.edu-board-overlay:has(> .edu-numio-overlay) {
+.edu-board-overlay:has(.edu-numio-overlay),
+.edu-board-overlay:has(.edu-numio-host) {
   position: fixed;
   inset: 12px;
   z-index: 30;
@@ -560,6 +561,12 @@
   z-index: 40;
 }
 .edu-lesson-live .edu-board-overlay:has(> .edu-numio-overlay) {
+  position: absolute;
+  inset: 8px;
+  z-index: 20;
+  max-height: none;
+}
+.edu-lesson-live .edu-board-overlay:has(> .edu-numio-host) {
   position: absolute;
   inset: 8px;
   z-index: 20;
@@ -577,9 +584,15 @@
 }
 .edu-board-overlay .edu-numio-frame,
 .edu-numio-overlay { min-height: 0; height: 100%; flex: 1 1 auto; }
+.edu-board-overlay > .edu-numio-host { flex: 1 1 auto; min-height: 0; }
 .edu-widget[data-type="numio"] { padding: 0; touch-action: auto; }
 .edu-widget .edu-numio-frame,
 .edu-numio-widget { min-height: 0; height: 100%; flex: none; display: block; }
+.edu-numio-host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: 100%; }
+.edu-widget .edu-numio-host { height: 100%; }
+.edu-numio-conflict {
+  margin: 0; padding: 6px 10px; background: #fff4d6; color: #5c4300; font-size: 13px; flex: 0 0 auto;
+}
 .edu-yt-host, .edu-yt-host iframe { width: 100%; min-height: 420px; border: 0; }
 .edu-board-canvas[data-bg="chalk"] {
   background:
