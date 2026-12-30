@@ -608,12 +608,27 @@ function tafelName(date) {
   return "Tafel " + z(d.getDate()) + "." + z(d.getMonth() + 1) + "." + d.getFullYear() + " " + z(d.getHours()) + "." + z(d.getMinutes()) + ".tafel";
 }
 
+function keepMathFigDoc(doc) {
+  if (!doc || typeof doc !== "object") return false;
+  if (doc.schemaVersion === 1 && Array.isArray(doc.objects)) return true;
+  if (doc.schema === "numio-cas-v1" && Array.isArray(doc.rows)) return true;
+  if (doc.schema === "numio-prob-v1") return true;
+  if (doc.schema === "numio-sci-v1") return true;
+  if (doc.schema === "numio-space3-v1" && doc.mathDoc && doc.mathDoc.schemaVersion === 1 && Array.isArray(doc.mathDoc.objects)) return true;
+  return false;
+}
+
 function tafelClean(d) {
   if (!d || typeof d !== "object" || !Array.isArray(d.objs)) return null;
   const objs = [];
-  for (const o of d.objs.slice(0, 20000)) {
+  for (const raw of d.objs.slice(0, 20000)) {
+    let o = raw;
     if (!o || typeof o !== "object" || typeof o.t !== "string" || !/^\w{1,20}$/.test(o.t)) continue;
-    if (o.t === "img" && !(typeof o.src === "string" && /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(o.src))) continue;
+    if ((o.t === "img" || o.t === "mathfig") && !(typeof o.src === "string" && /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(o.src))) continue;
+    if (o.t === "mathfig") {
+      if (![o.x, o.y, o.bw, o.bh].every((n) => typeof n === "number" && Number.isFinite(n))) continue;
+      if (o.mathDoc && !keepMathFigDoc(o.mathDoc)) o = { ...o, mathDoc: null };
+    }
     objs.push(o);
   }
   const S = d.S && typeof d.S === "object" ? d.S : {};
@@ -621,6 +636,7 @@ function tafelClean(d) {
     objs, S, solD: d.solD || null, solSk: d.solSk || null,
     geo: d.geo || null, comp: d.comp || null, lin: d.lin || null,
     fns: Array.isArray(d.fns) ? d.fns : null,
+    mathDoc: d.mathDoc && typeof d.mathDoc === "object" && d.mathDoc.schemaVersion === 1 && Array.isArray(d.mathDoc.objects) ? d.mathDoc : null,
   };
 }
 

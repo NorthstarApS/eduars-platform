@@ -6,6 +6,12 @@
 <title>Numio</title>
 <meta name="robots" content="noindex, follow">
 <link rel="icon" href="numio-mark.jpg">
+<link rel="stylesheet" href="math/workshop.css">
+<link rel="stylesheet" href="math/graph-workshop.css">
+<link rel="stylesheet" href="math/sci-workshop.css">
+<link rel="stylesheet" href="math/prob-workshop.css">
+<link rel="stylesheet" href="math/cas-workshop.css">
+<link rel="stylesheet" href="math/space3-workshop.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -247,6 +253,8 @@
         <button class="btn" type="button" id="fotoBtn"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Foto</button>
         <button class="btn" type="button" id="bilderBtn"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>Tafelbilder</button>
         <button class="btn" type="button" id="printBtn"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><path d="M6 18h12v-5H6z"/><path d="M6 14H4a1 1 0 0 1-1-1V10h18v3a1 1 0 0 1-1 1h-2"/></svg>Drucken</button>
+        <button class="btn" type="button" id="mathWorkshopBtn">Matematikværksted</button>
+        <a class="btn" id="gameMode" href="game.html">Spil</a>
         <select id="lang" aria-label="Sprog">
           <option value="da">Dansk</option>
           <option value="de">Deutsch</option>
@@ -420,6 +428,12 @@
 </div>
 <script src="engine.js"></script>
 <script src="i18n.js"></script>
+<script type="module" src="math/workshop.js"></script>
+<script type="module" src="math/graph-workshop.js"></script>
+<script type="module" src="math/sci-workshop.js"></script>
+<script type="module" src="math/prob-workshop.js"></script>
+<script type="module" src="math/cas-workshop.js"></script>
+<script type="module" src="math/space3-workshop.js"></script>
 <script>
 const K0 = 52;
 const WIDTHS = [0.035, 0.07, 0.13];
@@ -886,10 +900,25 @@ function commitMarker(o) {
   save();
 }
 
+function currentMathDoc() {
+  if (window.NumioMath && typeof window.NumioMath.getDocument === "function") return window.NumioMath.getDocument();
+  return window.__numioMathDoc || undefined;
+}
+function boardPersistKey() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const inst = params.get("mtInstance");
+    if (inst && /^[A-Za-z0-9:_-]{1,120}$/.test(inst)) return "mathetavle-v1:" + inst;
+    if (window.parent !== window) return null;
+  } catch (e) { /* fall through to standalone key */ }
+  return "mathetavle-v1";
+}
 function saveNow() {
   clearTimeout(saveT); saveT = 0;
+  const key = boardPersistKey();
+  if (!key) return;
   try {
-    localStorage.setItem("mathetavle-v1", JSON.stringify({ objs, S, geo, comp, lin, fns, fshow, fstep, fnReady, calc, solD, solSk }));
+    localStorage.setItem(key, JSON.stringify({ objs, S, geo, comp, lin, fns, fshow, fstep, fnReady, calc, solD, solSk, mathDoc: currentMathDoc() }));
   } catch (e) {
     toast(t("toast.full"), 4000);
   }
@@ -897,9 +926,12 @@ function saveNow() {
 function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 900); }
 function load() {
   try {
-    const d = JSON.parse(localStorage.getItem("mathetavle-v1") || "null");
+    const key = boardPersistKey();
+    if (!key) return;
+    const d = JSON.parse(localStorage.getItem(key) || "null");
     if (!d || !Array.isArray(d.objs)) return;
     objs = d.objs;
+    if (d.mathDoc && typeof d.mathDoc === "object") window.__numioMathDoc = d.mathDoc;
     Object.assign(S, d.S || {});
     Object.assign(geo, d.geo || {});
     Object.assign(lin, d.lin || {});
@@ -1023,7 +1055,13 @@ function strokeOf(o) {
   ctx.lineWidth = (o.hl ? HLW : WIDTHS)[o.w] * view.k;
 }
 const imgCache = new Map();
+function isPic(o) {
+  return o && (o.t === "img" || o.t === "mathfig");
+}
 function drawObj(o, dims) {
+  if (o.t === "mathfig" && o.src) {
+    o = { ...o, t: "img" };
+  }
   if (o.t === "img") {
     let im = imgCache.get(o.src);
     if (!im) {
@@ -1425,7 +1463,7 @@ function objBox(o) {
   else if (o.t === "circle") { add([o.m[0] - o.r, o.m[1] - o.r]); add([o.m[0] + o.r, o.m[1] + o.r]); }
   else if (o.t === "carc") for (const [a, c] of arcPieces(o)) { add(a); add(c); }
   else if (o.t === "angle") { add(o.a); add(o.s); add(o.b); }
-  else if (o.t === "img") { add([o.x, o.y]); add([o.x + o.bw, o.y + o.bh]); }
+  else if (o.t === "img" || o.t === "mathfig") { add([o.x, o.y]); add([o.x + o.bw, o.y + o.bh]); }
   if (b.x0 === Infinity) return null;
   return b;
 }
@@ -1515,7 +1553,7 @@ function segMeets(a, b, region) {
 function meets(o, region) {
   const box = objBox(o);
   if (!box || (region.box && !boxesOverlap(box, region.box))) return false;
-  if (o.t === "img") {
+  if (isPic(o)) {
     const corners = [[o.x, o.y], [o.x + o.bw, o.y], [o.x + o.bw, o.y + o.bh], [o.x, o.y + o.bh]];
     return corners.every((c) => regionInside(c, region));
   }
@@ -1559,7 +1597,7 @@ function hitTap(o, p, type) {
     return false;
   }
   if (o.t === "angle") return dist(p, o.s) <= tol || distSeg(p, o.a, o.s) <= tol || distSeg(p, o.s, o.b) <= tol;
-  if (o.t === "img") return p[0] >= o.x && p[0] <= o.x + o.bw && p[1] >= o.y && p[1] <= o.y + o.bh;
+  if (o.t === "img" || o.t === "mathfig") return p[0] >= o.x && p[0] <= o.x + o.bw && p[1] >= o.y && p[1] <= o.y + o.bh;
   if (o.t === "free") {
     const pts = o.pts || [];
     if (pts.length === 1) return dist(p, pts[0]) <= tol;
@@ -1607,7 +1645,7 @@ function selMap(o, M, f) {
   else if (o.t === "pt") n.p = M(o.p);
   else if (o.t === "circle" || o.t === "carc") { n.m = M(o.m); n.r = o.r * f; }
   else if (o.t === "angle") { n.a = M(o.a); n.s = M(o.s); n.b = M(o.b); }
-  else if (o.t === "img") {
+  else if (isPic(o)) {
     const a = M([o.x, o.y]), b = M([o.x + o.bw, o.y + o.bh]);
     n.x = Math.min(a[0], b[0]); n.y = Math.min(a[1], b[1]);
     n.bw = Math.abs(b[0] - a[0]); n.bh = Math.abs(b[1] - a[1]);
@@ -2315,8 +2353,8 @@ function pushHist(hist, expr, shown) {
 function draw() {
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawBg();
-  for (const o of objs) if (o.t === "img") drawObj(o, false);
-  for (const o of objs) if (o.t !== "img") drawObj(o, S.dims);
+  for (const o of objs) if (isPic(o)) drawObj(o, false);
+  for (const o of objs) if (!isPic(o)) drawObj(o, S.dims);
   drawFns();
   if (op) {
     if (op.kind === "free") {
@@ -2719,7 +2757,7 @@ function eraseAt(p) {
     else if (o.t === "pt" && dist(p,o.p) <= r) hit = true;
     else if (o.t === "circle" && Math.abs(dist(p,o.m)-o.r) <= r) hit = true;
     else if (o.t === "angle" && (dist(p,o.s) <= r || dist(p,o.a) <= r || dist(p,o.b) <= r)) hit = true;
-    else if (o.t === "img" && p[0] >= o.x && p[0] <= o.x + o.bw && p[1] >= o.y && p[1] <= o.y + o.bh) hit = true;
+    else if (isPic(o) && p[0] >= o.x && p[0] <= o.x + o.bw && p[1] >= o.y && p[1] <= o.y + o.bh) hit = true;
     else if (o.t === "carc" && Math.abs(dist(p, o.m) - o.r) <= r) {
       let rel = Math.atan2(p[1] - o.m[1], p[0] - o.m[0]) - o.a1;
       rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
@@ -3528,7 +3566,7 @@ document.getElementById("calcGrip").addEventListener("pointerdown", (e) => {
 function imgAt(p) {
   for (let i = objs.length - 1; i >= 0; i--) {
     const o = objs[i];
-    if (o.t === "img" && p[0] >= o.x && p[0] <= o.x + o.bw && p[1] >= o.y && p[1] <= o.y + o.bh) return o;
+    if (isPic(o) && p[0] >= o.x && p[0] <= o.x + o.bw && p[1] >= o.y && p[1] <= o.y + o.bh) return o;
   }
   return null;
 }
@@ -3539,6 +3577,50 @@ function addPhoto(src, pw, ph) {
   pushUndo();
   objs.unshift({ t:"img", x:m[0] - bw / 2, y:m[1] - bh / 2, bw, bh, src });
   save(); draw();
+}
+function insertMathFig(src, mathDoc) {
+  if (typeof src !== "string" || !/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(src)) return false;
+  const im = new Image();
+  im.onload = () => {
+    const bw = Math.min(12, Math.max(3, im.naturalWidth / 90));
+    const bh = bw * (im.naturalHeight / Math.max(1, im.naturalWidth));
+    const m = toWorld(W / 2, H / 2);
+    pushUndo();
+    const fig = { t: "mathfig", x: m[0] - bw / 2, y: m[1] - bh / 2, bw, bh, src, mathDoc: mathDoc && typeof mathDoc === "object" ? mathDoc : null };
+    objs.unshift(fig);
+    imgSel = fig;
+    S.tool = "hand";
+    save(); draw(); sync();
+  };
+  im.src = src;
+  return true;
+}
+window.NumioMathInsert = insertMathFig;
+function openMathFig(fig) {
+  if (!fig || fig.t !== "mathfig") return false;
+  if (fig.mathDoc && fig.mathDoc.schema === "numio-prob-v1" && window.NumioProb && typeof window.NumioProb.load === "function") {
+    window.NumioProb.load(fig.mathDoc);
+    if (typeof window.NumioProb.open === "function") window.NumioProb.open();
+    return true;
+  }
+  if (fig.mathDoc && fig.mathDoc.schema === "numio-cas-v1" && window.NumioCas && typeof window.NumioCas.load === "function") {
+    window.NumioCas.load(fig.mathDoc);
+    if (typeof window.NumioCas.open === "function") window.NumioCas.open();
+    return true;
+  }
+  if (fig.mathDoc && fig.mathDoc.schema === "numio-space3-v1" && window.NumioSpace3 && typeof window.NumioSpace3.load === "function") {
+    window.NumioSpace3.load(fig.mathDoc);
+    if (typeof window.NumioSpace3.open === "function") window.NumioSpace3.open();
+    return true;
+  }
+  if (fig.mathDoc && window.NumioMath && typeof window.NumioMath.loadDocument === "function") {
+    window.NumioMath.loadDocument(fig.mathDoc);
+  }
+  const objs = (fig.mathDoc && fig.mathDoc.objects) || [];
+  const graphish = objs.some((o) => o && (o.kind === "function" || o.kind === "scalar" || o.kind === "scatter"));
+  if (graphish && window.NumioGraph && typeof window.NumioGraph.open === "function") window.NumioGraph.open();
+  else if (window.NumioMath && typeof window.NumioMath.open === "function") window.NumioMath.open();
+  return true;
 }
 function readImageFile(file) {
   if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type) || file.size > 12 * 1024 * 1024) {
@@ -3995,6 +4077,13 @@ function mountParity() {
   const imgEnd = (e) => { pts.delete(e.pointerId); if (!pts.size) { box._g = null; save(); } };
   box.addEventListener("pointerup", imgEnd);
   box.addEventListener("pointercancel", imgEnd);
+  box.addEventListener("dblclick", (e) => {
+    if (!imgSel || imgSel.t !== "mathfig") return;
+    if (e.target.closest("i")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openMathFig(imgSel);
+  });
   document.getElementById("png").onclick = () => { document.getElementById("expMenu").hidden = true; xOpen("png"); };
   document.getElementById("pdf").onclick = () => { document.getElementById("expMenu").hidden = true; xOpen("pdf"); };
   document.getElementById("mtf").onclick = () => {
@@ -4070,7 +4159,7 @@ function mountParity() {
   document.querySelectorAll("#xfit button").forEach((b) => { b.onclick = () => { pdfFit = b.dataset.fit === "1"; xSync(); }; });
   window.MT.saveFile = () => document.getElementById("mtf").click();
   window.MT.thumb = boardThumb;
-  window.MT.selectImage = () => { const o = objs.filter((q) => q.t === "img").pop(); if (o) { imgSel = o; S.tool = "hand"; sync(); draw(); } return !!o; };
+  window.MT.selectImage = () => { const o = objs.filter((q) => isPic(q)).pop(); if (o) { imgSel = o; S.tool = "hand"; sync(); draw(); } return !!o; };
   const prevOpen = window.MT.open;
   const intro = document.getElementById("intro");
   document.getElementById("introGo").onclick = () => { intro.hidden = true; showHelp(0); };
@@ -4225,9 +4314,9 @@ function mountReference() {
     }
   });
   window.MT = {
-    getState() { saveNow(); return JSON.stringify({ objs, S, geo, comp, lin, fns, fshow, fstep, fnReady, calc, solD, solSk }); },
+    getState() { saveNow(); return JSON.stringify({ objs, S, geo, comp, lin, fns, fshow, fstep, fnReady, calc, solD, solSk, mathDoc: currentMathDoc() }); },
     isEmpty() { return objs.length === 0; },
-    hasImage() { return objs.some((o) => o.t === "img"); },
+    hasImage() { return objs.some((o) => isPic(o)); },
     addImage(src, pw, ph) { if (typeof src !== "string" || !pw || !ph) return false; addPhoto(src, pw, ph); return true; },
     open(json) {
       try {
@@ -4241,6 +4330,15 @@ function mountReference() {
         if (d.comp && typeof d.comp === "object") Object.assign(comp, d.comp);
         if (d.lin && typeof d.lin === "object") Object.assign(lin, d.lin);
         if (Array.isArray(d.fns)) fns = d.fns;
+        if (d.mathDoc && typeof d.mathDoc === "object") {
+          window.__numioMathDoc = d.mathDoc;
+          if (window.NumioMath && typeof window.NumioMath.loadDocument === "function") {
+            if (!window.NumioMath.loadDocument(d.mathDoc)) return false;
+          }
+        } else {
+          window.__numioMathDoc = undefined;
+          if (window.NumioMath && typeof window.NumioMath.resetDocument === "function") window.NumioMath.resetDocument();
+        }
         saveNow(); draw(); sync(); paintSol();
         return true;
       } catch (err) { return false; }
@@ -4257,6 +4355,12 @@ paintSol();
 renderSci();
 document.getElementById("lang").onchange = (e) => applyLang(e.target.value);
 applyLang(LANG);
+cv.addEventListener("dblclick", (e) => {
+  const r = cv.getBoundingClientRect();
+  const p = toWorld(e.clientX - r.left, e.clientY - r.top);
+  const fig = imgAt(p);
+  if (fig && fig.t === "mathfig") openMathFig(fig);
+});
 </script>
 </body>
 </html>
