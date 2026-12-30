@@ -18,18 +18,53 @@ export function pathAfterLogin(locale: string, name: string | null): string | nu
   return name === CLAIM_RETURN ? localePath(locale as Locale, "/konto/indloes/") : null;
 }
 
-// Only in memory: survives the way to the login page and back, but not a reload or a closed tab.
+// Ordinary login keeps the code in memory only. OIDC leaves the page, so a same-tab session copy is written only for that round trip.
 const HOLD_MS = 30 * 60_000;
+const SESSION_KEY = "eduars.skoleabc.claim";
 let held: { code: string; until: number } | null = null;
+
+function readSessionClaim(now = Date.now()): string {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { code?: string; until?: number };
+    if (!parsed.code || !parsed.until || parsed.until <= now) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return "";
+    }
+    return parsed.code;
+  } catch {
+    return "";
+  }
+}
+
+function writeSessionClaim(code: string, until: number) {
+  try {
+    if (!code) sessionStorage.removeItem(SESSION_KEY);
+    else sessionStorage.setItem(SESSION_KEY, JSON.stringify({ code, until }));
+  } catch {
+    /* private mode can block sessionStorage */
+  }
+}
 
 export function holdClaimCode(code: string, now = Date.now()) {
   held = code ? { code, until: now + HOLD_MS } : null;
 }
 
+/** Copy the in-memory code into same-tab session storage before an OIDC redirect. */
+export function stashClaimForRedirect(now = Date.now()) {
+  const code = held && held.until > now ? held.code : readSessionClaim(now);
+  if (!code) return;
+  const until = held?.until ?? now + HOLD_MS;
+  held = { code, until };
+  writeSessionClaim(code, until);
+}
+
 /** Gives the code once and forgets it. */
 export function takeHeldClaimCode(now = Date.now()): string {
-  const code = held && held.until > now ? held.code : "";
+  const code = held && held.until > now ? held.code : readSessionClaim(now);
   held = null;
+  writeSessionClaim("", 0);
   return code;
 }
 

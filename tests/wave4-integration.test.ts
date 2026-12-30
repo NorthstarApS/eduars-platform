@@ -78,11 +78,11 @@ test("wave4: incomplete numio payload is rejected", () => {
   assert.equal(readNumioRecord(stored, "overlay:a:b").revision, 1);
 });
 
-test("wave4: remote UI and Numio host are wired, OIDC stays unconfigured on this branch", () => {
+test("wave4: remote UI and Numio host are wired, OIDC stays optional until owner clients exist", () => {
   assert.match(remoteUi, /\/api\/remote\/command/);
   assert.match(remoteUi, /traffic.set/);
   assert.match(board, /NumioFrame/);
-  assert.doesNotMatch(auth, /google|microsoft|oidc/i);
+  assert.match(auth, /oidc/i);
   assert.match(konto, /signOut/);
   assert.match(konto, /sso/);
   assert.match(presentSync, /isTeacherRemotePath/);

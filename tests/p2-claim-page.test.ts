@@ -8,6 +8,7 @@ import {
   cleanClaimCode,
   holdClaimCode,
   pathAfterLogin,
+  stashClaimForRedirect,
   takeHeldClaimCode,
 } from "../src/lib/skoleabc-claim.ts";
 import { ensurePersonalWorkspace } from "../src/server/authz.server.ts";
@@ -135,6 +136,31 @@ test("P2 claim: the code is read only from the part after #, and kept only brief
   assert.equal(takeHeldClaimCode(1000 + 31 * 60_000), "");
 });
 
+
+test("P2 claim: OIDC redirect keeps the SkoleABC code in the same tab only", () => {
+  const store = new Map<string, string>();
+  const original = globalThis.sessionStorage;
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value); },
+      removeItem: (key: string) => { store.delete(key); },
+    },
+  });
+  try {
+    holdClaimCode("claim_oidc", 1000);
+    assert.equal(store.size, 0, "ordinary login stays in memory");
+    stashClaimForRedirect(1500);
+    holdClaimCode("", 1600);
+    assert.equal(takeHeldClaimCode(2000), "claim_oidc");
+    assert.equal(takeHeldClaimCode(2000), "", "given once");
+    assert.equal(store.size, 0);
+  } finally {
+    if (original === undefined) delete (globalThis as { sessionStorage?: Storage }).sessionStorage;
+    else Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: original });
+  }
+});
 test("P2 claim: after login only the claim page is an accepted destination", () => {
   assert.equal(pathAfterLogin("de-de", "indloes"), "/de-de/konto/indloes/");
   for (const name of [null, "", "https://evil.test", "//evil.test", "/klasse/", "../indloes", "javascript:alert(1)"]) assert.equal(pathAfterLogin("da-dk", name), null);

@@ -52,6 +52,10 @@ const IP_RULES: Record<string, Rule> = {
   "/request-password-reset": { max: 60, windowMs: MIN },
   "/reset-password": { max: 60, windowMs: MIN },
   "/send-verification-email": { max: 60, windowMs: MIN },
+  "/sign-in/social": { max: 60, windowMs: MIN },
+  "/link-social": { max: 30, windowMs: MIN },
+  "/unlink-account": { max: 30, windowMs: MIN },
+  "/callback/:id": { max: 120, windowMs: MIN },
 };
 /** All POST calls to auth from one IP. */
 export const IP_TOTAL_RULE: Rule = { max: 300, windowMs: MIN };

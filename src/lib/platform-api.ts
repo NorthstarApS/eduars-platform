@@ -1,20 +1,48 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ClassroomState } from "./classroom/storage";
+import type { OidcProviderId } from "../server/oidc.server";
+
+export type LinkedAccountInfo = {
+  id: string;
+  providerId: string;
+  createdAt: string;
+};
 
 export const getPlatformSession = createServerFn({ method: "GET" }).handler(async () => {
   const { currentSession } = await import("../server/session.server");
   const { entitlementsFor } = await import("../server/entitlements.server");
   const { rolesFor, ensurePersonalWorkspace } = await import("../server/authz.server");
+  const { enabledOidcProviders } = await import("../server/oidc.server");
+  const { query } = await import("../server/db.server");
+  const enabledProviders: OidcProviderId[] = enabledOidcProviders();
   const session = await currentSession();
   if (!session?.user) {
-    return { user: null, workspaceId: null, roles: ["guest"] as string[], entitlements: await entitlementsFor(null) };
+    return {
+      user: null,
+      workspaceId: null,
+      roles: ["guest"] as string[],
+      entitlements: await entitlementsFor(null),
+      enabledProviders,
+      linkedAccounts: [] as LinkedAccountInfo[],
+    };
   }
   const workspaceId = await ensurePersonalWorkspace(session.user.id, session.user.name || "Lærer");
+  const accountsRes = await query<{ id: string; providerId: string; createdAt: Date | string }>(
+    `select id, "providerId", "createdAt" from account where "userId" = $1 order by "createdAt" asc`,
+    [session.user.id],
+  );
+  const linkedAccounts: LinkedAccountInfo[] = accountsRes.rows.map((row) => ({
+    id: row.id,
+    providerId: row.providerId,
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+  }));
   return {
     user: { id: session.user.id, email: session.user.email, name: session.user.name, emailVerified: session.user.emailVerified },
     workspaceId,
     roles: await rolesFor(session.user.id),
     entitlements: await entitlementsFor(session.user.id),
+    enabledProviders,
+    linkedAccounts,
   };
 });
 

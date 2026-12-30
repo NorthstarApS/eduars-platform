@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { Pool } from "pg";
@@ -27,6 +27,7 @@ import {
   startMailRetryWorker,
 } from "./mail.server";
 import { securityEvents } from "./mail-texts";
+import { eduarsOidcPlugin, isSafeRedirectUrl } from "./oidc.server";
 import { checkRateLimit, rateLimitResponse } from "./rate-limit.server";
 import { redactSecrets } from "./redact";
 import { isLocale, localePath } from "../lib/site";
@@ -36,6 +37,9 @@ const dbUrl = isProductionMode()
   : optionalEnv("DATABASE_URL") || "postgres://127.0.0.1:5432/eduars_dev";
 
 const pool = new Pool({ connectionString: dbUrl });
+const authBaseUrl = optionalEnv("BETTER_AUTH_URL", "http://127.0.0.1:4177");
+const OIDC_PROVIDER_IDS = new Set(["google", "microsoft"]);
+const OIDC_LINK_FRESH_AGE_MS = 15 * 60 * 1000;
 
 /**
  * Points straight at the form with the token in the fragment. Browsers never send the fragment,
@@ -55,8 +59,22 @@ async function revokePendingTokens(user: { id: string; email: string }) {
   ]);
 }
 
-async function afterPasswordChange(user: { id: string; email: string }, event: string) {
+/**
+ * Defense-in-depth against reverse pre-account takeover:
+ * if an unverified account somehow held an OIDC link before the mailbox owner proved
+ * ownership via email verification, magic link or password reset, remove those OIDC links
+ * and revoke any pre-existing sessions.
+ */
+async function stripPreVerificationOidcLinks(userId: string) {
+  await query(`delete from account where "userId" = $1 and "providerId" in ('google', 'microsoft')`, [userId]);
+  await query(`delete from session where "userId" = $1`, [userId]);
+}
+
+async function afterPasswordChange(user: { id: string; email: string; emailVerified?: boolean }, event: string) {
   try {
+    if (user.emailVerified === false) {
+      await stripPreVerificationOidcLinks(user.id);
+    }
     await revokePendingTokens(user);
     await sendSecurityNoticeMail(user.email, event, { background: true });
   } catch (err) {
@@ -65,12 +83,100 @@ async function afterPasswordChange(user: { id: string; email: string }, event: s
   }
 }
 
+function assertSafeOAuthRedirects(body: unknown) {
+  if (!body || typeof body !== "object") return;
+  const record = body as Record<string, unknown>;
+  for (const field of ["callbackURL", "errorCallbackURL", "newUserCallbackURL"] as const) {
+    const value = record[field];
+    if (value === undefined || value === null || value === "") continue;
+    if (typeof value !== "string" || !isSafeRedirectUrl(value, authBaseUrl)) {
+      throw new APIError("FORBIDDEN", {
+        code: "INVALID_CALLBACK_URL",
+        message: "Redirect URL is not allowed.",
+      });
+    }
+  }
+}
+
 export const auth = betterAuth({
   secret: validateAuthSecret(requiredEnv("BETTER_AUTH_SECRET")),
-  baseURL: optionalEnv("BETTER_AUTH_URL", "http://127.0.0.1:4177"),
+  baseURL: authBaseUrl,
   database: pool,
   advanced: {
     ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google", "microsoft"],
+      // Never auto-link an OIDC login to an existing local account by email (prevents nOAuth & pre-account takeover).
+      // Teachers with an existing account sign in with their existing method and link explicitly from /konto/.
+      disableImplicitLinking: true,
+      allowDifferentEmails: true,
+      allowUnlinkingAll: false,
+      requireLocalEmailVerified: true,
+    },
+    updateAccountOnSignIn: false,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user, ctx) => {
+          // Never create an account or session from an unverified OIDC email claim (closes reverse pre-account takeover).
+          // Teachers whose tenant does not emit xms_edov can verify via Eduars email/magic-link first and then link from /konto/.
+          if (ctx?.path === "/callback/:id" && !user.emailVerified) {
+            throw new APIError("FORBIDDEN", {
+              code: "oidc_email_not_verified",
+              message: "External provider did not verify email ownership.",
+            });
+          }
+          return { data: user };
+        },
+      },
+      update: {
+        after: async (user, ctx) => {
+          // Better Auth only runs updateUser({ emailVerified: true }) on /verify-email and /magic-link/verify
+          // when the account was previously unverified. Strip any pre-verification OIDC links and sessions.
+          if ((ctx?.path === "/verify-email" || ctx?.path === "/magic-link/verify") && user.emailVerified) {
+            await stripPreVerificationOidcLinks(user.id);
+          }
+        },
+      },
+    },
+    account: {
+      create: {
+        before: async (account) => {
+          if (!OIDC_PROVIDER_IDS.has(account.providerId)) return { data: account };
+          // Do not persist unnecessary OIDC provider access/refresh/id tokens.
+          return {
+            data: {
+              ...account,
+              accessToken: null,
+              refreshToken: null,
+              idToken: null,
+              accessTokenExpiresAt: null,
+              refreshTokenExpiresAt: null,
+            },
+          };
+        },
+      },
+      update: {
+        before: async (account) => {
+          if (account.providerId && !OIDC_PROVIDER_IDS.has(account.providerId)) return { data: account };
+          if (!("accessToken" in account) && !("refreshToken" in account) && !("idToken" in account)) return { data: account };
+          return {
+            data: {
+              ...account,
+              accessToken: null,
+              refreshToken: null,
+              idToken: null,
+              accessTokenExpiresAt: null,
+              refreshTokenExpiresAt: null,
+            },
+          };
+        },
+      },
+    },
   },
   emailAndPassword: {
     enabled: true,
@@ -119,6 +225,21 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       // Direct auth.api calls carry unfiltered headers, so only requests from handleAuthRequest have a trusted IP.
       enforceAuthLimits(ctx.path, ctx.body, ctx.request?.headers.get(CLIENT_IP_HEADER) ?? null, ctx.query);
+      if (ctx.path === "/sign-in/social" || ctx.path === "/link-social") {
+        assertSafeOAuthRedirects(ctx.body);
+      }
+      if (ctx.path === "/link-social" || ctx.path === "/unlink-account") {
+        const session = await getSessionFromCtx(ctx);
+        if (session) {
+          const createdAt = new Date(session.session.createdAt).getTime();
+          if (!Number.isFinite(createdAt) || Date.now() - createdAt >= OIDC_LINK_FRESH_AGE_MS) {
+            throw new APIError("FORBIDDEN", {
+              code: "SESSION_IS_NOT_FRESH",
+              message: "Session is not fresh. Please sign in again before changing linked accounts.",
+            });
+          }
+        }
+      }
       if (isPasswordCheckPath(ctx.path)) {
         const session = await getSessionFromCtx(ctx);
         if (session) enforcePasswordCheckLimit(session.user.id);
@@ -147,6 +268,7 @@ export const auth = betterAuth({
         await sendMagicLinkMail(email, url, { dedupeKey: token, background: true });
       },
     }),
+    eduarsOidcPlugin(),
     tanstackStartCookies(),
   ],
 });

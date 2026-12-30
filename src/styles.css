@@ -183,3 +183,56 @@ h2 { font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: -0.03em; }
   .hero, .grid.three, .grid.two, .feature-explorer, .footer-grid { grid-template-columns: 1fr; }
   .nav { flex-direction: column; align-items: flex-start; padding: 12px 0; }
 }
+
+/* OIDC login & account linking */
+.oidc-login-group {
+  margin-top: 20px;
+  max-width: 460px;
+}
+.oidc-actions {
+  margin-top: 0;
+  gap: 10px;
+}
+.oidc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-weight: 600;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+}
+.oidc-btn:hover {
+  border-color: var(--numio);
+}
+.oidc-divider {
+  margin: 14px 0 4px;
+  font-size: 0.9rem;
+}
+.oidc-panel {
+  margin: 24px 0;
+  max-width: 640px;
+}
+.oidc-account-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.oidc-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.oidc-account-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
