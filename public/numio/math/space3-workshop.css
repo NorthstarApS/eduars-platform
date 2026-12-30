@@ -1,0 +1,69 @@
+#mathSpace3[hidden] { display: none !important; }
+#mathSpace3 {
+  position: fixed; inset: 0; z-index: 43;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #F4F2FF; color: #18181B;
+  font: 14px/1.4 "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.m3-top {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  padding: 8px 10px; background: #fff; border-bottom: 1px solid #E4E0F4;
+  position: relative;
+}
+.m3-top strong { margin-right: auto; }
+.m3-top-bar, .m3-tools, .m3-view { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.m3-more { display: none; }
+.m3-body {
+  display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  min-height: 0;
+}
+.m3-panel {
+  background: #fff; border-right: 1px solid #E4E0F4;
+  overflow: auto; padding: 8px; display: grid; gap: 8px; align-content: start;
+}
+.m3-stage { position: relative; min-width: 0; min-height: 0; background: #f7f6ff; }
+#m3Canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+#m3Fallback {
+  position: absolute; inset: 0; overflow: auto; padding: 12px; background: #fff;
+}
+.m3-obj, .m3-measure {
+  border: 1px solid #E4E0F4; border-radius: 10px; padding: 8px; background: #fff;
+  min-height: 44px;
+}
+.m3-obj[aria-current="true"] { outline: 2px solid #5546D9; }
+.m3-panel label, .m3-tools label { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.m3-panel input, .m3-panel select, .m3-tools input, .m3-tools select {
+  font: inherit; min-height: 44px; padding: 6px 8px;
+  border: 1px solid #E4E0F4; border-radius: 8px; background: #fff;
+}
+#mathSpace3 button {
+  font: inherit; min-height: 44px; min-width: 44px; padding: 6px 10px;
+  border: 1px solid #E4E0F4; border-radius: 10px; background: #fff; cursor: pointer;
+}
+#mathSpace3 button[aria-pressed="true"] { outline: 2px solid #5546D9; }
+.m3-hint { padding: 8px 12px; background: #fff; border-top: 1px solid #E4E0F4; min-height: 40px; }
+#mathSpace3 :focus-visible { outline: 3px solid #5546D9; outline-offset: 2px; }
+#mathSpace3[data-board="1"] button, #mathSpace3[data-board="1"] input, #mathSpace3[data-board="1"] select {
+  min-height: 56px; min-width: 56px;
+}
+.m3-sliders { display: grid; gap: 6px; }
+.m3-sliders input[type="range"] { width: 100%; min-height: 44px; }
+#m3ZExpr, #m3Cx, #m3Cy, #m3Cz { min-width: 7rem; }
+#m3Res, #m3Opacity { min-width: 7rem; }
+@media (max-width: 900px) {
+  .m3-body { grid-template-columns: 1fr; grid-template-rows: minmax(180px, 1fr) minmax(160px, 42%); }
+  .m3-panel { border-right: 0; border-top: 1px solid #E4E0F4; }
+}
+@media (max-width: 700px), (max-width: 800px) and (max-height: 560px) {
+  .m3-more { display: inline-flex; align-items: center; justify-content: center; }
+  .m3-top-actions { display: none; width: 100%; flex-wrap: wrap; gap: 8px; }
+  .m3-top[data-more="1"] .m3-top-actions {
+    display: flex; position: absolute; left: 0; right: 0; top: 100%;
+    z-index: 46; background: #fff; padding: 8px; border-bottom: 1px solid #E4E0F4;
+    max-height: min(50vh, 280px); overflow: auto;
+  }
+}
+@media (max-height: 560px) {
+  .m3-body { grid-template-rows: minmax(120px, 1fr) minmax(120px, 40%); }
+  .m3-panel { padding: 6px; }
+}

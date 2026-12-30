@@ -613,7 +613,11 @@ function tafelClean(d) {
   const objs = [];
   for (const o of d.objs.slice(0, 20000)) {
     if (!o || typeof o !== "object" || typeof o.t !== "string" || !/^\w{1,20}$/.test(o.t)) continue;
-    if (o.t === "img" && !(typeof o.src === "string" && /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(o.src))) continue;
+    if ((o.t === "img" || o.t === "mathfig") && !(typeof o.src === "string" && /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(o.src))) continue;
+    if (o.t === "mathfig") {
+      if (![o.x, o.y, o.bw, o.bh].every((n) => typeof n === "number" && Number.isFinite(n))) continue;
+      if (o.mathDoc && (typeof o.mathDoc !== "object" || o.mathDoc.schemaVersion !== 1 || !Array.isArray(o.mathDoc.objects))) o = { ...o, mathDoc: null };
+    }
     objs.push(o);
   }
   const S = d.S && typeof d.S === "object" ? d.S : {};
@@ -621,6 +625,7 @@ function tafelClean(d) {
     objs, S, solD: d.solD || null, solSk: d.solSk || null,
     geo: d.geo || null, comp: d.comp || null, lin: d.lin || null,
     fns: Array.isArray(d.fns) ? d.fns : null,
+    mathDoc: d.mathDoc && typeof d.mathDoc === "object" && d.mathDoc.schemaVersion === 1 && Array.isArray(d.mathDoc.objects) ? d.mathDoc : null,
   };
 }
 
