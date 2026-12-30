@@ -428,8 +428,23 @@ export function QuizTool() {
     );
   }
 
+  const reportsFirst = reports.length > 0;
+  const reportsSection = (
+    <section className="edu-quiz-reports" data-quiz-reports="1">
+      <h2>{t.quiz.reports}</h2>
+      {reports.length === 0 ? <p className="edu-muted">{t.quiz.noReports}</p> : reports.map((q) => (
+        <article key={q.id} className="edu-panel keep edu-quiz-report" data-quiz-report={q.id}>
+          <p>
+            {q.title || t.quiz.draft}: {q.questionCount} {t.quiz.question.toLowerCase()} · {q.answerCount} {t.live.answers.toLowerCase()}
+          </p>
+          <QuizSavedAnswers report={q} t={t} />
+        </article>
+      ))}
+    </section>
+  );
+
   return (
-    <div className="edu-main">
+    <div className={`edu-main${reportsFirst ? " edu-quiz-page-has-reports" : ""}`} data-quiz-page-has-reports={reportsFirst ? "1" : "0"}>
       <div className="edu-quiz-banner">
         <img src="/illustrations/quiz.jpg" alt="" width={92} height={92} />
         <div>
@@ -444,6 +459,7 @@ export function QuizTool() {
           {t.quiz.newQuiz}
         </button>
       </div>
+      {reportsFirst ? reportsSection : null}
       <h2>{t.quiz.mine}</h2>
       {mine.length === 0 ? <p className="edu-muted">{t.quiz.noMine}</p> : null}
       {mine.map((q) => (
@@ -464,15 +480,7 @@ export function QuizTool() {
             />
           ))}
       </div>
-      <h2>{t.quiz.reports}</h2>
-      {reports.length === 0 ? <p className="edu-muted">{t.quiz.noReports}</p> : reports.map((q) => (
-        <article key={q.id} className="edu-panel keep edu-quiz-report" data-quiz-report={q.id}>
-          <p>
-            {q.title || t.quiz.draft}: {q.questionCount} {t.quiz.question.toLowerCase()} · {q.answerCount} {t.live.answers.toLowerCase()}
-          </p>
-          <QuizSavedAnswers report={q} t={t} />
-        </article>
-      ))}
+      {reportsFirst ? null : reportsSection}
       <p className="edu-muted">{t.quiz.local}</p>
       <p className="edu-muted">{t.quiz.reuse}</p>
     </div>

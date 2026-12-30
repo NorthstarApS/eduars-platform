@@ -759,6 +759,68 @@
 .edu-quiz-report > p {
   margin: 0 0 8px;
 }
+.edu-quiz-reports h2 {
+  margin-top: 0;
+}
+.edu-quiz-page-has-reports {
+  padding-top: 16px;
+}
+.edu-quiz-page-has-reports .edu-quiz-banner {
+  min-height: 0;
+  padding: 14px 20px;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+.edu-quiz-page-has-reports .edu-quiz-banner img {
+  width: 64px;
+  height: 64px;
+}
+.edu-quiz-page-has-reports .edu-quiz-reports {
+  margin-bottom: 18px;
+}
+.edu-quiz-page-has-reports .edu-quiz-saved-answers {
+  margin-top: 8px;
+}
+.edu-quiz-page-has-reports .edu-quiz-saved-answers li {
+  padding: 4px 0;
+}
+@media (max-width: 700px) {
+  .edu-quiz-page-has-reports {
+    padding-top: 8px;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-banner {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-banner img {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-banner h1 {
+    font-size: 1.45rem;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-banner p {
+    margin: 4px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.25;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-reports h2 {
+    margin-bottom: 8px;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-report {
+    margin-bottom: 10px;
+    padding: 12px;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-saved-answers h3 {
+    margin-bottom: 4px;
+  }
+  .edu-quiz-page-has-reports .edu-quiz-saved-answers ul {
+    margin-bottom: 8px;
+  }
+}
 .edu-lesson-live .edu-quiz-actions {
   position: sticky;
   bottom: 0;
