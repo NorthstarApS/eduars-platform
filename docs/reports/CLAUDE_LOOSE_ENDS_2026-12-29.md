@@ -127,7 +127,7 @@ En fletning uden konflikter er ikke testet i drift.
 - Navnehjulets valg "udeluk trukne" huskes ikke efter genindlæsning.
 - Tavlen er tom i klassetilstand, hvis der ingen tavle er. Ligger i DnD-sporets fil.
 - Kontosiden viser enkelte rå ord, og en bekræftelsesmail til en ubekræftet konto linker altid til den danske side. Ligger i OIDC-sporets filer.
-- Bliver svaret på en exitbillet væk undervejs, og eleven sender igen, kan læreren se den to gange.
+- ~~En exitbillet kunne komme to gange, hvis svaret gik tabt.~~ Rettet 31. december 2026, se `CLAUDE_INTEGRATION_CHECK_2026-12-31.md`.
 - 50 klasser, drift bag proxy og flere serverprocesser er ikke målt.
 
 Modenhedsregistret: tidstager og klassetilstand er hævet fra niveau 1 til 2. Optællingen pr. niveau passede ikke med modulerne i forvejen og er rettet.

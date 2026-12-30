@@ -1,0 +1,149 @@
+--- a/src/components/classroom/ClassroomShell.tsx
++++ b/src/components/classroom/ClassroomShell.tsx
+@@ -102,20 +102,6 @@
+       {t.board.exitFullscreen}
+     </button>
+   ) : null;
+-  const modeButton = (
+-    <button
+-      className="edu-btn edu-btn-primary keep edu-mode-btn"
+-      type="button"
+-      onClick={() => {
+-        setMenuOpen(false);
+-        setMode(setState, state.mode === "classroom" ? "studio" : "classroom");
+-      }}
+-    >
+-      <EduIcons.Monitor size={16} strokeWidth={2} aria-hidden="true" />
+-      <span>{state.mode === "classroom" ? t.studioMode : t.classroomMode}</span>
+-    </button>
+-  );
+-
+   return (
+     <div className="edu-app" data-theme={state.theme} data-mode={state.mode}>
+       <a className="skip" href="#klasse-indhold">
+@@ -170,7 +156,10 @@
+             className="edu-btn edu-btn-primary keep edu-mode-btn"
+             type="button"
+             data-testid="topbar-mode-btn"
+-            onClick={() => setMode(setState, state.mode === "classroom" ? "studio" : "classroom")}
++            onClick={() => {
++              setMenuOpen(false);
++              setMode(setState, state.mode === "classroom" ? "studio" : "classroom");
++            }}
+           >
+             <EduIcons.Monitor size={16} strokeWidth={2} aria-hidden="true" />
+             <span>{state.mode === "classroom" ? t.studioMode : t.classroomMode}</span>
+@@ -243,15 +232,9 @@
+               </Link>
+             )}
+             {state.mode === "classroom" ? null : fullscreenButton}
+-            {state.mode === "classroom" ? null : modeButton}
+           </div>
+           {/* Outside the menu, which is closed and hidden in classroom mode on small screens. */}
+-          {state.mode === "classroom" ? (
+-            <>
+-              {fullscreenButton}
+-              {modeButton}
+-            </>
+-          ) : null}
++          {state.mode === "classroom" ? fullscreenButton : null}
+         </div>
+       </header>
+       {!translationComplete(state.uiLang) && t.translationGap ? (
+--- a/src/components/classroom/state.tsx
++++ b/src/components/classroom/state.tsx
+@@ -404,14 +404,15 @@
+         if (!data.revision || data.revision <= revision.current) return;
+         if (unsaved.current || saveTimer.current) return;
+         const remote = await loadTeacherWorkspace();
+-        if (cancelled || remote.revision <= revision.current) return;
++        // Another teacher may have signed in in another tab. Their work must never appear in this one.
++        if (cancelled || remote.ownerId !== ownerKeyRef.current || remote.revision <= revision.current) return;
+         if (unsaved.current || saveTimer.current) return;
+         const parsed = stripInventedStarter(normalizeClassroomState(JSON.parse(remote.stateJson) as ClassroomState));
+         revision.current = remote.revision;
+         unsaved.current = false;
++        rememberRevision(ownerKeyRef.current, remote.revision);
+         setRaw(applyUrlLocale(parsed, initialLang));
+-        saveState(parsed);
+-        setClassroomOwner(ownerKeyRef.current);
++        saveLocal(ownerKeyRef.current, parsed);
+         setSaveStatus("saved");
+       } catch {
+         /* board keeps the last saved classroom state if remote poll fails */
+--- a/src/components/tools/WallTool.tsx
++++ b/src/components/tools/WallTool.tsx
+@@ -85,22 +85,28 @@
+ 
+   const liveHandle = lesson?.handle ?? standalone;
+ 
++  // Compared by content: the lists are new on every render, and sending each time would never stop.
++  const approvedNotes = JSON.stringify(approvedPayload(approved));
++  const hiddenIds = JSON.stringify(rejected.map((note) => note.id));
++  const liveCode = liveHandle?.code;
++  const liveToken = liveHandle?.teacherToken;
++
+   useEffect(() => {
+-    if (!liveHandle) return;
++    if (!liveCode || !liveToken) return;
+     void patchLiveRoom({
+       data: {
+-        code: liveHandle.code,
+-        teacherToken: liveHandle.teacherToken,
++        code: liveCode,
++        teacherToken: liveToken,
+         payload: {
+           activity: "wall",
+           title: lesson?.lessonTitle ?? "",
+           className: lesson?.className ?? "",
+-          approvedNotes: approvedPayload(approved),
+-          hiddenIds: rejected.map((note) => note.id),
++          approvedNotes: JSON.parse(approvedNotes) as JsonValue[],
++          hiddenIds: JSON.parse(hiddenIds) as string[],
+         },
+       },
+     });
+-  }, [approved, rejected, liveHandle, lesson?.className, lesson?.lessonTitle]);
++  }, [approvedNotes, hiddenIds, liveCode, liveToken, lesson?.className, lesson?.lessonTitle]);
+ 
+   function approve(id: string) {
+     setState((s) => {
+--- a/src/lib/platform-api.ts
++++ b/src/lib/platform-api.ts
+@@ -52,6 +52,7 @@
+   const { user, workspaceId } = await requireUser();
+   const loaded = await loadWorkspace(user.id, workspaceId);
+   return {
++    ownerId: user.id,
+     workspaceId: loaded.workspaceId,
+     revision: loaded.revision,
+     hasSnapshot: loaded.hasSnapshot,
+--- a/tests/p2-classroom-privacy.test.ts
++++ b/tests/p2-classroom-privacy.test.ts
+@@ -13,9 +13,9 @@
+ });
+ 
+ test("P2 privacy: the way out of classroom mode does not sit in the menu that is hidden on small screens", () => {
+-  const panelEnd = shell.indexOf("Outside the menu, which is closed and hidden");
+-  assert.ok(panelEnd > shell.indexOf('id="edu-top-panel"'));
+-  assert.match(shell.slice(panelEnd), /state\.mode === "classroom" \? \(\s*<>\s*\{fullscreenButton\}\s*\{modeButton\}/);
++  const button = shell.indexOf("edu-mode-btn");
++  assert.ok(button > 0 && button < shell.indexOf('id="edu-top-panel"'));
++  assert.equal(shell.split("edu-mode-btn").length, 2, "one button only");
+ });
+ 
+ test("P2 layout: long answers wrap on the student's phone", () => {
+--- a/tests/p2-work-never-lost.test.ts
++++ b/tests/p2-work-never-lost.test.ts
+@@ -120,3 +120,11 @@
+   assert.equal((await send("{}", true)).status, 400, "a signed call is still read");
+   assert.equal((await send("x".repeat(70_000), true)).status, 413);
+ });
++
++test("P2 shared browser: work fetched in the background is only shown to the teacher who owns it", () => {
++  const state = readFileSync("src/components/classroom/state.tsx", "utf8");
++  const pull = state.slice(state.indexOf("const pullRemote"), state.indexOf("setInterval(() => void pullRemote()"));
++  assert.ok(pull.indexOf("remote.ownerId !== ownerKeyRef.current") > 0);
++  assert.ok(pull.indexOf("remote.ownerId !== ownerKeyRef.current") < pull.indexOf("setRaw("));
++  assert.doesNotMatch(pull, /setClassroomOwner|[^.]saveState\(/);
++});
