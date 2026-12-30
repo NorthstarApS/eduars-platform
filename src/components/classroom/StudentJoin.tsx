@@ -47,12 +47,13 @@ function readIdentity(code: string, sim: string | null): { id: string; name: str
 }
 
 export function StudentJoin({ code }: { code: string }) {
-  const params = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
-  const sim = params.get("sim");
-  const preset = params.get("navn") ?? "";
-  const [lang, setLang] = useState<UiLang>(() => detectStudentLang(params));
+  // First paint must match the server HTML. Language, query and storage are read after mount.
+  const [sim, setSim] = useState<string | null>(null);
+  const [lang, setLang] = useState<UiLang>("da");
+  const [clientReady, setClientReady] = useState(false);
   const t = messages(lang);
-  const [name, setName] = useState(preset);
+  const [name, setName] = useState("");
+  const nameInput = useRef<HTMLInputElement>(null);
   const [me, setMe] = useState<{ id: string; name: string } | null>(null);
   const [room, setRoom] = useState<PublicRoom | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +70,22 @@ export function StudentJoin({ code }: { code: string }) {
   const noteId = useRef(uid("note"));
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const nextSim = params.get("sim");
+    setSim(nextSim);
+    setLang(detectStudentLang(params));
+    const preset = params.get("navn") ?? "";
+    const typed = nameInput.current?.value ?? "";
+    const nextName = typed || preset;
+    if (nextName) {
+      setName(nextName);
+      if (nameInput.current && !nameInput.current.value) nameInput.current.value = nextName;
+    }
+    setClientReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!clientReady) return;
     const existing = readIdentity(code, sim);
     if (!existing) return;
     void joinLiveRoom({ data: { code, name: existing.name, studentId: existing.id } }).then((res) => {
@@ -78,7 +95,7 @@ export function StudentJoin({ code }: { code: string }) {
         setName(res.student.name);
       }
     });
-  }, [code, sim]);
+  }, [clientReady, code, sim]);
 
   useEffect(() => {
     if (!me) return;
@@ -177,12 +194,14 @@ export function StudentJoin({ code }: { code: string }) {
   }
 
   async function join() {
-    if (!name.trim()) {
+    const typed = (nameInput.current?.value ?? name).trim();
+    if (!typed) {
       setError(t.student.needName);
       return;
     }
+    setName(typed);
     const prev = readIdentity(code, sim);
-    const res = await joinLiveRoom({ data: { code, name: name.trim(), studentId: prev?.id } });
+    const res = await joinLiveRoom({ data: { code, name: typed, studentId: prev?.id } });
     if (!res.ok) {
       setError(res.error === "need-name" ? t.student.needName : res.error === "rate-limited" ? tooManyText(lang) : t.student.badCode);
       return;
@@ -302,10 +321,16 @@ export function StudentJoin({ code }: { code: string }) {
           >
             <label className="edu-field">
               {t.nickname}
-              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+              <input
+                ref={nameInput}
+                defaultValue=""
+                autoComplete="nickname"
+                suppressHydrationWarning
+                onInput={(e) => setName(e.currentTarget.value)}
+              />
             </label>
             {error ? <p role="alert">{error}</p> : null}
-            <button className="edu-btn edu-btn-primary" type="submit">
+            <button className="edu-btn edu-btn-primary" type="submit" disabled={!clientReady}>
               {t.join}
             </button>
           </form>
