@@ -524,6 +524,9 @@
 }
 .edu-cloud { display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: center; align-items: center; min-height: 420px; }
 .edu-cloud span { font-weight: 800; color: #3b2f6b; }
+.edu-cloud-word { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+.edu-cloud-word strong { overflow-wrap: anywhere; word-break: break-word; }
+.edu-cloud-mod { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
 .edu-quiz-card {
   display: grid;
   grid-template-columns: 72px 1fr;
@@ -4113,5 +4116,136 @@
     flex: 0 0 auto;
     align-self: stretch;
     min-height: 44px;
+  }
+}
+
+/* Wave 2 Ordsky: keep prompt, cloud words and hide/remove in the lesson first viewport. */
+.edu-cloud-lesson {
+  width: 100%;
+  margin: 0;
+  padding: 8px 0 12px;
+}
+.edu-lesson-live .edu-cloud-lesson-meta,
+.edu-board-overlay .edu-cloud-lesson-meta {
+  display: none !important;
+}
+.edu-lesson-live [data-cloud-tool="1"] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.edu-lesson-live [data-cloud-tool="1"] .edu-cloud {
+  min-height: 0;
+  padding: 12px 14px 14px;
+}
+.edu-lesson-live [data-cloud-tool="1"] textarea[data-cloud-prompt-input="1"] {
+  width: 100%;
+  min-height: 44px;
+  resize: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow-x: auto;
+  overflow-y: auto;
+  line-height: 1.3;
+}
+@media (max-width: 700px) {
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-lesson-live-room {
+    max-height: 48px;
+    margin: 2px 8px 0;
+    padding: 2px 8px;
+    gap: 8px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-lesson-live-meta {
+    font-size: 0.88rem;
+    line-height: 1.15;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-lesson-live-code,
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-join-code {
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-qr-frame {
+    width: 40px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-lesson-bar {
+    gap: 4px;
+    padding: 4px 8px;
+    /* Lesson live already starts below the header, so sticky top must be 0.
+       The header offset otherwise pushes this bar down over Ordsky / Luk værktøj. */
+    top: 0;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-lesson-bar .edu-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-lesson-time {
+    font-size: 1.35rem !important;
+    line-height: 1.1;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-board-wrap,
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-board-wrap:has(.edu-board-overlay) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-board-stage {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-board-overlay {
+    inset: 4px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-board-overlay-bar {
+    padding: 4px 8px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-board-overlay-bar .edu-btn {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] .edu-board-overlay-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding: 2px 0 4px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] .edu-panel {
+    padding: 8px 10px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] .edu-field {
+    gap: 3px;
+    margin: 0;
+    font-size: 0.88rem;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] textarea[data-cloud-prompt-input="1"] {
+    min-height: 52px;
+    padding: 6px 10px;
+    font-size: 0.95rem;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] .edu-cloud {
+    min-height: 120px;
+    padding: 8px 8px 10px;
+    gap: 8px 10px;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] .edu-cloud-word {
+    font-size: 1.05rem !important;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] .edu-cloud-word .edu-btn,
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] .edu-cloud-mod .edu-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
+  .edu-lesson-live[data-lesson-activity="cloud"] [data-cloud-tool="1"] .edu-empty-clay img {
+    width: 72px;
+    height: 72px;
   }
 }

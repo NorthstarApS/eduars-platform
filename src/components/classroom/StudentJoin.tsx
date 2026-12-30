@@ -383,15 +383,16 @@ export function StudentJoin({ code }: { code: string }) {
             {picked != null ? <p data-poll-submitted="1">{t.live.submitted}</p> : null}
           </div>
         ) : activity === "cloud" ? (
-          <div className="edu-panel">
-            <p>{String(room.payload.prompt ?? t.cloud.prompt)}</p>
+          <div className="edu-panel" data-student-cloud="1">
+            <p data-cloud-prompt="1">{String(room.payload.prompt ?? t.cloud.prompt)}</p>
             <label className="edu-field">
               {t.cloud.prompt}
-              <input value={word} onChange={(e) => setWord(e.target.value)} />
+              <input data-cloud-word-input="1" value={word} onChange={(e) => setWord(e.target.value)} />
             </label>
             <button
               className="edu-btn edu-btn-primary"
               type="button"
+              data-cloud-send="1"
               onClick={() => {
                 if (!word.trim()) return;
                 void postLiveEvent({ data: { code, type: "word", studentId: me.id, body: { text: word.trim() } } });

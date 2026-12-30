@@ -6,6 +6,7 @@ import { useLessonLive } from "../classroom/LessonLive";
 import { useClassroom } from "../classroom/state";
 import type { PublicRoom } from "../../lib/classroom/rooms";
 import { patchLiveRoom, resumeLiveRoom } from "../../lib/classroom/room-api";
+import { normalizeCloudWord, type ClassCloudWord } from "../../lib/classroom/storage";
 
 export function NoiseTool() {
   const { t } = useClassroom();
@@ -470,72 +471,230 @@ export function PollTool() {
   );
 }
 
+function cloudWordId(studentId: string, at: number, text: string) {
+  return `${studentId || "anon"}:${at}:${normalizeCloudWord(text)}`;
+}
+
+function cloudWordsFromRoom(room: PublicRoom | null): ClassCloudWord[] {
+  const words: ClassCloudWord[] = [];
+  for (const ev of room?.events ?? []) {
+    if (ev.type !== "word") continue;
+    const text = String(ev.body.text ?? "").trim();
+    if (!text) continue;
+    const studentId = String(ev.body.studentId ?? "");
+    words.push({ id: cloudWordId(studentId, ev.at, text), studentId, text, at: ev.at });
+  }
+  return words;
+}
+
+function emptyCloud(prompt = "") {
+  return { prompt, words: [] as ClassCloudWord[], hidden: [] as string[], removed: [] as string[] };
+}
+
 export function WordCloudTool() {
-  const { t } = useClassroom();
+  const { t, state, setState } = useClassroom();
   const lesson = useLessonLive();
-  const [prompt, setPrompt] = useState("");
+  const saved = state.classCloud;
+  const [prompt, setPrompt] = useState(saved?.prompt ?? "");
   const [live, setLive] = useState<PublicRoom | null>(null);
-  const words = useMemo(() => {
-    const bag = new Map<string, number>();
-    for (const ev of live?.events ?? []) {
-      if (ev.type !== "word") continue;
-      const w = String(ev.body.text ?? "")
-        .trim()
-        .toLowerCase();
-      if (!w) continue;
-      bag.set(w, (bag.get(w) ?? 0) + 1);
-    }
-    return [...bag.entries()].sort((a, b) => b[1] - a[1]);
-  }, [live]);
-  const max = words[0]?.[1] ?? 1;
+  const [standalone, setStandalone] = useState<{ code: string; teacherToken: string } | null>(null);
+
+  useEffect(() => {
+    if (saved?.prompt) setPrompt(saved.prompt);
+  }, [saved?.prompt]);
+
+  useEffect(() => {
+    if (lesson) return;
+    let cancelled = false;
+    void resumeLiveRoom({ data: { kind: "cloud" } })
+      .then((remote) => {
+        if (!cancelled && remote.ok) setLive(remote.room);
+      })
+      .catch(() => {
+        /* resume is optional when no live cloud exists */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lesson]);
+
   useEffect(() => {
     if (lesson?.room) setLive(lesson.room);
   }, [lesson?.room]);
+
   useEffect(() => {
-    if (!lesson?.handle) return;
+    if (!lesson) return;
+    const resetOverlay = () => {
+      const overlay = document.querySelector(".edu-board-overlay-body");
+      if (overlay instanceof HTMLElement) overlay.scrollTop = 0;
+    };
+    resetOverlay();
+    const id = window.requestAnimationFrame(resetOverlay);
+    return () => window.cancelAnimationFrame(id);
+  }, [lesson, saved?.words.length, saved?.hidden.length, saved?.removed.length]);
+
+  const liveHandle = lesson?.handle ?? standalone;
+  const shownPrompt = prompt.trim() || saved?.prompt || t.cloud.prompt;
+
+  useEffect(() => {
+    const room = lesson?.room ?? live;
+    if (!room) return;
+    const incoming = cloudWordsFromRoom(room);
+    if (!incoming.length) return;
+    setState((current) => {
+      const cloud = current.classCloud ?? emptyCloud(prompt.trim());
+      const removed = new Set(cloud.removed);
+      const known = new Set(cloud.words.map((word) => word.id));
+      const nextWords = [...cloud.words];
+      for (const word of incoming) {
+        if (removed.has(normalizeCloudWord(word.text))) continue;
+        if (known.has(word.id)) continue;
+        known.add(word.id);
+        nextWords.push(word);
+      }
+      if (nextWords.length === cloud.words.length && current.classCloud) return current;
+      return { ...current, classCloud: { ...cloud, prompt: cloud.prompt || prompt.trim(), words: nextWords } };
+    });
+  }, [lesson?.room, live, prompt, setState]);
+
+  useEffect(() => {
+    const nextPrompt = prompt.trim();
+    if (!nextPrompt && !saved) return;
+    setState((current) => {
+      const cloud = current.classCloud ?? emptyCloud(nextPrompt);
+      if (cloud.prompt === nextPrompt) return current.classCloud ? current : { ...current, classCloud: cloud };
+      return { ...current, classCloud: { ...cloud, prompt: nextPrompt } };
+    });
+  }, [prompt, saved, setState]);
+
+  useEffect(() => {
+    if (!liveHandle) return;
     void patchLiveRoom({
       data: {
-        code: lesson.handle.code,
-        teacherToken: lesson.handle.teacherToken,
+        code: liveHandle.code,
+        teacherToken: liveHandle.teacherToken,
         payload: {
           activity: "cloud",
-          prompt: prompt.trim() || t.cloud.prompt,
-          className: lesson.className,
-          lessonTitle: lesson.lessonTitle,
+          prompt: shownPrompt,
+          hidden: saved?.hidden ?? [],
+          removed: saved?.removed ?? [],
+          className: lesson?.className ?? "",
+          lessonTitle: lesson?.lessonTitle ?? "",
         },
       },
     });
-  }, [lesson?.handle, lesson?.className, lesson?.lessonTitle, prompt, t.cloud.prompt]);
+  }, [liveHandle, lesson?.className, lesson?.lessonTitle, shownPrompt, saved?.hidden.join("\u0001"), saved?.removed.join("\u0001")]);
+
+  const words = useMemo(() => {
+    const bag = new Map<string, number>();
+    const hidden = new Set(saved?.hidden ?? []);
+    const removed = new Set(saved?.removed ?? []);
+    const source = saved?.words?.length ? saved.words : cloudWordsFromRoom(live);
+    for (const item of source) {
+      const label = normalizeCloudWord(item.text);
+      if (!label || hidden.has(label) || removed.has(label)) continue;
+      bag.set(label, (bag.get(label) ?? 0) + 1);
+    }
+    return [...bag.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [live, saved?.words, saved?.hidden, saved?.removed]);
+  const max = words[0]?.[1] ?? 1;
+  const hiddenWords = saved?.hidden ?? [];
+
+  function persistCloud(mutator: (cloud: NonNullable<typeof saved>) => NonNullable<typeof saved>) {
+    setState((current) => {
+      const cloud = current.classCloud ?? emptyCloud(prompt.trim());
+      return { ...current, classCloud: mutator(cloud) };
+    });
+  }
+
+  function hideWord(label: string) {
+    persistCloud((cloud) => ({
+      ...cloud,
+      hidden: cloud.hidden.includes(label) ? cloud.hidden : [...cloud.hidden, label],
+    }));
+  }
+
+  function showWord(label: string) {
+    persistCloud((cloud) => ({
+      ...cloud,
+      hidden: cloud.hidden.filter((item) => item !== label),
+    }));
+  }
+
+  function removeWord(label: string) {
+    persistCloud((cloud) => ({
+      ...cloud,
+      hidden: cloud.hidden.filter((item) => item !== label),
+      removed: cloud.removed.includes(label) ? cloud.removed : [...cloud.removed, label],
+    }));
+  }
+
   return (
-    <div className="edu-main edu-live-play">
+    <div className={`edu-main${lesson ? " edu-cloud-lesson" : " edu-live-play"}`} data-cloud-tool="1">
       <aside>
         <section className="edu-panel keep">
-          <h1>{t.cloud.title}</h1>
+          <h1 className={lesson ? "sr-only" : undefined}>{t.cloud.title}</h1>
           <label className="edu-field">
             {t.cloud.prompt}
-            <input value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+            <textarea
+              data-cloud-prompt-input="1"
+              rows={2}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+            />
           </label>
         </section>
         {lesson ? (
-          <section className="edu-panel keep">
+          <section className="edu-panel keep edu-cloud-lesson-meta">
             <p>
               {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
             </p>
           </section>
         ) : (
-          <RoomLobby kind="cloud" compact autoStart payload={{ prompt }} onRoom={setLive} />
+          <RoomLobby
+            kind="cloud"
+            compact
+            autoStart
+            payload={{ activity: "cloud", prompt: shownPrompt }}
+            onRoom={(room, handle) => {
+              setLive(room);
+              setStandalone(handle);
+            }}
+          />
         )}
+        {hiddenWords.length ? (
+          <section className="edu-panel keep" data-cloud-hidden-list="1">
+            <p>{t.cloud.hidden}</p>
+            {hiddenWords.map((label) => (
+              <div key={label} className="edu-cloud-mod" data-cloud-hidden={label}>
+                <strong>{label}</strong>
+                <button className="edu-btn" type="button" data-cloud-show={label} onClick={() => showWord(label)}>
+                  {t.cloud.show}
+                </button>
+                <button className="edu-btn" type="button" data-cloud-remove={label} onClick={() => removeWord(label)}>
+                  {t.cloud.remove}
+                </button>
+              </div>
+            ))}
+          </section>
+        ) : null}
       </aside>
-      <section className="edu-clay-stage edu-cloud">
+      <section className="edu-clay-stage edu-cloud" data-cloud-stage="1">
         {words.length === 0 ? (
           <div className="edu-empty-clay">
-            <img src="/illustrations/cloud.jpg" alt="" width={140} height={140} />
+            <img src="/illustrations/cloud.jpg" alt="" width={lesson ? 88 : 140} height={lesson ? 88 : 140} />
             <p className="edu-muted">{t.cloud.empty}</p>
           </div>
         ) : null}
         {words.map(([word, n]) => (
-          <span key={word} style={{ fontSize: `${1.1 + (n / max) * 2.4}rem` }}>
-            {word}
+          <span key={word} className="edu-cloud-word" data-cloud-word={word} data-cloud-weight={n} style={{ fontSize: `${1.05 + (n / max) * 1.6}rem` }}>
+            <strong>{word}</strong>
+            <button className="edu-btn" type="button" data-cloud-hide={word} onClick={() => hideWord(word)}>
+              {t.cloud.hide}
+            </button>
+            <button className="edu-btn" type="button" data-cloud-remove={word} onClick={() => removeWord(word)}>
+              {t.cloud.remove}
+            </button>
           </span>
         ))}
       </section>

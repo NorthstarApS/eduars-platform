@@ -672,6 +672,10 @@ const da: Messages = {
     prompt: "Skriv ét ord eller en kort sætning",
     empty: "Skyen er tom, indtil eleverne sender ord.",
     send: "Send ord",
+    hide: "Skjul",
+    remove: "Fjern",
+    hidden: "Skjulte ord",
+    show: "Vis",
   },
   exit: {
     title: "Exit ticket",
@@ -1607,6 +1611,10 @@ const en: Messages = translate(da, enTools, {
     prompt: "Write one word or a short phrase",
     empty: "The cloud is empty until students send words.",
     send: "Send word",
+    hide: "Hide",
+    remove: "Remove",
+    hidden: "Hidden words",
+    show: "Show",
   },
   exit: {
     defaultPrompt: "What are you taking away from today's lesson?",

@@ -14,6 +14,14 @@ export type ClassPoll = {
   votes: ClassPollVote[];
 };
 
+export type ClassCloudWord = { id: string; studentId: string; text: string; at: number };
+export type ClassCloud = {
+  prompt: string;
+  words: ClassCloudWord[];
+  hidden: string[];
+  removed: string[];
+};
+
 export type ClassroomState = {
   version: 1;
   classes: ClassRecord[];
@@ -36,6 +44,7 @@ export type ClassroomState = {
   wallPending: WallNote[];
   wallRejected: WallNote[];
   classPoll: ClassPoll | null;
+  classCloud: ClassCloud | null;
   groups: Record<string, string[][]>;
   groupRules: Record<string, GroupRule[]>;
   groupSettings: Record<string, GroupClassSettings>;
@@ -273,6 +282,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     wallPending: [],
     wallRejected: [],
     classPoll: null,
+    classCloud: null,
     groups: {},
     groupRules: {},
     groupSettings: {},
@@ -666,6 +676,53 @@ export function normalizeClassPoll(value: unknown): ClassPoll | null {
   return { question, options, open: raw.open !== false, votes };
 }
 
+export function normalizeCloudWord(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase();
+}
+
+function uniqueCloudLabels(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const item of value) {
+    const label = normalizeCloudWord(item);
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    labels.push(label);
+  }
+  return labels;
+}
+
+export function normalizeClassCloud(value: unknown): ClassCloud | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Partial<ClassCloud>;
+  const prompt = typeof raw.prompt === "string" ? raw.prompt.trim() : "";
+  const words: ClassCloudWord[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(raw.words)) {
+    for (const word of raw.words) {
+      if (!word || typeof word !== "object") continue;
+      const text = typeof word.text === "string" ? word.text.trim() : "";
+      const id = typeof word.id === "string" ? word.id.trim() : "";
+      const studentId = typeof word.studentId === "string" ? word.studentId.trim() : "";
+      if (!text || !id || seen.has(id)) continue;
+      seen.add(id);
+      words.push({
+        id,
+        studentId,
+        text,
+        at: Number.isFinite(word.at) ? Number(word.at) : 0,
+      });
+    }
+  }
+  const hidden = uniqueCloudLabels(raw.hidden);
+  const removed = uniqueCloudLabels(raw.removed);
+  if (!prompt && words.length === 0 && hidden.length === 0 && removed.length === 0) return null;
+  return { prompt, words, hidden, removed };
+}
+
 export function normalizeClassroomState(parsed: Partial<ClassroomState> | ClassroomState, lang?: UiLang): ClassroomState {
   const uiLang = (parsed.uiLang ?? lang ?? "da") as UiLang;
   const base = emptyState(uiLang);
@@ -698,6 +755,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     wallPending: parsed.wallPending ?? [],
     wallRejected: parsed.wallRejected ?? [],
     classPoll: normalizeClassPoll(parsed.classPoll),
+    classCloud: normalizeClassCloud(parsed.classCloud),
     quizReports: parsed.quizReports ?? [],
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},
