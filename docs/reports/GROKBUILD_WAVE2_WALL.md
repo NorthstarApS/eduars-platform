@@ -109,4 +109,7 @@ Evidence: `/mnt/ai-data2/eduars/reports/grokbuild-wave2-wall-2026-12-30/`
 
 ## GitHub CI
 
-CI is recorded after push. This report is documentation only. It does not change product code and is not independent QA.
+Public GitHub CI on `0276f1803f2f63c62ce8370e283e40cc56626a95`: **PASS**  
+https://github.com/NorthstarApS/eduars-platform/actions/runs/52681649736
+
+This CI note is documentation only. It does not change product code and is not independent QA.
