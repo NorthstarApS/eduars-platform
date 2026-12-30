@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Lock, Magnet, Monitor, Pencil, Redo2, Trash2, Undo2, Unlock } from "lucide-react";
+import { EduIcons } from "../ui/EduIcons";
 import { uid } from "../../lib/classroom/id";
 import {
   assignWithRules,
@@ -473,7 +473,7 @@ function SeatingToolInner({
               </span>
               {locked.size > 0 ? (
                 <span className="edu-seating-stat-pill">
-                  <Lock size={13} aria-hidden="true" />
+                  <EduIcons.Lock size={13} aria-hidden="true" />
                   {locked.size} {dnd.seatingLockedCount}
                 </span>
               ) : null}
@@ -490,7 +490,7 @@ function SeatingToolInner({
                 }
               }}
             >
-              <Pencil size={15} aria-hidden="true" /> {dnd.seatingEditMode}
+              <EduIcons.Pencil size={15} aria-hidden="true" /> {dnd.seatingEditMode}
             </button>
           ) : null}
         </div>
@@ -511,7 +511,7 @@ function SeatingToolInner({
               {placedCount}/{present.length} {dnd.seatingPlacedCount}
             </span>
             <span className="edu-seating-stat-pill">
-              <Lock size={12} aria-hidden="true" /> {locked.size}
+              <EduIcons.Lock size={12} aria-hidden="true" /> {locked.size}
             </span>
           </div>
         </div>
@@ -527,7 +527,7 @@ function SeatingToolInner({
             aria-label={dnd.undo}
             title={dnd.undo + " (Ctrl+Z)"}
           >
-            <Undo2 size={15} aria-hidden="true" />
+            <EduIcons.Undo2 size={15} aria-hidden="true" />
             <span>{dnd.undo}</span>
           </button>
           <button
@@ -540,7 +540,7 @@ function SeatingToolInner({
             aria-label={dnd.redo}
             title={dnd.redo + " (Ctrl+Shift+Z)"}
           >
-            <Redo2 size={15} aria-hidden="true" />
+            <EduIcons.Redo2 size={15} aria-hidden="true" />
             <span>{dnd.redo}</span>
           </button>
           <button
@@ -550,7 +550,7 @@ function SeatingToolInner({
             aria-label={dnd.snapToggle}
             onClick={() => setSnapEnabled((v) => !v)}
           >
-            <Magnet size={15} aria-hidden="true" />
+            <EduIcons.Magnet size={15} aria-hidden="true" />
             <span>{snapEnabled ? dnd.snapOn : dnd.snapOff}</span>
           </button>
           <button
@@ -558,7 +558,7 @@ function SeatingToolInner({
             className="edu-dnd-tool-btn"
             onClick={() => setLocalClassroomView(true)}
           >
-            <Monitor size={15} aria-hidden="true" />
+            <EduIcons.Monitor size={15} aria-hidden="true" />
             <span>{dnd.seatingClassroomMode}</span>
           </button>
         </div>
@@ -657,7 +657,7 @@ function SeatingToolInner({
                   setSelectedDesk(null);
                 }}
               >
-                <Trash2 size={14} aria-hidden="true" /> {dnd.seatingRemoveSelected}
+                <EduIcons.Trash2 size={14} aria-hidden="true" /> {dnd.seatingRemoveSelected}
               </button>
             ) : null}
           </div>
@@ -1020,7 +1020,7 @@ function SeatingDeskCard({
         startDeskDrag(e);
       }}
     >
-      {readOnly && isLocked ? <span className="edu-desk-lock-badge" title={lockedLabel} aria-label={lockedLabel}><Lock size={13} aria-hidden="true" /></span> : null}
+      {readOnly && isLocked ? <span className="edu-desk-lock-badge" title={lockedLabel} aria-label={lockedLabel}><EduIcons.Lock size={13} aria-hidden="true" /></span> : null}
       {!readOnly ? (
         <div className="edu-desk-head">
           <DragHandle
@@ -1040,7 +1040,7 @@ function SeatingDeskCard({
               onToggleLock();
             }}
           >
-            {isLocked ? <Lock size={13} aria-hidden="true" /> : <Unlock size={13} aria-hidden="true" />}
+            {isLocked ? <EduIcons.Lock size={13} aria-hidden="true" /> : <EduIcons.Unlock size={13} aria-hidden="true" />}
           </button>
         </div>
       ) : null}

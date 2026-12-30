@@ -1,8 +1,8 @@
 # Eduars — Permanent Produktmodenhedsregister
 
-**Opdateret:** 29. december 2026 (CET)
+**Opdateret:** 31. december 2026 (CET)
 **Maskinlæsbar kilde:** `docs/maturity/product-maturity-register.json`
-**Branch:** `feature/claude-platform-system-mail` | **Kodecommit:** `020972e` | **Releaseklar:** **NEJ**
+**Branch:** `integrate/eduars-20261231-director` | **Kodecommit:** `42c9fc3` | **Releaseklar:** **NEJ**
 
 ## Regler (ufravigelige)
 
@@ -49,3 +49,8 @@ Spornavne følger ejerens originale fase 2-mission ([`docs/organization/PHASE_2_
 | Teacher Remote (`teacher_remote`) | Spor 4 — Eduars Realtime & Numio Agent | UNVERIFIED | undefined | Ikke implementeret endnu. | Arkitekturafklaring efter realtime-belastningstest. |
 | Institutionsadmin, Entitlements & SkoleABC-integration (`institutioner_skoleabc`) | Spor 1 — Eduars Platform Engineer | 1 | DEVELOPER_TESTED | Pluginet er ikke installeret i WooCommerce. PHP 7.4 er ikke testet. Ikke uafhængigt QA-godkendt. | Ejeren vælger produkter og giver GO til at afprøve afsenderen på en testkopi af webshoppen. |
 | Dyb Numio-integration (`numio_integration`) | Spor 4 — Eduars Realtime & Numio Agent | UNVERIFIED | undefined | Integrationsplan og fælles session/opgavedeling ikke implementeret. | Etape 3: udarbejd konkret integrationsplan. |
+
+
+## Director note 2026-12-31
+
+Integrationsbranchen har samlet Claude, OIDC, træk og slip, Numio-adapter og matematik. Elevprivatliv er tjekket i browserens netværkssvar, og lasttest ved 10 og 25 klasser tabte ingen svar. Ingen modul er hævet til niveau 3–6. Uafhængig QA har ikke godkendt denne build. `translationComplete` er ikke sat for nye sprog.

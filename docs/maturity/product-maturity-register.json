@@ -1,15 +1,15 @@
 {
   "schema_version": "2.0",
   "title": "Eduars Permanent Product Maturity Register",
-  "updated_at": "2026-12-29T22:45:00+00:00",
-  "branch": "feature/claude-platform-system-mail",
-  "commit_id": "020972e",
-  "build_id": "020972e",
+  "updated_at": "2026-12-31T00:40:00+01:00",
+  "branch": "integrate/eduars-20261231-director",
+  "commit_id": "42c9fc3",
+  "build_id": "integrate-42c9fc3",
   "build_hash": "2af0766aca3928094420c1006649e3075760c038e4fea0ba48af00222c0fce13",
   "release_ready": false,
-  "note": "Seks kumulative modenhedsniveauer bundet til konkret commit-ID og build-hash. Ingen kunstige færdiggørelsesprocenter. RC1's 7 browsertests tæller KUN som udviklertests, ikke uafhængig QA. Tidligere QA-resultater fra ældre builds (fx BxDdgWFU) arves aldrig automatisk.",
+  "note": "Honest status after director integration. No module is raised to level 3-6. Independent QA has not approved this build. translationComplete was not changed.",
   "source_file": "docs/maturity/PRODUCT_MATURITY_REGISTER.md",
-  "qa_summary": "Uafhængig QA af RC1 (release/2026-12-28-rc1) kører parallelt i særskilt spor. Ingen moduler er godkendt til niveau 6. Platformen er IKKE releaseklar.",
+  "qa_summary": "Developer checks only: student privacy browser capture, math merge tests, and 10/25 class load measurements. Not independent QA.",
   "levels": [
     {
       "id": 1,

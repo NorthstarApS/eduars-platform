@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
-import { GripVertical } from "lucide-react";
+import { EduIcons } from "../ui/EduIcons";
 
 export function DragHandle({
   label,
@@ -18,7 +18,7 @@ export function DragHandle({
       title={label}
       {...rest}
     >
-      <GripVertical size={size} aria-hidden="true" />
+      <EduIcons.GripVertical size={size} aria-hidden="true" />
     </button>
   );
 }

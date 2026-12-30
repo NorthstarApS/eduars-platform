@@ -18,6 +18,14 @@ import {
   User,
   Users,
   X,
+  ArrowUpToLine,
+  GripVertical,
+  Lock,
+  Magnet,
+  Redo2,
+  Trash2,
+  Undo2,
+  Unlock,
 } from "lucide-react";
 
 export const EduIcons = {
@@ -40,4 +48,12 @@ export const EduIcons = {
   User,
   Users,
   X,
+  ArrowUpToLine,
+  GripVertical,
+  Lock,
+  Magnet,
+  Redo2,
+  Trash2,
+  Undo2,
+  Unlock,
 } as const;

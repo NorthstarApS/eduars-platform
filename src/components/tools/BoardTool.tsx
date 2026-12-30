@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUpToLine, Magnet, Redo2, Trash2, Undo2 } from "lucide-react";
+import { EduIcons } from "../ui/EduIcons";
 import { uid } from "../../lib/classroom/id";
 import { formatMs, remainingFromEnd } from "../../lib/classroom/timer";
 import { blankBoard, type BoardRecord, type BoardWidget, type BoardWidgetType } from "../../lib/classroom/storage";
@@ -616,7 +616,7 @@ function BoardToolInner({
                 aria-label={dnd.undo}
                 title={dnd.undo + " (Ctrl+Z)"}
               >
-                <Undo2 size={15} aria-hidden="true" />
+                <EduIcons.Undo2 size={15} aria-hidden="true" />
                 <span>{dnd.undo}</span>
               </button>
               <button
@@ -629,7 +629,7 @@ function BoardToolInner({
                 aria-label={dnd.redo}
                 title={dnd.redo + " (Ctrl+Shift+Z)"}
               >
-                <Redo2 size={15} aria-hidden="true" />
+                <EduIcons.Redo2 size={15} aria-hidden="true" />
                 <span>{dnd.redo}</span>
               </button>
               <button
@@ -639,7 +639,7 @@ function BoardToolInner({
                 aria-label={dnd.snapToggle}
                 onClick={() => setSnapEnabled((v) => !v)}
               >
-                <Magnet size={15} aria-hidden="true" />
+                <EduIcons.Magnet size={15} aria-hidden="true" />
                 <span>{snapEnabled ? dnd.snapOn : dnd.snapOff}</span>
               </button>
               <label>
@@ -734,9 +734,9 @@ function BoardToolInner({
         <div className="edu-board-dnd-strip">
           <div className="edu-dnd-bar">
             <button type="button" className="edu-btn edu-btn-primary" data-palette-toggle="1" aria-expanded={paletteOpen} onClick={() => setPaletteOpen((open) => !open)}>+ {t.board.widgets}</button>
-            <button type="button" className="edu-dnd-tool-btn" disabled={!history.canUndo} onClick={() => { if (history.undo()) announce(dnd.boardUndoApplied); }} aria-label={dnd.undo} title={dnd.undo + " (Ctrl+Z)"}><Undo2 size={15} aria-hidden="true" /><span>{dnd.undo}</span></button>
-            <button type="button" className="edu-dnd-tool-btn" disabled={!history.canRedo} onClick={() => { if (history.redo()) announce(dnd.boardRedoApplied); }} aria-label={dnd.redo} title={dnd.redo + " (Ctrl+Shift+Z)"}><Redo2 size={15} aria-hidden="true" /><span>{dnd.redo}</span></button>
-            <button type="button" className="edu-dnd-tool-btn" aria-pressed={snapEnabled} aria-label={dnd.snapToggle} onClick={() => setSnapEnabled((v) => !v)}><Magnet size={15} aria-hidden="true" /><span>{snapEnabled ? dnd.snapOn : dnd.snapOff}</span></button>
+            <button type="button" className="edu-dnd-tool-btn" disabled={!history.canUndo} onClick={() => { if (history.undo()) announce(dnd.boardUndoApplied); }} aria-label={dnd.undo} title={dnd.undo + " (Ctrl+Z)"}><EduIcons.Undo2 size={15} aria-hidden="true" /><span>{dnd.undo}</span></button>
+            <button type="button" className="edu-dnd-tool-btn" disabled={!history.canRedo} onClick={() => { if (history.redo()) announce(dnd.boardRedoApplied); }} aria-label={dnd.redo} title={dnd.redo + " (Ctrl+Shift+Z)"}><EduIcons.Redo2 size={15} aria-hidden="true" /><span>{dnd.redo}</span></button>
+            <button type="button" className="edu-dnd-tool-btn" aria-pressed={snapEnabled} aria-label={dnd.snapToggle} onClick={() => setSnapEnabled((v) => !v)}><EduIcons.Magnet size={15} aria-hidden="true" /><span>{snapEnabled ? dnd.snapOn : dnd.snapOff}</span></button>
           </div>
           <span className="edu-muted" style={{ fontSize: "0.82rem" }}>{dnd.boardKeyboardHint}</span>
         </div>
@@ -1255,7 +1255,7 @@ function WidgetView({
               title={dnd.bringToFront}
               onClick={onBringToFront}
             >
-              <ArrowUpToLine size={14} aria-hidden="true" />
+              <EduIcons.ArrowUpToLine size={14} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -1265,7 +1265,7 @@ function WidgetView({
               title={t.delete}
               onClick={onDelete}
             >
-              <Trash2 size={14} aria-hidden="true" />
+              <EduIcons.Trash2 size={14} aria-hidden="true" />
             </button>
           </div>
           {!mobileStack ? (

@@ -94,16 +94,17 @@ function trackCommits(ref, id, n = 8) {
 
 function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const developHead = git(["rev-parse", "develop"]);
+  const statusRef = process.env.EDUARS_STATUS_REF || "integrate/eduars-20261231-director";
+  const developHead = git(["rev-parse", statusRef]);
   const developShort = developHead.slice(0, 7);
   const mainHead = git(["rev-parse", "main"]);
-  const developTreeHash = computeTreeHash("develop");
+  const developTreeHash = computeTreeHash(statusRef);
 
-  const maturity = readJsonFromRef("develop", "docs/maturity/product-maturity-register.json") || { modules: [], counts: {} };
+  const maturity = readJsonFromRef(statusRef, "docs/maturity/product-maturity-register.json") || { modules: [], counts: {} };
   const freeze = readJsonFromRef("develop", "docs/freeze-register.json") || { builds: [] };
   const branches = listBranches();
   const worktrees = parseWorktrees();
-  const commits = recentCommits("develop", 15);
+  const commits = recentCommits(statusRef, 15);
 
   const maturityBound = {
     ...maturity,
@@ -131,7 +132,7 @@ function main() {
         { id: "track-04", number: 4, name: "Eduars Realtime & Numio Agent", doc: "docs/organization/TRACK_04_REALTIME_NUMIO_AGENT.md", ownership: "Realtime load tests (1x35, 2, 10, 25, 50 classes), evidence-based transport choice, deep Numio integration while keeping Numio standalone (section 11).", status: "queued_stage_3", current_focus: "Load test level 1 (1 class x 35 students) and deep Numio integration plan." },
         { id: "track-05", number: 5, name: "Eduars Internationalization Agent", doc: "docs/organization/TRACK_05_INTERNATIONALIZATION_AGENT.md", ownership: "da, en, de, sv, nb and /da-dk/ /en-gb/ /de-de/ /sv-se/ /nb-no/ (section 12); translations of system mail texts only, no mail infrastructure ownership.", status: "queued_stage_4", current_focus: "/sv-se/ and /nb-no/ routes; editorial QA of de/sv/nb; localized conflict dialog." },
         { id: "track-06", number: 6, name: "Eduars Independent QA & Control Agent", doc: "docs/organization/TRACK_06_INDEPENDENT_QA_CONTROL_AGENT.md", ownership: "Independent QA and control only, separated from implementing tracks; supplies verdicts to the Director.", status: "active", current_focus: "Independent QA of RC1 (release/2026-12-28-rc1)." },
-      ].map((track) => ({ ...track, documented_commits: trackCommits("develop", track.id) })),
+      ].map((track) => ({ ...track, documented_commits: trackCommits(statusRef, track.id) })),
     },
     git: {
       main_commit: mainHead,
@@ -148,6 +149,8 @@ function main() {
       rc1_developer_tests: "66/66 unit + 7/7 browser tests PASS (developer tests only; not independent QA)",
       phase2_guest_onboarding_tests: "69/69 unit + 12/12 isolated E2E PASS on 127.0.0.1:4388 (developer tests only)",
       release_ready: false,
+      integration_ref: statusRef,
+      independent_qa: "not started on this integration commit",
     },
     maturity: {
       counts: maturityBound.counts,
@@ -163,12 +166,8 @@ function main() {
     github_access: {
       status: "registered",
       doc: "docs/organization/GITHUB_GOVERNANCE_AND_DEPLOY_KEYS.md",
-      deploy_keys: [
-        { repository: "NorthstarApS/eduars-platform", id: 174804784, title: "evo deploy", read_only: false, fingerprint: "SHA256:xNmVN03LeWtvH+cntIRYgnMXKlZRmLVWuJjOYSi6Jqk", note: "Re-registered 2026-12-28 23:21 CET after owner added workflow scope; replaces 174804082." },
-        { repository: "NorthstarApS/numio", id: 174804083, title: "evo deploy", read_only: false, fingerprint: "SHA256:ulBLY/mUy+7Hb58kgpkNp28cocAClHKBBgYZDwla0tk", note: "Unchanged; numio has no .github/workflows." },
-      ],
-      pre_push_hook: "/mnt/ai-data2/eduars/dev/githooks/pre-push",
-      pre_push_scope: "All worktrees of eduars-platform and numio; blocks pushes to main and non-fast-forward pushes. Local hook only; write deploy keys can technically push main.",
+      deploy_keys: "omitted from the public status feed",
+      pre_push_scope: "main and non-fast-forward pushes stay blocked locally. No main or release without owner GO.",
     },
     blocked_tasks: [
       { id: "blk-brevo-real", area: "Real Brevo system mails (P0.3)", reason: "Awaiting dedicated Eduars Brevo API key, SPF/DKIM on eduars.com, and approved test recipient.", action: "Provide Brevo credentials + test recipient" },
@@ -181,9 +180,20 @@ function main() {
       production_untouched: true,
       frozen_staging_untouched: true,
     },
+    owner_decisions: [
+      "Account deletion scope",
+      "Separate Brevo account and approved test recipient",
+      "DNS/DMARC",
+      "EDUARS_TRUST_PROXY in production",
+      "Which SkoleABC products grant access",
+      "How long student answers are stored",
+      "Real Google/Microsoft OAuth clients",
+      "Envato purchases",
+      "Whether repositories should be private again",
+    ],
     next_actions: [
-      "Complete independent QA of RC1 (release/2026-12-28-rc1) and record verdict in freeze & maturity registers.",
-      "Start Phase 2 Stage 2: desktop topbar fix, dashboard & Tool Hub visual lift, Eduars Board & Class Plan drag & drop.",
+      "Independent QA of the integration commit. Do not merge to develop before green CI and that QA.",
+      "Finish tool journeys, language review, and 35 real-browser live teaching before any RC.",
     ],
   };
 
