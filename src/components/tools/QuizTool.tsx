@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { uid } from "../../lib/classroom/id";
 import { patchLiveRoom, pollLiveRoom } from "../../lib/classroom/room-api";
 import type { PublicRoom } from "../../lib/classroom/rooms";
-import type { QuizQuestion, QuizRecord, QuizReport } from "../../lib/classroom/storage";
+import { collectQuizReportAnswers, type QuizQuestion, type QuizRecord, type QuizReport } from "../../lib/classroom/storage";
 import { RoomLobby } from "../classroom/RoomLobby";
 import { useLessonLive } from "../classroom/LessonLive";
 import { useClassroom } from "../classroom/state";
@@ -243,6 +243,7 @@ export function QuizTool() {
           <p data-quiz-finished-counts="1">
             {lessonFinished.questionCount} {t.quiz.question.toLowerCase()} · {lessonFinished.answerCount} {t.live.answers.toLowerCase()}
           </p>
+          <QuizSavedAnswers report={lessonFinished} t={t} />
         </section>
       </div>
     );
@@ -358,11 +359,19 @@ export function QuizTool() {
                       }
                       return keys.size;
                     };
-                    let answerCount = uniqueAnswers((live?.events ?? []) as { type: string; body: Record<string, unknown> }[]);
+                    let events = (live?.events ?? []) as { type: string; body: Record<string, unknown> }[];
+                    let students = (live?.students ?? []) as { id: string; name: string }[];
+                    let answerCount = uniqueAnswers(events);
                     if (nextHandle) {
                       const polled = await pollLiveRoom({ data: { code: nextHandle.code } });
-                      if (polled.ok) answerCount = uniqueAnswers(polled.room.events as { type: string; body: Record<string, unknown> }[]);
+                      if (polled.ok) {
+                        events = polled.room.events as { type: string; body: Record<string, unknown> }[];
+                        students = (polled.room.students ?? []) as { id: string; name: string }[];
+                        answerCount = uniqueAnswers(events);
+                      }
                     }
+                    const answers = collectQuizReportAnswers(events, students, play.questions);
+                    if (answers.length) answerCount = answers.length;
                     const report: QuizReport = {
                       id: uid("rep"),
                       quizId: play.id,
@@ -370,6 +379,13 @@ export function QuizTool() {
                       playedAt: Date.now(),
                       questionCount: play.questions.length,
                       answerCount,
+                      questions: play.questions.map((question) => ({
+                        id: question.id,
+                        prompt: question.prompt,
+                        options: question.options,
+                        correct: question.correct,
+                      })),
+                      answers,
                     };
                     setState((s) => ({
                       ...s,
@@ -450,12 +466,63 @@ export function QuizTool() {
       </div>
       <h2>{t.quiz.reports}</h2>
       {reports.length === 0 ? <p className="edu-muted">{t.quiz.noReports}</p> : reports.map((q) => (
-        <p key={q.id}>
-          {q.title || t.quiz.draft}: {q.questionCount} {t.quiz.question.toLowerCase()} · {q.answerCount} {t.live.answers.toLowerCase()}
-        </p>
+        <article key={q.id} className="edu-panel keep edu-quiz-report" data-quiz-report={q.id}>
+          <p>
+            {q.title || t.quiz.draft}: {q.questionCount} {t.quiz.question.toLowerCase()} · {q.answerCount} {t.live.answers.toLowerCase()}
+          </p>
+          <QuizSavedAnswers report={q} t={t} />
+        </article>
       ))}
       <p className="edu-muted">{t.quiz.local}</p>
       <p className="edu-muted">{t.quiz.reuse}</p>
+    </div>
+  );
+}
+
+function QuizSavedAnswers({
+  report,
+  t,
+}: {
+  report: QuizReport;
+  t: ReturnType<typeof useClassroom>["t"];
+}) {
+  const answers = report.answers ?? [];
+  if (!answers.length) {
+    return (
+      <p className="edu-muted" data-quiz-report-legacy="1">
+        {t.quiz.answersNotStored}
+      </p>
+    );
+  }
+  const questionIndexes = [...new Set(answers.map((answer) => answer.qIndex))].sort((a, b) => a - b);
+  return (
+    <div className="edu-quiz-saved-answers" data-quiz-saved-answers="1">
+      <h3>{t.quiz.savedAnswers}</h3>
+      {questionIndexes.map((qIndex) => {
+        const question = report.questions?.[qIndex];
+        const rows = answers.filter((answer) => answer.qIndex === qIndex);
+        return (
+          <section key={qIndex} data-quiz-report-question={qIndex}>
+            <p>
+              {t.quiz.question} {qIndex + 1}
+              {question?.prompt ? `: ${question.prompt}` : ""}
+            </p>
+            <ul>
+              {rows.map((answer) => (
+                <li
+                  key={`${answer.studentId}:${answer.qIndex}`}
+                  data-quiz-report-answer="1"
+                  data-student-name={answer.studentName}
+                  data-option-text={answer.optionText}
+                  data-correct={answer.correct ? "1" : "0"}
+                >
+                  {answer.studentName}: {answer.optionText || `${t.quiz.option} ${answer.option + 1}`} · {answer.correct ? t.quiz.correct : t.quiz.incorrect}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -729,6 +729,36 @@
   line-height: 1.2;
   padding-top: 0.15em;
 }
+.edu-quiz-saved-answers {
+  margin-top: 12px;
+}
+.edu-quiz-saved-answers h3,
+.edu-quiz-report h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  overflow: visible;
+}
+.edu-quiz-saved-answers ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.edu-quiz-saved-answers li,
+.edu-quiz-report {
+  overflow-wrap: anywhere;
+}
+.edu-quiz-saved-answers li {
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(40, 24, 72, 0.08);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.edu-quiz-report {
+  margin-bottom: 16px;
+}
+.edu-quiz-report > p {
+  margin: 0 0 8px;
+}
 .edu-lesson-live .edu-quiz-actions {
   position: sticky;
   bottom: 0;

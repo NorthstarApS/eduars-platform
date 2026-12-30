@@ -1,6 +1,6 @@
 import type { ClassroomState } from "../lib/classroom/storage";
 import { emptyState, normalizeClassroomState } from "../lib/classroom/storage";
-import { assertWorkspacePayload } from "../lib/classroom/workspace-payload";
+import { assertWorkspacePayload, InvalidWorkspacePayloadError } from "../lib/classroom/workspace-payload";
 import { query, withTx } from "./db.server";
 import { assertWorkspaceOwner } from "./authz.server";
 import { entitlementsFor } from "./entitlements.server";
@@ -46,13 +46,23 @@ export async function saveWorkspace(
   // Reject incomplete payloads before the transaction so a 500 projection cannot touch the snapshot.
   assertWorkspacePayload(state);
   const normalized = normalizeClassroomState(state, state.uiLang);
+  const current = await loadWorkspace(userId, workspaceId);
   const snap = await entitlementsFor(userId);
   const classCap = Number(snap.capabilities["classes.create"]) || 20;
   if (normalized.classes.length > classCap) {
-    const current = await loadWorkspace(userId, workspaceId);
     if (normalized.classes.length > current.state.classes.length) {
       throw new Error("class-limit");
     }
+  }
+  const droppedAnswers = (current.state.quizReports ?? []).some((previous) => {
+    const previousAnswers = previous.answers ?? [];
+    if (!previousAnswers.length) return false;
+    const incoming = (normalized.quizReports ?? []).find((report) => report.id === previous.id);
+    if (!incoming) return false;
+    return (incoming.answers ?? []).length < previousAnswers.length;
+  });
+  if (droppedAnswers) {
+    throw new InvalidWorkspacePayloadError([{ path: "quizReports", code: "quiz-report-answers-dropped" }]);
   }
   return withTx(async (q) => {
     await assertIdsNotOwnedElsewhere(workspaceId, normalized, q);

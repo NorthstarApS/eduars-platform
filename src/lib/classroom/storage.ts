@@ -165,6 +165,22 @@ export type VideoSetup = {
 export const BOOK_STATUSES = ["available", "loaned", "returned"] as const;
 export type BookStatus = (typeof BOOK_STATUSES)[number];
 
+export type QuizReportAnswer = {
+  studentId: string;
+  studentName: string;
+  qIndex: number;
+  option: number;
+  optionText: string;
+  correct: boolean;
+};
+
+export type QuizReportQuestion = {
+  id: string;
+  prompt: string;
+  options: string[];
+  correct: number;
+};
+
 export type QuizReport = {
   id: string;
   quizId: string;
@@ -172,6 +188,8 @@ export type QuizReport = {
   playedAt: number;
   questionCount: number;
   answerCount: number;
+  questions?: QuizReportQuestion[];
+  answers?: QuizReportAnswer[];
 };
 
 export type TeachingState = {
@@ -784,6 +802,120 @@ function clamp01(value: unknown): number {
   return n;
 }
 
+function asFiniteInt(value: unknown): number | null {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.trunc(n);
+}
+
+export function normalizeQuizReportAnswers(value: unknown): QuizReportAnswer[] {
+  if (!Array.isArray(value)) return [];
+  const answers: QuizReportAnswer[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Partial<QuizReportAnswer> & { author?: unknown; name?: unknown };
+    const studentId = typeof row.studentId === "string" ? row.studentId.trim() : "";
+    const qIndex = asFiniteInt(row.qIndex);
+    const option = asFiniteInt(row.option);
+    if (!studentId || qIndex == null || qIndex < 0 || option == null || option < 0) continue;
+    const key = `${studentId}:${qIndex}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const studentName =
+      (typeof row.studentName === "string" && row.studentName.trim()) ||
+      (typeof row.author === "string" && row.author.trim()) ||
+      (typeof row.name === "string" && row.name.trim()) ||
+      studentId;
+    answers.push({
+      studentId,
+      studentName,
+      qIndex,
+      option,
+      optionText: typeof row.optionText === "string" ? row.optionText : "",
+      correct: row.correct === true,
+    });
+  }
+  return answers;
+}
+
+export function normalizeQuizReportQuestions(value: unknown): QuizReportQuestion[] {
+  if (!Array.isArray(value)) return [];
+  const questions: QuizReportQuestion[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Partial<QuizReportQuestion>;
+    const options = Array.isArray(row.options) ? row.options.map((opt) => (typeof opt === "string" ? opt : String(opt ?? ""))) : [];
+    questions.push({
+      id: typeof row.id === "string" && row.id.trim() ? row.id.trim() : `q-${questions.length}`,
+      prompt: typeof row.prompt === "string" ? row.prompt : "",
+      options,
+      correct: asFiniteInt(row.correct) ?? 0,
+    });
+  }
+  return questions;
+}
+
+export function normalizeQuizReports(value: unknown): QuizReport[] {
+  if (!Array.isArray(value)) return [];
+  const reports: QuizReport[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Partial<QuizReport> & { answers?: unknown; questions?: unknown };
+    const id = typeof raw.id === "string" ? raw.id.trim() : "";
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const questions = normalizeQuizReportQuestions(raw.questions);
+    const answers = normalizeQuizReportAnswers(raw.answers);
+    const questionCount = asFiniteInt(raw.questionCount);
+    const answerCount = asFiniteInt(raw.answerCount);
+    reports.push({
+      id,
+      quizId: typeof raw.quizId === "string" ? raw.quizId : "",
+      title: typeof raw.title === "string" ? raw.title : "",
+      playedAt: Number.isFinite(Number(raw.playedAt)) ? Number(raw.playedAt) : 0,
+      questionCount: questionCount != null && questionCount >= 0 ? questionCount : questions.length,
+      answerCount: answerCount != null && answerCount >= 0 ? answerCount : answers.length,
+      questions,
+      answers,
+    });
+  }
+  return reports.slice(0, 30);
+}
+
+export function collectQuizReportAnswers(
+  events: { type: string; body: Record<string, unknown> }[],
+  students: { id: string; name: string }[],
+  questions: { options: string[]; correct: number }[],
+): QuizReportAnswer[] {
+  const names = new Map(students.map((student) => [student.id, student.name]));
+  const latest = new Map<string, { studentId: string; qIndex: number; option: number }>();
+  for (const event of events) {
+    if (event.type !== "answer") continue;
+    const studentId = String(event.body.studentId ?? "").trim();
+    if (!studentId) continue;
+    const qIndex = asFiniteInt(event.body.qIndex ?? 0);
+    const option = asFiniteInt(event.body.option);
+    if (qIndex == null || qIndex < 0 || option == null || option < 0) continue;
+    latest.set(`${studentId}:${qIndex}`, { studentId, qIndex, option });
+  }
+  const answers: QuizReportAnswer[] = [];
+  for (const row of latest.values()) {
+    const question = questions[row.qIndex];
+    answers.push({
+      studentId: row.studentId,
+      studentName: names.get(row.studentId) || row.studentId,
+      qIndex: row.qIndex,
+      option: row.option,
+      optionText: question?.options?.[row.option] ?? "",
+      correct: Boolean(question) && row.option === question.correct,
+    });
+  }
+  answers.sort((a, b) => a.qIndex - b.qIndex || a.studentName.localeCompare(b.studentName, "da"));
+  return answers;
+}
+
 export function normalizeClassSprint(value: unknown): ClassSprint | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Partial<ClassSprint> & { writings?: unknown };
@@ -853,7 +985,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     classCloud: normalizeClassCloud(parsed.classCloud),
     classExit: normalizeClassExit(parsed.classExit),
     classSprint: normalizeClassSprint(parsed.classSprint),
-    quizReports: parsed.quizReports ?? [],
+    quizReports: normalizeQuizReports(parsed.quizReports),
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},
     wheelPick: parsed.wheelPick ?? {},

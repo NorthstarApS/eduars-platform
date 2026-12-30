@@ -202,6 +202,61 @@ export function validateWorkspacePayload(state: unknown): WorkspacePayloadIssue[
   if ("wheelPick" in state && state.wheelPick != null && !isRecord(state.wheelPick)) {
     issues.push({ path: "wheelPick", code: "wheel-pick-not-object" });
   }
+  if ("quizReports" in state && state.quizReports != null && !Array.isArray(state.quizReports)) {
+    issues.push({ path: "quizReports", code: "quiz-reports-not-array" });
+  }
+  if (Array.isArray(state.quizReports)) {
+    state.quizReports.forEach((report, index) => {
+      const path = `quizReports.${index}`;
+      if (!isRecord(report)) {
+        issues.push({ path, code: "quiz-report-not-object" });
+        return;
+      }
+      if (typeof report.id !== "string" || !report.id) issues.push({ path: `${path}.id`, code: "quiz-report-id" });
+      if (typeof report.quizId !== "string") issues.push({ path: `${path}.quizId`, code: "quiz-report-quiz-id" });
+      if (typeof report.title !== "string") issues.push({ path: `${path}.title`, code: "quiz-report-title" });
+      if (!finiteNumber(report.playedAt)) issues.push({ path: `${path}.playedAt`, code: "quiz-report-played-at" });
+      if (!finiteNumber(report.questionCount) || Number(report.questionCount) < 0) {
+        issues.push({ path: `${path}.questionCount`, code: "quiz-report-question-count" });
+      }
+      if (!finiteNumber(report.answerCount) || Number(report.answerCount) < 0) {
+        issues.push({ path: `${path}.answerCount`, code: "quiz-report-answer-count" });
+      }
+      if (report.questions !== undefined && !Array.isArray(report.questions)) {
+        issues.push({ path: `${path}.questions`, code: "quiz-report-questions-not-array" });
+      }
+      if (report.answers !== undefined && !Array.isArray(report.answers)) {
+        issues.push({ path: `${path}.answers`, code: "quiz-report-answers-not-array" });
+      }
+      if (Array.isArray(report.answers)) {
+        report.answers.forEach((answer, answerIndex) => {
+          const answerPath = `${path}.answers.${answerIndex}`;
+          if (!isRecord(answer)) {
+            issues.push({ path: answerPath, code: "quiz-report-answer-not-object" });
+            return;
+          }
+          if (typeof answer.studentId !== "string" || !answer.studentId) {
+            issues.push({ path: `${answerPath}.studentId`, code: "quiz-report-answer-student" });
+          }
+          if (!finiteNumber(answer.qIndex) || Number(answer.qIndex) < 0) {
+            issues.push({ path: `${answerPath}.qIndex`, code: "quiz-report-answer-qindex" });
+          }
+          if (!finiteNumber(answer.option) || Number(answer.option) < 0) {
+            issues.push({ path: `${answerPath}.option`, code: "quiz-report-answer-option" });
+          }
+          if (answer.studentName !== undefined && typeof answer.studentName !== "string") {
+            issues.push({ path: `${answerPath}.studentName`, code: "quiz-report-answer-name" });
+          }
+          if (answer.optionText !== undefined && typeof answer.optionText !== "string") {
+            issues.push({ path: `${answerPath}.optionText`, code: "quiz-report-answer-text" });
+          }
+          if (answer.correct !== undefined && typeof answer.correct !== "boolean") {
+            issues.push({ path: `${answerPath}.correct`, code: "quiz-report-answer-correct" });
+          }
+        });
+      }
+    });
+  }
   if ("normalPages" in state && state.normalPages != null && !isRecord(state.normalPages)) {
     issues.push({ path: "normalPages", code: "normal-pages-not-object" });
   }
