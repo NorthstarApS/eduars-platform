@@ -78,4 +78,7 @@ Evidence: `/mnt/ai-data2/eduars/reports/grokbuild-wave1-mobile-residuals-2026-12
 
 ## GitHub CI
 
-CI for this branch is recorded after the push. This report does not treat CI as independent QA.
+Public GitHub CI on `1350c71e10e36214ab401d694d623cc9db686784`: **PASS**  
+https://github.com/NorthstarApS/eduars-platform/actions/runs/52660644347
+
+This CI note is documentation only. It does not change product code and is not independent QA.
