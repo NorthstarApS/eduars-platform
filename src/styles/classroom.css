@@ -300,12 +300,41 @@
 .edu-note {
   border-radius: 4px 16px 16px 16px;
   padding: 18px 16px;
-  min-height: 110px;
+  min-height: 72px;
   font-size: 1.15rem;
   font-weight: 650;
   box-shadow: 0 10px 22px rgba(40, 24, 90, 0.12);
   transform: rotate(-1.2deg);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
 }
+.edu-wall-note-text {
+  margin: 0 0 8px;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.edu-wall-stage { min-height: 160px; align-content: start; }
+.edu-live-play[data-wall-tool="1"] .edu-panel,
+.edu-live-play[data-wall-tool="1"] .edu-stage {
+  padding: 12px;
+}
+.edu-live-play[data-wall-tool="1"] .edu-stage,
+.edu-live-play[data-wall-tool="1"] .edu-wall-stage {
+  min-height: 160px;
+}
+.edu-lesson-live .edu-live-play[data-wall-tool="1"] {
+  gap: 10px;
+}
+.edu-lesson-live .edu-live-play[data-wall-tool="1"] .edu-stage,
+.edu-lesson-live .edu-live-play[data-wall-tool="1"] .edu-wall-stage {
+  min-height: 140px;
+}
+.edu-wall-actions .edu-btn { min-height: 44px; min-width: 88px; }
+.edu-student-wall { margin-top: 16px; }
 .edu-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 
 .edu-drop {
@@ -3875,5 +3904,35 @@
   }
   .edu-lesson-live [data-lesson-quiz-pick="1"] .edu-quiz-stage h1 {
     font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .edu-live-play[data-wall-tool="1"] {
+    grid-template-columns: 1fr;
+  }
+  .edu-live-play[data-wall-tool="1"] > .edu-wall-stage {
+    order: -1;
+  }
+  [data-mode="classroom"] .edu-live-play[data-wall-tool="1"] > aside {
+    order: 2;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 700px) {
+  .edu-lesson-live .edu-live-play[data-wall-tool="1"] {
+    gap: 10px;
+  }
+  .edu-lesson-live .edu-live-play[data-wall-tool="1"] .edu-wall-stage {
+    min-height: 132px;
+    padding: 10px;
+  }
+  .edu-lesson-live .edu-live-play[data-wall-tool="1"] .edu-note {
+    min-height: 0;
+    padding: 12px;
+    font-size: 1rem;
+    transform: none;
   }
 }

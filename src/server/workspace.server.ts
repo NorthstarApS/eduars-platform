@@ -251,7 +251,7 @@ async function projectState(
   await q("delete from walls where workspace_id = $1", [workspaceId]);
   const wallId = `wall_${workspaceId}`;
   await q("insert into walls (id, workspace_id, title) values ($1,$2,'Klassevæg')", [wallId, workspaceId]);
-  for (const note of state.wallApproved) {
+  for (const note of [...(state.wallApproved ?? []), ...(state.wallRejected ?? [])]) {
     await q("insert into wall_notes (id, wall_id, text, color, author, status) values ($1,$2,$3,$4,$5,$6)", [
       note.id,
       wallId,

@@ -15,6 +15,7 @@ import {
   simulateClassAnswers,
   publicRoom,
   setPayload,
+  studentViewRoom,
   type RoomKind,
 } from "./rooms";
 
@@ -119,7 +120,8 @@ export const joinLiveRoom = createServerFn({ method: "POST", strict: false })
     const store = await ready(data.code);
     const result = joinStudent(data.code, data.name, data.studentId);
     if (result.ok) await persistOne(store, data.code);
-    return result;
+    if (!result.ok) return result;
+    return { ...result, room: studentViewRoom(result.room) };
   });
 
 export const joinManyLiveRoom = createServerFn({ method: "POST", strict: false })
@@ -144,7 +146,8 @@ export const leaveLiveRoom = createServerFn({ method: "POST", strict: false })
     const store = await ready(data.code);
     const result = leaveStudent(data.code, data.studentId);
     if (result.ok) await persistOne(store, data.code);
-    return result;
+    if (!result.ok) return result;
+    return { ...result, room: studentViewRoom(result.room) };
   });
 
 export const resumeLiveRoom = createServerFn({ method: "POST", strict: false })
@@ -198,7 +201,7 @@ export const pollLiveRoom = createServerFn({ method: "POST", strict: false })
     await ready(data.code);
     if (data.studentId) {
       const beat = heartbeatStudent(data.code, data.studentId);
-      if (beat.ok) return { ok: true as const, room: beat.room };
+      if (beat.ok) return { ok: true as const, room: studentViewRoom(beat.room) };
     }
     const room = getRoom(data.code);
     if (!room) return { ok: false as const, error: "missing" as const };
@@ -216,7 +219,8 @@ export const postLiveEvent = createServerFn({ method: "POST", strict: false })
     const store = await ready(data.code);
     const result = postEvent(data.code, data.type, data.body, data.studentId);
     if (result.ok) await persistOne(store, data.code);
-    return result;
+    if (!result.ok || !data.studentId) return result;
+    return { ...result, room: studentViewRoom(result.room) };
   });
 
 export const simulateLiveAnswers = createServerFn({ method: "POST", strict: false })

@@ -220,6 +220,10 @@ export function StudentJoin({ code }: { code: string }) {
   const passageText = activity === "typing" ? String(room?.payload.text ?? PASSAGES[0].text) : "";
   const marks = activity === "typing" ? marksFor(passageText, typed) : [];
   const pollOptions = activity === "poll" ? ((room?.payload.options as string[]) ?? []) : [];
+  const approvedWallNotes = activity === "wall" && Array.isArray(room?.payload.approvedNotes)
+    ? (room!.payload.approvedNotes as Array<{ id?: string; text?: string; color?: string; author?: string }>)
+        .filter((note) => String(note?.text ?? "").trim())
+    : [];
 
   return (
     <div className="edu-app" data-theme="studio" data-mode="student">
@@ -420,7 +424,7 @@ export function StudentJoin({ code }: { code: string }) {
             <p className="edu-muted">{String(room.payload.className ?? "")} {String(room.payload.title ?? "")}</p>
           </div>
         ) : (
-          <div className="edu-panel">
+          <div className="edu-panel" data-student-wall="1">
             <p>{t.waiting}</p>
             <label className="edu-field">
               {t.wall.prompt}
@@ -444,6 +448,20 @@ export function StudentJoin({ code }: { code: string }) {
             >
               {t.wall.studentSend}
             </button>
+            <section className="edu-wall edu-student-wall" aria-label={t.wall.approved}>
+              {approvedWallNotes.length === 0 ? <p className="edu-muted">{t.wall.empty}</p> : null}
+              {approvedWallNotes.map((item, index) => (
+                <article
+                  key={String(item.id ?? `${item.author ?? ""}-${index}`)}
+                  className="edu-note"
+                  data-student-wall-note={String(item.id ?? "")}
+                  style={{ background: String(item.color ?? "#fde68a") }}
+                >
+                  <p className="edu-wall-note-text">{String(item.text ?? "")}</p>
+                  <p className="edu-muted">{String(item.author ?? "")}</p>
+                </article>
+              ))}
+            </section>
           </div>
         )}
       </main>

@@ -6,6 +6,7 @@ import {
   heartbeatStudent,
   postEvent,
   publicRoom,
+  studentViewRoom,
   type JsonValue,
   type RoomKind,
 } from "../lib/classroom/rooms";
@@ -79,14 +80,15 @@ export async function joinHttpRoom(code: string, name: string, studentId?: strin
   const store = await readyLive(code);
   const result = joinStudent(code, name, studentId);
   if (result.ok) await persistLiveRoom(store, code);
-  return result;
+  if (!result.ok) return result;
+  return { ...result, room: studentViewRoom(result.room) };
 }
 
 export async function pollHttpRoom(code: string, studentId?: string) {
   await readyLive(code);
   if (studentId) {
     const beat = heartbeatStudent(code, studentId);
-    if (beat.ok) return { ok: true as const, room: beat.room };
+    if (beat.ok) return { ok: true as const, room: studentViewRoom(beat.room) };
   }
   const room = getRoom(code);
   if (!room) return { ok: false as const, error: "missing" as const };
@@ -96,7 +98,9 @@ export async function pollHttpRoom(code: string, studentId?: string) {
 export async function heartbeatHttpRoom(code: string, studentId: string) {
   if (!studentId) return { ok: false as const, error: "not-joined" as const };
   await readyLive(code);
-  return heartbeatStudent(code, studentId);
+  const beat = heartbeatStudent(code, studentId);
+  if (!beat.ok) return beat;
+  return { ...beat, room: studentViewRoom(beat.room) };
 }
 
 const STUDENT_EVENT_TYPES = new Set(["answer", "vote", "note", "word", "exit", "progress"]);
@@ -107,12 +111,14 @@ export async function eventHttpRoom(code: string, type: string, body: Record<str
   const store = await readyLive(code);
   const result = postEvent(code, type, body, studentId);
   if (result.ok) await persistLiveRoom(store, code);
-  return result;
+  if (!result.ok) return result;
+  return { ...result, room: studentViewRoom(result.room) };
 }
 
 export async function leaveHttpRoom(code: string, studentId: string) {
   const store = await readyLive(code);
   const result = leaveStudent(code, studentId);
   if (result.ok) await persistLiveRoom(store, code);
-  return result;
+  if (!result.ok) return result;
+  return { ...result, room: studentViewRoom(result.room) };
 }

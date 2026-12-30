@@ -531,6 +531,7 @@ const da: Messages = {
     approved: "På væggen",
     approve: "Godkend",
     reject: "Afvis",
+    hide: "Skjul",
     studentSend: "Send til læreren",
     empty: "Væggen er tom, indtil nogen sender en seddel, og du godkender den.",
   },
@@ -1256,6 +1257,7 @@ const en: Messages = translate(da, enTools, {
     approved: "On the wall",
     approve: "Approve",
     reject: "Reject",
+    hide: "Hide",
     studentSend: "Send to the teacher",
     empty: "The wall is empty until someone sends a note you approve.",
   },
@@ -1997,7 +1999,7 @@ const de: Messages = translate(da, deTools, {
     tplLearnQ1C: "Sich beeilen",
     tplLearnQ1D: "Die Pause überspringen",
   },
-  wall: { prompt: "Zettel schreiben", color: "Farbe", pending: "Ausstehend", approved: "An der Wand", approve: "Freigeben", reject: "Ablehnen", studentSend: "An die Lehrkraft senden", empty: "Die Wand ist leer." },
+  wall: { prompt: "Zettel schreiben", color: "Farbe", pending: "Ausstehend", approved: "An der Wand", approve: "Freigeben", reject: "Ablehnen", hide: "Ausblenden", studentSend: "An die Lehrkraft senden", empty: "Die Wand ist leer." },
 brain: {
     spin: "Drehen",
     spinAgain: "Noch einmal drehen",
@@ -2731,7 +2733,7 @@ const sv: Messages = translate(da, svTools, {
     tplLearnQ1C: "Att skynda sig",
     tplLearnQ1D: "Att hoppa över rasten",
   },
-  wall: { prompt: "Skriv en lapp", color: "Färg", pending: "Väntar", approved: "På väggen", approve: "Godkänn", reject: "Avvisa", studentSend: "Skicka till läraren", empty: "Väggen är tom." },
+  wall: { prompt: "Skriv en lapp", color: "Färg", pending: "Väntar", approved: "På väggen", approve: "Godkänn", reject: "Avvisa", hide: "Dölj", studentSend: "Skicka till läraren", empty: "Väggen är tom." },
 brain: {
     spin: "Snurra",
     spinAgain: "Snurra igen",
@@ -3465,7 +3467,7 @@ const nb: Messages = translate(da, nbTools, {
     tplLearnQ1C: "Å skynde seg",
     tplLearnQ1D: "Å hoppe over pausen",
   },
-  wall: { prompt: "Skriv en lapp", color: "Farge", pending: "Venter", approved: "På veggen", approve: "Godkjenn", reject: "Avvis", studentSend: "Send lappen til læreren", empty: "Veggen er tom." },
+  wall: { prompt: "Skriv en lapp", color: "Farge", pending: "Venter", approved: "På veggen", approve: "Godkjenn", reject: "Avvis", hide: "Skjul", studentSend: "Send lappen til læreren", empty: "Veggen er tom." },
 brain: {
     spin: "Drei",
     spinAgain: "Drei igjen",

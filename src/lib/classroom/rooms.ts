@@ -423,6 +423,13 @@ export function publicRoom(room: Room) {
 
 export type PublicRoom = ReturnType<typeof publicRoom>;
 
+export function studentViewRoom(room: PublicRoom): PublicRoom {
+  return {
+    ...room,
+    events: room.events.filter((event) => event.type !== "note"),
+  };
+}
+
 export function latestRoom(kind: RoomKind): Room | undefined {
   gc();
   return [...rooms.values()]

@@ -33,8 +33,8 @@ test("lesson poll and word cloud publish onto the lesson room", () => {
   assert.match(extras, /if \(lesson\) return;/, "PollTool must not resume a standalone poll room during a lesson");
   assert.match(
     lessonLive,
-    /activity === "poll" \|\| activity === "cloud"/,
-    "LessonLive must not overwrite poll or cloud payloads with a title-only patch",
+    /activity === "poll" \|\| activity === "cloud" \|\| activity === "wall"/,
+    "LessonLive must not overwrite poll, cloud or wall payloads with a title-only patch",
   );
 });
 

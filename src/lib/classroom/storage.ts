@@ -26,6 +26,7 @@ export type ClassroomState = {
   writing: WritingDraft;
   wallApproved: WallNote[];
   wallPending: WallNote[];
+  wallRejected: WallNote[];
   groups: Record<string, string[][]>;
   groupRules: Record<string, GroupRule[]>;
   groupSettings: Record<string, GroupClassSettings>;
@@ -261,6 +262,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     },
     wallApproved: [],
     wallPending: [],
+    wallRejected: [],
     groups: {},
     groupRules: {},
     groupSettings: {},
@@ -659,7 +661,9 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     subjectMaterials: normalizeSubjectMaterials(parsed.subjectMaterials as Record<string, unknown> | undefined),
     boardWidgetFavs: Array.isArray(parsed.boardWidgetFavs) ? parsed.boardWidgetFavs : [],
     boardWidgetRecent: Array.isArray(parsed.boardWidgetRecent) ? parsed.boardWidgetRecent : [],
+    wallApproved: parsed.wallApproved ?? [],
     wallPending: parsed.wallPending ?? [],
+    wallRejected: parsed.wallRejected ?? [],
     quizReports: parsed.quizReports ?? [],
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},
