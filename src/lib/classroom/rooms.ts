@@ -401,7 +401,6 @@ export function closeRoom(code: string, teacherToken: string) {
   if (!room) return { ok: false as const, error: "missing" as const };
   if (!verifyTeacherToken(room, teacherToken)) return { ok: false as const, error: "forbidden" as const };
   rooms.delete(room.code);
-  if (room.ownerUserId) closeOwnerRooms(room.kind, room.ownerUserId);
   return { ok: true as const };
 }
 

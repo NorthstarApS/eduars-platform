@@ -1,9 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
-  closeOwnerRoomCodes,
-  closeOwnerRooms,
   closeRoom,
-  createRoom,
   getRoom,
   latestRoomForOwner,
   roomByTeacherToken,
@@ -92,7 +89,6 @@ export const openLiveRoom = createServerFn({ method: "POST", strict: false })
     payload: asObj(d.payload),
   }))
   .handler(async ({ data }) => {
-    const store = await ready();
     let ownerUserId: string | null = null;
     try {
       const { currentSession } = await import("../../server/session.server");
@@ -101,18 +97,10 @@ export const openLiveRoom = createServerFn({ method: "POST", strict: false })
     } catch {
       ownerUserId = null;
     }
-    const live = await import("../../server/live.server").catch(() => null);
-    const open = async () => {
-      const closedCodes = ownerUserId ? closeOwnerRoomCodes(data.kind, ownerUserId) : [];
-      if (closedCodes.length) await markClosed(store, closedCodes);
-      if (live) await live.assertCanOpenLiveSession(ownerUserId);
-      const room = createRoom(data.kind, data.payload, ownerUserId);
-      await persistOne(store, room.code);
-      return { ok: true as const, code: room.code, teacherToken: room.teacherToken, room: publicRoom(room) };
-    };
     try {
-      if (live) return await live.withOwnerLiveSessionLock(ownerUserId, open);
-      return await open();
+      // Same cap-first open as HTTP /api/live/open. Resume stays on resumeLiveRoom.
+      const { openHttpRoom } = await import("../../server/live-http.server");
+      return await openHttpRoom(data.kind, data.payload, ownerUserId);
     } catch (error) {
       if (error instanceof Error && error.message === "session-limit") {
         return { ok: false as const, error: "session-limit" as const };
@@ -278,8 +266,7 @@ export const closeLiveRoom = createServerFn({ method: "POST", strict: false })
   }))
   .handler(async ({ data }) => {
     const store = await ready(data.code);
-    const existing = getRoom(data.code);
     const result = closeRoom(data.code, data.teacherToken);
-    if (result.ok) await markClosed(store, [data.code, ...(existing?.ownerUserId ? closeOwnerRoomCodes(existing.kind, existing.ownerUserId) : [])]);
+    if (result.ok) await markClosed(store, [data.code]);
     return result;
   });
