@@ -236,13 +236,35 @@ export function Die({ face }: { face: number }) {
   );
 }
 
+function pollVotesFromRoom(room: PublicRoom | null, optionCount: number) {
+  const latest = new Map<string, { option: number; at: number }>();
+  for (const ev of room?.events ?? []) {
+    if (ev.type !== "vote") continue;
+    const studentId = String(ev.body.studentId ?? "");
+    const option = Number(ev.body.option);
+    if (!studentId || !Number.isInteger(option) || option < 0 || option >= optionCount) continue;
+    if (!latest.has(studentId)) latest.set(studentId, { option, at: ev.at });
+  }
+  return latest;
+}
+
 export function PollTool() {
-  const { t } = useClassroom();
+  const { t, state, setState } = useClassroom();
   const lesson = useLessonLive();
-  const [question, setQuestion] = useState("");
-  const [options, setOptions] = useState(["", ""]);
+  const saved = state.classPoll;
+  const [question, setQuestion] = useState(saved?.question ?? "");
+  const [options, setOptions] = useState(saved?.options?.length ? saved.options : ["", "", ""]);
   const [live, setLive] = useState<PublicRoom | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(saved?.open));
+  const [standalone, setStandalone] = useState<{ code: string; teacherToken: string } | null>(null);
+
+  useEffect(() => {
+    if (!saved?.open || !saved.question || saved.options.length < 2) return;
+    setQuestion(saved.question);
+    setOptions(saved.options);
+    setOpen(true);
+  }, [saved?.open, saved?.question, saved?.options.join("\u0001")]);
+
   useEffect(() => {
     if (lesson) return;
     let cancelled = false;
@@ -266,50 +288,109 @@ export function PollTool() {
       cancelled = true;
     };
   }, [lesson]);
+
   useEffect(() => {
     if (lesson?.room) setLive(lesson.room);
   }, [lesson?.room]);
+
   useEffect(() => {
-    if (!lesson?.handle || !open) return;
-    const cleanOptions = options.map((opt) => opt.trim()).filter(Boolean);
-    if (!question.trim() || cleanOptions.length < 2) return;
+    if (!lesson) return;
+    const resetOverlay = () => {
+      const overlay = document.querySelector(".edu-board-overlay-body");
+      if (overlay instanceof HTMLElement) overlay.scrollTop = 0;
+    };
+    resetOverlay();
+    const id = window.requestAnimationFrame(resetOverlay);
+    return () => window.cancelAnimationFrame(id);
+  }, [lesson, open, saved?.votes.length]);
+
+  const liveHandle = lesson?.handle ?? standalone;
+  const cleanOptions = options.map((opt) => opt.trim()).filter(Boolean);
+  const shownOptions = saved?.open && saved.options.length >= 2 ? saved.options : cleanOptions.length >= 2 ? cleanOptions : options;
+  const shownQuestion = saved?.open && saved.question ? saved.question : question.trim() || t.poll.title;
+
+  useEffect(() => {
+    const room = lesson?.room ?? live;
+    if (!room || !open) return;
+    const optionCount = (saved?.options ?? cleanOptions).length;
+    if (optionCount < 2) return;
+    const incoming = pollVotesFromRoom(room, optionCount);
+    if (!incoming.size) return;
+    setState((current) => {
+      const poll = current.classPoll;
+      if (!poll?.open) return current;
+      const known = new Set(poll.votes.map((vote) => vote.studentId));
+      const nextVotes = [...poll.votes];
+      for (const [studentId, vote] of incoming) {
+        if (known.has(studentId)) continue;
+        known.add(studentId);
+        nextVotes.push({ studentId, option: vote.option, at: vote.at });
+      }
+      if (nextVotes.length === poll.votes.length) return current;
+      return { ...current, classPoll: { ...poll, votes: nextVotes } };
+    });
+  }, [lesson?.room, live, open, saved?.options, cleanOptions, setState]);
+
+  useEffect(() => {
+    if (!liveHandle || !open) return;
+    const publishOptions = (saved?.open ? saved.options : cleanOptions).map((opt) => opt.trim()).filter(Boolean);
+    const publishQuestion = (saved?.open ? saved.question : question).trim();
+    if (!publishQuestion || publishOptions.length < 2) return;
     void patchLiveRoom({
       data: {
-        code: lesson.handle.code,
-        teacherToken: lesson.handle.teacherToken,
+        code: liveHandle.code,
+        teacherToken: liveHandle.teacherToken,
         payload: {
           activity: "poll",
-          question: question.trim(),
-          options: cleanOptions,
-          className: lesson.className,
-          lessonTitle: lesson.lessonTitle,
+          question: publishQuestion,
+          options: publishOptions,
+          className: lesson?.className ?? "",
+          lessonTitle: lesson?.lessonTitle ?? "",
         },
       },
     });
-  }, [lesson?.handle, lesson?.className, lesson?.lessonTitle, open, options, question]);
+  }, [liveHandle, lesson?.className, lesson?.lessonTitle, open, question, cleanOptions.join("\u0001"), saved?.open, saved?.question, saved?.options.join("\u0001")]);
+
   const votes = useMemo(() => {
-    const source = Array.isArray(live?.payload.options) ? (live?.payload.options as string[]) : options;
-    const counts = source.map(() => 0);
-    const latest = new Map<string, number>();
-    for (const ev of live?.events ?? []) {
-      if (ev.type !== "vote") continue;
-      const studentId = String(ev.body.studentId ?? "");
-      const i = Number(ev.body.option);
-      if (!studentId || i < 0 || i >= counts.length) continue;
-      latest.set(studentId, i);
+    const counts = shownOptions.map(() => 0);
+    const seen = new Set<string>();
+    for (const vote of saved?.votes ?? []) {
+      if (seen.has(vote.studentId) || vote.option < 0 || vote.option >= counts.length) continue;
+      seen.add(vote.studentId);
+      counts[vote.option] += 1;
     }
-    for (const i of latest.values()) counts[i] += 1;
+    for (const [studentId, vote] of pollVotesFromRoom(live, counts.length)) {
+      if (seen.has(studentId)) continue;
+      seen.add(studentId);
+      counts[vote.option] += 1;
+    }
     return counts;
-  }, [live, options]);
-  const shownOptions = Array.isArray(live?.payload.options) ? (live.payload.options as string[]) : options;
-  const shownQuestion = typeof live?.payload.question === "string" && live.payload.question ? live.payload.question : question;
+  }, [live, saved?.votes, shownOptions]);
   const total = votes.reduce((a, b) => a + b, 0);
+
+  function openPoll() {
+    const nextOptions = options.map((opt) => opt.trim()).filter(Boolean);
+    const nextQuestion = question.trim();
+    if (!nextQuestion || nextOptions.length < 2) return;
+    setQuestion(nextQuestion);
+    setOptions(nextOptions);
+    setOpen(true);
+    setState((current) => ({
+      ...current,
+      classPoll: {
+        question: nextQuestion,
+        options: nextOptions,
+        open: true,
+        votes: current.classPoll?.question === nextQuestion ? current.classPoll.votes : [],
+      },
+    }));
+  }
 
   if (open) {
     return (
-      <div className="edu-main edu-live-play">
+      <div className={`edu-main edu-live-play${lesson ? " edu-poll-lesson" : ""}`} data-poll-tool="1" data-poll-open="1">
         {lesson ? (
-          <section className="edu-panel keep">
+          <section className="edu-panel keep edu-poll-lesson-meta">
             <p>
               {t.live.studentsHere} ({lesson.room?.students.length ?? 0})
             </p>
@@ -319,54 +400,63 @@ export function PollTool() {
             kind="poll"
             compact
             autoStart
-            payload={{ question, options }}
-            onRoom={(room) => {
+            payload={{ activity: "poll", question: shownQuestion, options: shownOptions }}
+            onRoom={(room, handle) => {
               setLive(room);
+              setStandalone(handle);
               if (!room) setOpen(false);
             }}
           />
         )}
-        <section className="edu-clay-stage">
-          <h1>{shownQuestion || t.poll.title}</h1>
+        <section className="edu-clay-stage edu-poll-stage" data-poll-results="1">
+          <h1 data-poll-question="1">{shownQuestion || t.poll.title}</h1>
           {shownOptions.map((opt, i) => (
-            <div key={i} className="edu-poll-bar">
+            <div key={i} className="edu-poll-bar" data-poll-option={i} data-poll-count={votes[i] ?? 0}>
               <strong>{opt}</strong>
               <div>
-                <span style={{ width: `${total ? (votes[i] / total) * 100 : 0}%` }} />
+                <span style={{ width: `${total ? ((votes[i] ?? 0) / total) * 100 : 0}%` }} />
               </div>
               <em>
-                {t.poll.votes}: {votes[i]}
+                {t.poll.votes}: {votes[i] ?? 0}
               </em>
             </div>
           ))}
+          <p className="edu-poll-total" data-poll-total={total}>
+            {t.poll.votes}: {total}
+          </p>
         </section>
       </div>
     );
   }
 
   return (
-    <div className="edu-main">
-      <section className="edu-clay-stage">
-        <img src="/illustrations/poll.jpg" alt="" width={150} height={150} />
-        <h1>{t.poll.title}</h1>
+    <div className={`edu-main${lesson ? " edu-poll-lesson" : ""}`} data-poll-tool="1" data-poll-open="0">
+      <section className="edu-clay-stage edu-poll-stage">
+        {lesson ? null : <img src="/illustrations/poll.jpg" alt="" width={150} height={150} />}
+        <h1 className={lesson ? "sr-only" : undefined}>{t.poll.title}</h1>
         <label className="edu-field">
           {t.poll.question}
-          <input value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <input data-poll-question-input="1" value={question} onChange={(e) => setQuestion(e.target.value)} />
         </label>
         {options.map((opt, i) => (
           <label key={i} className="edu-field">
             {t.poll.option} {i + 1}
-            <input value={opt} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} />
+            <input
+              data-poll-option-input={i}
+              value={opt}
+              onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
+            />
           </label>
         ))}
-        <button className="edu-btn" type="button" onClick={() => setOptions([...options, ""])}>
+        <button className="edu-btn" type="button" data-poll-add="1" onClick={() => setOptions([...options, ""])}>
           {t.poll.addOption}
         </button>
         <button
           className="edu-btn edu-btn-primary"
           type="button"
+          data-poll-primary="1"
           disabled={!question.trim() || options.filter((o) => o.trim()).length < 2}
-          onClick={() => setOpen(true)}
+          onClick={() => openPoll()}
         >
           {t.poll.open}
         </button>

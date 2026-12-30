@@ -358,25 +358,29 @@ export function StudentJoin({ code }: { code: string }) {
             />
           </div>
         ) : activity === "poll" ? (
-          <div className="edu-panel">
-            <h2>{String(room.payload.question ?? t.poll.title)}</h2>
+          <div className="edu-panel" data-student-poll="1">
+            <h2 data-poll-question="1">{String(room.payload.question ?? t.poll.title)}</h2>
             <div className="edu-grid" style={{ gridTemplateColumns: "1fr" }}>
               {pollOptions.map((opt, i) => (
                 <button
                   key={i}
                   type="button"
                   className="edu-btn"
+                  data-poll-choice={i}
                   disabled={picked != null}
                   onClick={() => {
+                    if (picked != null) return;
                     setPicked(i);
-                    void postLiveEvent({ data: { code, type: "vote", studentId: me.id, body: { option: i } } });
+                    void postLiveEvent({ data: { code, type: "vote", studentId: me.id, body: { option: i } } }).then((posted) => {
+                      if (!posted.ok) setPicked(null);
+                    });
                   }}
                 >
                   {opt}
                 </button>
               ))}
             </div>
-            {picked != null ? <p>{t.live.submitted}</p> : null}
+            {picked != null ? <p data-poll-submitted="1">{t.live.submitted}</p> : null}
           </div>
         ) : activity === "cloud" ? (
           <div className="edu-panel">

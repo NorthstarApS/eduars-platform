@@ -6,6 +6,14 @@ import type { ThemeId, UiLang, ModeId } from "./themes";
 export type Student = { id: string; name: string };
 export type ClassRecord = { id: string; name: string; students: Student[] };
 
+export type ClassPollVote = { studentId: string; option: number; at: number };
+export type ClassPoll = {
+  question: string;
+  options: string[];
+  open: boolean;
+  votes: ClassPollVote[];
+};
+
 export type ClassroomState = {
   version: 1;
   classes: ClassRecord[];
@@ -27,6 +35,7 @@ export type ClassroomState = {
   wallApproved: WallNote[];
   wallPending: WallNote[];
   wallRejected: WallNote[];
+  classPoll: ClassPoll | null;
   groups: Record<string, string[][]>;
   groupRules: Record<string, GroupRule[]>;
   groupSettings: Record<string, GroupClassSettings>;
@@ -263,6 +272,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     wallApproved: [],
     wallPending: [],
     wallRejected: [],
+    classPoll: null,
     groups: {},
     groupRules: {},
     groupSettings: {},
@@ -633,6 +643,29 @@ export function clearClassroomLocal() {
   }
 }
 
+export function normalizeClassPoll(value: unknown): ClassPoll | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Partial<ClassPoll>;
+  const question = typeof raw.question === "string" ? raw.question.trim() : "";
+  const options = Array.isArray(raw.options)
+    ? raw.options.map((opt) => String(opt ?? "").trim()).filter(Boolean)
+    : [];
+  if (!question || options.length < 2) return null;
+  const seen = new Set<string>();
+  const votes: ClassPollVote[] = [];
+  if (Array.isArray(raw.votes)) {
+    for (const vote of raw.votes) {
+      if (!vote || typeof vote !== "object") continue;
+      const studentId = typeof vote.studentId === "string" ? vote.studentId.trim() : "";
+      const option = Number(vote.option);
+      if (!studentId || seen.has(studentId) || !Number.isInteger(option) || option < 0 || option >= options.length) continue;
+      seen.add(studentId);
+      votes.push({ studentId, option, at: Number.isFinite(vote.at) ? Number(vote.at) : 0 });
+    }
+  }
+  return { question, options, open: raw.open !== false, votes };
+}
+
 export function normalizeClassroomState(parsed: Partial<ClassroomState> | ClassroomState, lang?: UiLang): ClassroomState {
   const uiLang = (parsed.uiLang ?? lang ?? "da") as UiLang;
   const base = emptyState(uiLang);
@@ -664,6 +697,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     wallApproved: parsed.wallApproved ?? [],
     wallPending: parsed.wallPending ?? [],
     wallRejected: parsed.wallRejected ?? [],
+    classPoll: normalizeClassPoll(parsed.classPoll),
     quizReports: parsed.quizReports ?? [],
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},

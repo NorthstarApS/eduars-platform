@@ -3936,3 +3936,69 @@
     transform: none;
   }
 }
+
+/* Wave 2 Afstemning: keep question, options/results and the primary action in the lesson first viewport. */
+.edu-poll-lesson {
+  width: 100%;
+  margin: 0;
+  padding: 8px 0 12px;
+}
+.edu-poll-lesson .edu-poll-stage,
+.edu-lesson-live .edu-poll-stage {
+  min-height: 0;
+  padding: 12px 14px 14px;
+  text-align: left;
+}
+.edu-poll-lesson .edu-poll-stage h1,
+.edu-lesson-live .edu-poll-stage h1 {
+  font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+  line-height: 1.2;
+  margin: 0 0 8px;
+  overflow: visible;
+}
+.edu-poll-lesson .edu-field,
+.edu-lesson-live .edu-poll-stage .edu-field {
+  margin: 0 0 8px;
+}
+.edu-poll-lesson .edu-poll-bar,
+.edu-lesson-live .edu-poll-bar {
+  margin: 8px 0;
+}
+.edu-lesson-live .edu-poll-lesson-meta,
+.edu-board-overlay .edu-poll-lesson-meta {
+  display: none !important;
+}
+.edu-lesson-live .edu-live-play[data-poll-tool="1"] {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.edu-poll-total {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  .edu-lesson-live .edu-poll-stage {
+    padding: 8px 10px 10px;
+  }
+  .edu-lesson-live .edu-poll-stage h1 {
+    font-size: 1.15rem;
+    margin: 0 0 6px;
+  }
+  .edu-lesson-live .edu-poll-stage .edu-field {
+    margin: 0 0 6px;
+  }
+  .edu-lesson-live .edu-poll-stage input {
+    min-height: 40px;
+  }
+  .edu-lesson-live .edu-poll-stage .edu-btn {
+    min-height: 44px;
+  }
+  .edu-lesson-live [data-poll-tool="1"] {
+    padding: 4px 0 8px;
+  }
+  .edu-lesson-live [data-poll-primary="1"] {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+}

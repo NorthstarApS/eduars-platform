@@ -377,10 +377,12 @@ test("live rooms support join, reconnect, events and idle expiry", async () => {
   assert.equal(renamed.student.id, first.student.id);
   assert.equal(renamed.room.students.length, 1);
   rooms.postEvent(created.code, "vote", { option: 0 }, first.student.id);
-  rooms.postEvent(created.code, "vote", { option: 1 }, first.student.id);
+  const secondVote = rooms.postEvent(created.code, "vote", { option: 1 }, first.student.id);
+  assert.equal(secondVote.ok, false);
+  if (!secondVote.ok) assert.equal(secondVote.error, "already-voted");
   const voted = rooms.getRoom(created.code);
   assert.equal(voted?.events.filter((event) => event.type === "vote").length, 1);
-  assert.equal(voted?.events.find((event) => event.type === "vote")?.body.option, 1);
+  assert.equal(voted?.events.find((event) => event.type === "vote")?.body.option, 0);
   const latest = rooms.latestRoom("quiz");
   assert.equal(latest?.code, created.code);
   assert.equal(latest?.teacherToken, created.teacherToken);

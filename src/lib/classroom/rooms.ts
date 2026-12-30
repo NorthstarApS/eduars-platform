@@ -315,12 +315,22 @@ export function postEvent(code: string, type: string, body: Record<string, JsonV
       student.connected = true;
     }
   }
-  if (studentId && (type === "vote" || type === "answer")) {
-    const qIndex = type === "answer" ? Number(clean.qIndex ?? 0) : null;
+  if (type === "vote") {
+    if (!studentId) return { ok: false as const, error: "not-joined" as const };
+    const option = Number(clean.option);
+    const pollOptions = Array.isArray(room.payload.options) ? room.payload.options : [];
+    if (pollOptions.length && (option < 0 || option >= pollOptions.length)) {
+      return { ok: false as const, error: "invalid-event" as const };
+    }
+    if (room.events.some((event) => event.type === "vote" && event.body.studentId === studentId)) {
+      return { ok: false as const, error: "already-voted" as const };
+    }
+  }
+  if (studentId && type === "answer") {
+    const qIndex = Number(clean.qIndex ?? 0);
     room.events = room.events.filter((event) => {
       if (event.type !== type || event.body.studentId !== studentId) return true;
-      if (type === "answer") return Number(event.body.qIndex ?? event.body.q ?? 0) !== qIndex;
-      return false;
+      return Number(event.body.qIndex ?? event.body.q ?? 0) !== qIndex;
     });
   }
   room.events.push({ at: nowMs(), type, body: studentId ? { ...clean, studentId } : clean });

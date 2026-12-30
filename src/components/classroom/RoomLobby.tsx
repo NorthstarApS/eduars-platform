@@ -139,6 +139,9 @@ export function RoomLobby({
 
   useEffect(() => {
     if (!handle) return;
+    // Lesson rooms are published by LessonLive and the active lesson tool.
+    // A lobby patch of title/class/activity would overwrite poll options and votes context.
+    if (kind === "lesson") return;
     const nextPayload = payloadRef.current;
     void patchLiveRoom({
       data: { code: handle.code, teacherToken: handle.teacherToken, payload: nextPayload },
@@ -147,7 +150,7 @@ export function RoomLobby({
       setRoom(patched.room);
       onRoomRef.current?.(patched.room, handle);
     });
-  }, [handle, JSON.stringify(payload)]);
+  }, [handle, JSON.stringify(payload), kind]);
 
   useEffect(() => {
     if (!handle) return;

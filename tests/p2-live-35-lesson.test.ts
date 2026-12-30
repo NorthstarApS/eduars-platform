@@ -31,6 +31,7 @@ test("lesson poll and word cloud publish onto the lesson room", () => {
   assert.match(extras, /activity: "cloud"/, "WordCloudTool must publish cloud activity to the lesson room");
   assert.match(extras, /edu-panel keep[\s\S]*t\.cloud\.prompt/, "Word cloud prompt must stay visible in classroom lesson mode");
   assert.match(extras, /if \(lesson\) return;/, "PollTool must not resume a standalone poll room during a lesson");
+  assert.match(extras, /classPoll/, "PollTool must persist the open poll and votes in classroom state");
   assert.match(
     lessonLive,
     /activity === "poll" \|\| activity === "cloud" \|\| activity === "wall"/,
