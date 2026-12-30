@@ -4,6 +4,8 @@
 **Role:** Developer implementation and developer testing only  
 **Branch:** `feature/grokbuild-wave2-poll`  
 **Base:** `feature/grokbuild-wave2-wall` @ `f694cb1e2b0bc37b77a01fdd9ebed46c8fd25a7b`  
+**Implementation:** `120d50905767b5f9b1db85bf1a4ab225b6be7df1`  
+**Docs tip before CI note:** `a5233e1452a1ef2d66192e868f35d54cfb96ea1a`  
 **Worktree:** `/mnt/ai-data2/eduars/worktrees/grokbuild-wave2-poll`  
 **Status:** Developer-tested. **NOT_RELEASE_READY**. This work does not raise maturity, does not mark any module level 5, and does not recommend a `develop` or `main` merge. Independent QA has not retested this branch. Developer PASS is not independent QA.
 
@@ -105,6 +107,7 @@ Run4 on the final build: **33 PASS / 0 FAIL**. Screenshot `run4-lesson-poll-setu
 | production build | PASS |
 | build hash SHA-256 | `6fb6513fb27d2b042eee9c83ee862da5b1665bbb103ed747cf62e66aebf8bdd2` |
 | client entry | `/assets/index-BvhhoSuA.js` |
+| GitHub CI on `a5233e1452a1ef2d66192e868f35d54cfb96ea1a` | success, run `52685896871` |
 
 ## Residuals
 
