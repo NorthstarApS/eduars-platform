@@ -65,8 +65,8 @@ export function StudentJoin({ code }: { code: string }) {
   const [exitText, setExitText] = useState("");
   const [sent, setSent] = useState<"" | "sending" | "sent" | "failed">("");
   const restoredFor = useRef("");
-  /** Kept until the note has arrived, so trying again never puts it on the wall twice. */
-  const noteId = useRef(uid("note"));
+  /** Kept until the text has arrived, so trying again never delivers it twice. */
+  const sendId = useRef(uid("send"));
 
   useEffect(() => {
     const existing = readIdentity(code, sim);
@@ -400,7 +400,10 @@ export function StudentJoin({ code }: { code: string }) {
               type="button"
               onClick={() => {
                 if (!word.trim()) return;
-                void send("word", { text: word.trim() }, () => setWord(""));
+                void send("word", { id: sendId.current, text: word.trim() }, () => {
+                  sendId.current = uid("send");
+                  setWord("");
+                });
               }}
             >
               {t.cloud.send}
@@ -419,7 +422,10 @@ export function StudentJoin({ code }: { code: string }) {
               type="button"
               onClick={() => {
                 if (!exitText.trim()) return;
-                void send("exit", { text: exitText.trim(), author: me.name }, () => setExitText(""));
+                void send("exit", { id: sendId.current, text: exitText.trim(), author: me.name }, () => {
+                  sendId.current = uid("send");
+                  setExitText("");
+                });
               }}
             >
               {t.exit.send}
@@ -443,8 +449,8 @@ export function StudentJoin({ code }: { code: string }) {
               type="button"
               onClick={() => {
                 if (!note.trim()) return;
-                void send("note", { id: noteId.current, text: note.trim(), color: "#fde68a", author: me.name }, () => {
-                  noteId.current = uid("note");
+                void send("note", { id: sendId.current, text: note.trim(), color: "#fde68a", author: me.name }, () => {
+                  sendId.current = uid("send");
                   setNote("");
                 });
               }}

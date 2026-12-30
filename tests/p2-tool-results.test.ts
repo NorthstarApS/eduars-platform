@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { finishedRaces, latestOnly, newWallNotes, rejectedNote, resumedStart } from "../src/lib/classroom/live-results.ts";
 import { stationTimingToRestore } from "../src/lib/classroom/stations.ts";
 import { wpm } from "../src/lib/classroom/typing.ts";
-import type { RoomEvent } from "../src/lib/classroom/rooms.ts";
+import { createRoom, joinStudent, postEvent, publicRoom, type RoomEvent } from "../src/lib/classroom/rooms.ts";
 
 const note = (id: string, text: string): RoomEvent => ({ at: 1, type: "note", body: { id, text, author: "Asta", studentId: "el_1" } });
 
@@ -64,4 +64,24 @@ test("P2 stations: times are kept, and a rotation continues after a reload but n
   assert.deepEqual(stationTimingToRestore(run, 24 * 60 * 60_000), { stationSec: 420, transitionSec: 30, startedAt: null, pausedMs: 0, pauseMark: null, extraMs: 0 });
   assert.equal(stationTimingToRestore(undefined, 1), null);
   assert.equal(stationTimingToRestore({ ...run, stationSec: Number.NaN }, 60_000)?.stationSec, 10);
+});
+
+test("P2 student: sending again after a lost reply never delivers the text twice", () => {
+  const room = createRoom("exit", { activity: "exit" });
+  const ids = ["Asta", "Bo"].map((name) => {
+    const joined = joinStudent(room.code, name);
+    assert.ok(joined.ok);
+    return joined.student.id;
+  });
+  for (const type of ["exit", "word", "note"]) {
+    const send = (student: string, id: string, text = "Brøker") => assert.ok(postEvent(room.code, type, { id, text }, student).ok);
+    send(ids[0], "s1");
+    const first = publicRoom(room).events.find((event) => event.type === type)?.at;
+    send(ids[0], "s1");
+    const saved = () => publicRoom(room).events.filter((event) => event.type === type);
+    assert.deepEqual(saved().map((event) => event.at), [first], `${type}: the first one stands`);
+    send(ids[0], "s2");
+    send(ids[1], "s1");
+    assert.equal(saved().length, 3, `${type}: a new text, and another student's, still count`);
+  }
 });

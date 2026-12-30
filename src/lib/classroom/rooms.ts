@@ -329,6 +329,8 @@ export function postEvent(code: string, type: string, body: Record<string, JsonV
     }
   }
   const event: RoomEvent = { at: nowMs(), type, body: studentId ? { ...clean, studentId } : clean };
+  // Sent again because the student never got the answer: the first one stands.
+  if (isResend(room.events, event)) return { ok: true as const, room: publicRoom(room) };
   const key = replaceKey(event);
   if (key) room.events = room.events.filter((old) => replaceKey(old) !== key);
   room.events.push(event);
@@ -418,6 +420,12 @@ export const MAX_ROOM_EVENTS = 1500;
 const PRESENCE_EVENTS = new Set(["join", "leave", "reconnect"]);
 
 /** Only the latest vote, answer per question and typing progress count for a student. */
+function isResend(events: RoomEvent[], event: RoomEvent): boolean {
+  const { id, studentId } = event.body;
+  if (!id || !studentId || !["note", "word", "exit"].includes(event.type)) return false;
+  return events.some((old) => old.type === event.type && old.body.id === id && old.body.studentId === studentId);
+}
+
 function replaceKey(event: RoomEvent): string | null {
   const studentId = event.body.studentId;
   if (!studentId) return null;
