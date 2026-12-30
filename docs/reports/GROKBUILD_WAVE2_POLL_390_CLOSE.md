@@ -5,6 +5,7 @@
 **Branch:** `fix/grokbuild-wave2-poll-390-close`  
 **Base:** `fix/grokbuild-wave2-poll-390-setup` @ `c94d342859b8b83b46e6bb8b7ad30e726cc52844`  
 **Implementation:** `0e3166a65fbc918628851d8e69bfa13f94d8faa5`  
+**Docs:** `2652b2e46ba235cd07eab971b20de49c09a016d2`  
 **Worktree:** `/mnt/ai-data2/eduars/worktrees/grokbuild-wave2-poll-390-close`  
 **Status:** Developer-tested. **NOT_RELEASE_READY**. This work does not raise maturity, does not mark any module level 5, and does not recommend a `develop` or `main` merge. Independent QA has not retested this branch. Developer PASS is not independent QA.
 
@@ -139,6 +140,7 @@ QA FAIL artifacts under `/mnt/ai-data2/eduars/reports/qa-wave2-poll-390-setup-20
 | build hash SHA-256 | `b46c7365a80f8f798b1f80bf83f9deba340f5753e520e6cab05a49606f79884c` |
 | client entry | `/assets/index-BIgntIkg.js` |
 | GitHub CI on implementation `0e3166a65fbc918628851d8e69bfa13f94d8faa5` | success, run `52695053258` https://github.com/NorthstarApS/eduars-platform/actions/runs/52695053258 |
+| GitHub CI on docs `2652b2e46ba235cd07eab971b20de49c09a016d2` | success, run `52695442171` https://github.com/NorthstarApS/eduars-platform/actions/runs/52695442171 |
 
 ## Residuals
 
