@@ -56,9 +56,13 @@ test("sv-se and nb-no marketing routes resolve with honest English fallback copy
   assert.equal(copyFor("nb-no").home.h1, copyFor("en-gb").home.h1);
   assert.equal(marketingRobots("sv-se"), "noindex, nofollow");
   assert.equal(marketingRobots("nb-no"), "noindex, nofollow");
+  assert.equal(marketingRobots("de-de"), "noindex, nofollow");
   assert.equal(marketingRobots("da-dk"), "index, follow");
+  assert.equal(marketingRobots("en-gb"), "index, follow");
   const head = seoHead({ locale: "sv-se", path: "/", title: "t", description: "d" });
   assert.equal(head.meta.find((item) => "name" in item && item.name === "robots")?.content, "noindex, nofollow");
+  const german = seoHead({ locale: "de-de", path: "/", title: "t", description: "d" });
+  assert.equal(german.meta.find((item) => "name" in item && item.name === "robots")?.content, "noindex, nofollow");
   assert.equal(softwareJsonLd("nb-no", "Numio").inLanguage, "nb-NO");
 });
 

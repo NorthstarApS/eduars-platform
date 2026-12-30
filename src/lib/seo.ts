@@ -19,6 +19,8 @@ export function canonicalFor(locale: Locale | undefined, path: string): string {
 
 export function marketingRobots(locale: Locale | undefined): string {
   if (locale && !isMarketingLocale(locale)) return "noindex, nofollow";
+  // Classroom German is not reviewed. Keep de-de marketing reachable, but unindexed.
+  if (locale === "de-de") return "noindex, nofollow";
   return "index, follow";
 }
 

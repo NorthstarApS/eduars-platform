@@ -14,11 +14,11 @@ Branch: `integrate/eduars-20261231-director`
 |---|---|---|
 | da-dk | index, follow | Source language |
 | en-gb | index, follow | Marked complete in code, still needs editorial review before any release claim |
-| de-de | index, follow | Classroom pack is not marked complete |
+| de-de | noindex, nofollow | Classroom pack is not marked complete. Marketing stays reachable and is kept out of the sitemap until classroom German is reviewed |
 | sv-se | noindex, nofollow | Classroom pack is not marked complete. Marketing page still falls back to English title and description |
 | nb-no | noindex, nofollow | Classroom pack is not marked complete |
 
-Swedish and Norwegian marketing pages stay noindex. German marketing pages are currently indexable even though classroom German is not marked complete. That is an open language gap, not a finished review.
+Swedish, Norwegian and German marketing pages stay noindex. No language is declared finished.
 
 ## Visible gaps found without a full editorial pass
 
