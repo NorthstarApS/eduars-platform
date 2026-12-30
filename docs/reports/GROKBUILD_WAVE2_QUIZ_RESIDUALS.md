@@ -103,3 +103,10 @@ Evidence: `/mnt/ai-data2/eduars/reports/grokbuild-wave2-quiz-residuals-2026-12-3
 - Wall, poll, word cloud, exit ticket, and skriveræs remain later Wave 2 work.
 - Continuous develop `04ff730` still lists the original P1/P2 bugs.
 - Staging remains inactive.
+
+## GitHub CI
+
+Public GitHub CI on `7e551c907acf912d0d32cd5d0eaed87d314736a7`: **PASS**  
+https://github.com/NorthstarApS/eduars-platform/actions/runs/52676085220
+
+This CI note is documentation only. It does not change product code and is not independent QA.
