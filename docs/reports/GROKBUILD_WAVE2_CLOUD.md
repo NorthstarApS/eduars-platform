@@ -5,6 +5,7 @@
 **Branch:** `feature/grokbuild-wave2-cloud`  
 **Base:** `fix/grokbuild-wave2-poll-390-close` @ `fbd99a4255b1d2453d11961eb73dcef3ef59173a`  
 **Implementation:** `52944882c0315529f37525822c1f43bacb2d14bd`  
+**Docs:** `3e83d529aafa12d72123b397fa536fce078a67ae`  
 **Worktree:** `/mnt/ai-data2/eduars/worktrees/grokbuild-wave2-cloud`  
 **Status:** Developer-tested. **NOT_RELEASE_READY**. This work does not raise maturity, does not mark any module level 5, and does not recommend a `develop` or `main` merge. Independent QA has not retested this branch. Developer PASS is not independent QA.
 
@@ -136,6 +137,9 @@ Developer journey run1: **37 PASS / 1 FAIL**. Failed: `A-390-setup-first-viewpor
 | `NODE_ENV=production npm run build` | PASS |
 | build hash SHA-256 | `19d556db0a7770b264f4e7ba99fea018d12ba5028fe832dfe6fa44a01ddf159a` |
 | client entry | `/assets/index-qBqcn-bp.js` |
+| GitHub CI on docs `3e83d529aafa12d72123b397fa536fce078a67ae` | success, run `52700406038` https://github.com/NorthstarApS/eduars-platform/actions/runs/52700406038 |
+
+The implementation commit `52944882c0315529f37525822c1f43bacb2d14bd` was pushed together with the docs commit, so GitHub CI ran on the docs tip that contains the implementation.
 
 ## Residuals
 
