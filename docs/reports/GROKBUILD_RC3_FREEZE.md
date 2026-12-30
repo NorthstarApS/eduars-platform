@@ -11,6 +11,7 @@ Secrets, passwords, connection strings, and `.env` values are omitted.
 | Item | Value |
 |---|---|
 | RC branch | `release/2026-12-30-rc3` |
+| RC freeze-docs commit with first CI | `d64ce4afc1c1b8a60fd6fa5d6aeae76733b48d5e` |
 | Source / code commit | `6035b48d4b52d8fdd771502fce6bb3240eff346b` |
 | Source branch | `fix/grokbuild-live-samekind-cap` |
 | Implementation commit | `20908d597958c275ac9e29007fe7117fe1e05b63` |
@@ -83,7 +84,7 @@ Cause supported by evidence: the Node process shut down gracefully and exited 0.
 | `npm test` | PASS (2 + 223, 0 failed) |
 | `NODE_ENV=production npm run build` | PASS |
 | Short smoke | PASS: `/api/health` 200 `db:true`; `/da-dk/konto/` 200 with `Konto`; `/sv-se/klasse/` 200 `lang="sv-SE"` |
-| GitHub CI | recorded after push on the RC branch |
+| GitHub CI on `d64ce4a` | PASS: https://github.com/NorthstarApS/eduars-platform/actions/runs/52648837068 |
 
 ## Backup and restore (this RC database)
 
