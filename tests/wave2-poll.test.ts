@@ -97,6 +97,21 @@ test("390 lesson poll setup wraps the question and keeps Åbn afstemning in the 
   );
 });
 
+test("390 lesson poll overlay chrome stays below the lesson bar so Luk værktøj can be painted", () => {
+  assert.match(
+    css,
+    /\.edu-lesson-live\[data-lesson-activity="poll"\] \.edu-lesson-bar \{[\s\S]*top:\s*0/,
+    "The 390 lesson poll bar must stick to the lesson-live top, not the header offset that covers Luk værktøj",
+  );
+  assert.match(
+    css,
+    /\.edu-lesson-live\[data-lesson-activity="poll"\] \.edu-board-wrap:has\(\.edu-board-overlay\) \{[\s\S]*min-height:\s*0/,
+    "The 390 lesson poll overlay wrap must use the remaining space below the lesson bar",
+  );
+  assert.match(css, /\.edu-board-overlay \{[\s\S]*z-index:\s*8/, "The overlay stacking context stays defined");
+  assert.match(css, /\.edu-lesson-live \.edu-lesson-bar \{[^}]*z-index:\s*40/s, "The lesson bar stays above ordinary board content");
+});
+
 test("student poll view still hides wall notes and keeps the student's own vote event", () => {
   __resetRoomsForTests();
   const room = createRoom("lesson", { activity: "poll", question: "Klar?", options: ["Ja", "Nej", "Ved ikke"] });

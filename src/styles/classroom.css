@@ -4036,6 +4036,9 @@
   .edu-lesson-live[data-lesson-activity="poll"] .edu-lesson-bar {
     gap: 4px;
     padding: 4px 8px;
+    /* Lesson live already starts below the header, so sticky top must be 0.
+       The header offset otherwise pushes this bar down over Afstemning / Luk værktøj. */
+    top: 0;
   }
   .edu-lesson-live[data-lesson-activity="poll"] .edu-lesson-bar .edu-btn {
     min-height: 36px;
@@ -4045,6 +4048,15 @@
   .edu-lesson-live[data-lesson-activity="poll"] .edu-lesson-time {
     font-size: 1.35rem !important;
     line-height: 1.1;
+  }
+  .edu-lesson-live[data-lesson-activity="poll"] .edu-board-wrap,
+  .edu-lesson-live[data-lesson-activity="poll"] .edu-board-wrap:has(.edu-board-overlay) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .edu-lesson-live[data-lesson-activity="poll"] .edu-board-stage {
+    height: 100% !important;
+    min-height: 0 !important;
   }
   .edu-lesson-live[data-lesson-activity="poll"] .edu-board-overlay {
     inset: 4px;
