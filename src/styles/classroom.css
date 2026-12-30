@@ -692,6 +692,24 @@
 .edu-quiz-stage[data-quiz-finished="1"] {
   min-height: 0;
 }
+.edu-quiz-stage[data-quiz-finished="1"] h1 {
+  overflow: visible;
+  line-height: 1.2;
+  padding-top: 0.15em;
+}
+.edu-lesson-live .edu-quiz-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding-top: 8px;
+  background: linear-gradient(180deg, rgba(247, 243, 255, 0), #fff 28%);
+}
+.edu-lesson-live .edu-board-overlay {
+  overflow: hidden;
+}
+.edu-lesson-live .edu-board-stage:has(.edu-board-overlay) {
+  overflow: hidden;
+}
 .edu-pages-hero .edu-big-time { font-size: 4.2rem; }
 .edu-group { min-height: 220px; padding: 18px; border-radius: 24px; }
 .edu-brain-layout .edu-stage { min-height: 420px; }
@@ -3768,5 +3786,94 @@
   }
   .edu-app button.edu-btn.edu-settings-toggle {
     bottom: 10px;
+  }
+}
+
+/* Wave 2 quiz residuals: 390 lesson quiz Næste and finished title stay in the first viewport. */
+@media (max-width: 700px) {
+  .edu-lesson-live .edu-lesson-live-room {
+    max-height: 64px;
+    margin: 4px 8px 0;
+    padding: 4px 8px;
+  }
+  .edu-lesson-live .edu-lesson-bar {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .edu-lesson-live .edu-board-overlay {
+    inset: 6px;
+  }
+  .edu-lesson-live .edu-board-overlay-bar {
+    padding: 6px 10px;
+  }
+  .edu-lesson-live .edu-board-overlay-body {
+    overflow: auto;
+  }
+  .edu-lesson-live .edu-quiz-stage,
+  [data-mode="classroom"] .edu-lesson-live .edu-quiz-stage {
+    padding: 10px 10px 12px;
+    border-radius: 18px;
+  }
+  .edu-lesson-live .edu-quiz-stage h1,
+  [data-mode="classroom"] .edu-lesson-live .edu-quiz-stage h1,
+  [data-present="1"] .edu-lesson-live .edu-quiz-stage h1 {
+    font-size: 1.28rem;
+    line-height: 1.2;
+    margin: 6px 0 8px;
+    overflow: visible;
+  }
+  .edu-lesson-live .edu-quiz-stage .edu-big-time,
+  [data-mode="classroom"] .edu-lesson-live .edu-quiz-stage .edu-big-time,
+  [data-present="1"] .edu-lesson-live .edu-quiz-stage .edu-big-time {
+    font-size: 1.05rem !important;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .edu-lesson-live .edu-quiz-stage > p {
+    margin: 0 0 4px;
+  }
+  .edu-lesson-live .edu-quiz-option,
+  [data-mode="classroom"] .edu-lesson-live .edu-quiz-option,
+  [data-present="1"] .edu-lesson-live .edu-quiz-option {
+    min-height: 0;
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+  .edu-lesson-live .edu-quiz-option strong,
+  [data-mode="classroom"] .edu-lesson-live .edu-quiz-option strong,
+  [data-present="1"] .edu-lesson-live .edu-quiz-option strong {
+    font-size: 1.05rem;
+  }
+  .edu-lesson-live .edu-quiz-option .edu-muted {
+    margin: 2px 0 0;
+    font-size: 0.88rem;
+  }
+  .edu-lesson-live .edu-quiz-stage .edu-grid {
+    gap: 8px;
+  }
+  .edu-lesson-live .edu-quiz-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin: 8px 0 0;
+    padding: 8px 0 4px;
+    background: linear-gradient(180deg, rgba(247, 243, 255, 0), #fff 28%);
+  }
+  .edu-lesson-live .edu-quiz-actions .edu-btn {
+    min-height: 44px;
+  }
+  .edu-lesson-live .edu-quiz-stage[data-quiz-finished="1"] {
+    padding: 14px 12px 16px;
+    overflow: visible;
+  }
+  .edu-lesson-live .edu-quiz-stage[data-quiz-finished="1"] h1,
+  [data-mode="classroom"] .edu-lesson-live .edu-quiz-stage[data-quiz-finished="1"] h1 {
+    font-size: 1.35rem;
+    line-height: 1.25;
+    overflow: visible;
+    padding-top: 0.2em;
+  }
+  .edu-lesson-live [data-lesson-quiz-pick="1"] .edu-quiz-stage h1 {
+    font-size: 1.2rem;
   }
 }

@@ -65,6 +65,7 @@ export function QuizTool() {
   const [handle, setHandle] = useState<{ code: string; teacherToken: string } | null>(null);
   const [live, setLive] = useState<PublicRoom | null>(null);
   const mine = state.quizzes.filter((q) => !q.template);
+  const ownReady = mine.filter((q) => q.questions.length);
   const ready = state.quizzes.filter((q) => q.template || q.questions.length).map((q) => localizeTemplate(q, t.quiz));
   const reports = state.quizReports ?? [];
   const [qEndsAt, setQEndsAt] = useState<number | null>(null);
@@ -73,17 +74,27 @@ export function QuizTool() {
   const lessonAutoStarted = useRef(false);
   const finishedPanel = useRef<HTMLElement | null>(null);
   const lesson = useLessonLive();
+  const needsLessonQuizPick = Boolean(lesson) && ownReady.length > 1 && !play && !editing && !lessonFinished;
+
+  function startLessonQuiz(quiz: QuizRecord) {
+    lessonAutoStarted.current = true;
+    setPlay(quiz);
+    setQIndex(0);
+    setReveal(false);
+  }
 
   useEffect(() => {
     if (!lessonFinished) return;
-    const reveal = () => {
-      window.scrollTo(0, 0);
+    const revealFinished = () => {
       const overlay = document.querySelector(".edu-board-overlay-body");
       if (overlay instanceof HTMLElement) overlay.scrollTop = 0;
-      finishedPanel.current?.scrollIntoView({ block: "start" });
+      const stage = document.querySelector(".edu-lesson-live .edu-board-stage");
+      if (stage instanceof HTMLElement) stage.scrollTop = 0;
+      const wrap = document.querySelector(".edu-lesson-live .edu-board-wrap");
+      if (wrap instanceof HTMLElement) wrap.scrollTop = 0;
     };
-    reveal();
-    const id = window.requestAnimationFrame(reveal);
+    revealFinished();
+    const id = window.requestAnimationFrame(revealFinished);
     return () => window.cancelAnimationFrame(id);
   }, [lessonFinished]);
 
@@ -94,13 +105,17 @@ export function QuizTool() {
       return;
     }
     if (play || editing || lessonFinished || lessonAutoStarted.current) return;
-    const first = mine.find((q) => q.questions.length) ?? ready[0];
+    if (ownReady.length > 1) return;
+    const first = ownReady[0] ?? ready[0];
     if (!first) return;
-    lessonAutoStarted.current = true;
-    setPlay(first);
-    setQIndex(0);
-    setReveal(false);
-  }, [editing, lesson, lessonFinished, mine, play, ready]);
+    startLessonQuiz(first);
+  }, [editing, lesson, lessonFinished, ownReady, play, ready]);
+
+  useEffect(() => {
+    if (!lesson || !play) return;
+    const overlay = document.querySelector(".edu-board-overlay-body");
+    if (overlay instanceof HTMLElement) overlay.scrollTop = 0;
+  }, [lesson, play, qIndex]);
 
   useEffect(() => {
     if (!lesson?.handle || !play) return;
@@ -176,6 +191,40 @@ export function QuizTool() {
 
   if (editing) return <QuizEditor quiz={editing} t={t} onCancel={() => setEditing(null)} onSave={(q) => { saveQuiz(q); setEditing(null); }} />;
 
+  if (needsLessonQuizPick) {
+    return (
+      <div className="edu-main edu-live-play" data-lesson-quiz-pick="1">
+        <aside>
+          <section className="edu-panel keep">
+            <h2>{t.live.lessonRoom}</h2>
+            <p>
+              {t.live.studentsHere} ({lesson?.room?.students.length ?? 0})
+            </p>
+            <p className="edu-muted">{t.quiz.chooseLessonQuiz}</p>
+          </section>
+        </aside>
+        <section className="edu-stage edu-quiz-stage">
+          <h1>{t.quiz.chooseLessonQuiz}</h1>
+          <p className="edu-muted">{t.quiz.chooseLessonQuizHint}</p>
+          {ownReady.map((q) => (
+            <div key={q.id} className="edu-panel keep edu-quiz-card" style={{ marginBottom: 12 }} data-lesson-quiz-choice={q.id}>
+              <img src={quizArt(q)} alt="" width={72} height={72} />
+              <h3>{q.title || t.quiz.draft}</h3>
+              <p className="edu-muted">
+                {q.questions.length} {t.quiz.question.toLowerCase()}
+              </p>
+              <div className="edu-row">
+                <button className="edu-btn edu-btn-primary" type="button" onClick={() => startLessonQuiz(q)}>
+                  {t.quiz.startChosenQuiz}
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      </div>
+    );
+  }
+
   if (lesson && lessonFinished && !play) {
     return (
       <div className="edu-main edu-live-play">
@@ -189,9 +238,9 @@ export function QuizTool() {
           </section>
         </aside>
         <section className="edu-stage edu-quiz-stage" data-quiz-finished="1" ref={finishedPanel}>
-          <h1>{lessonFinished.title || t.quiz.draft}</h1>
-          <p>{t.quiz.finished}</p>
-          <p>
+          <h1 data-quiz-finished-title="1">{lessonFinished.title || t.quiz.draft}</h1>
+          <p data-quiz-finished-saved="1">{t.quiz.finished}</p>
+          <p data-quiz-finished-counts="1">
             {lessonFinished.questionCount} {t.quiz.question.toLowerCase()} · {lessonFinished.answerCount} {t.live.answers.toLowerCase()}
           </p>
         </section>
@@ -253,7 +302,7 @@ export function QuizTool() {
               </div>
             ))}
           </div>
-          <div className="edu-actions">
+          <div className="edu-actions edu-quiz-actions">
             <button
               className="edu-btn edu-btn-primary"
               type="button"
@@ -278,6 +327,7 @@ export function QuizTool() {
             <button
               className="edu-btn"
               type="button"
+              data-quiz-next="1"
               onClick={() => {
                 setReveal(false);
                 if (qIndex + 1 < play.questions.length) {

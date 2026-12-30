@@ -32,3 +32,20 @@ test("students stop seeing a live quiz question after the teacher finishes with 
   assert.match(studentJoin, /quiz\?\.finished/, "Standalone quiz finish must be visible on the student payload");
   assert.match(studentJoin, /room\?\.payload\?\.finished === true/, "Lesson quiz finish must be visible after the teacher ends the quiz");
 });
+
+test("lesson quiz asks the teacher to choose when more than one own quiz exists", () => {
+  assert.match(quizTool, /ownReady\.length > 1/, "A lesson with more than one own quiz must not silently start the first quiz");
+  assert.match(quizTool, /data-lesson-quiz-pick="1"/, "The teacher must see a lesson quiz picker");
+  assert.match(quizTool, /data-lesson-quiz-choice=\{q\.id\}/, "Each own quiz must be choosable");
+  assert.match(quizTool, /startLessonQuiz\(q\)/, "The live lesson must start the quiz the teacher chose");
+  assert.match(quizTool, /if \(ownReady\.length > 1\) return;/, "Auto-start must wait when the teacher has more than one own quiz");
+});
+
+test("390 lesson quiz keeps Næste and the finished title paintable", () => {
+  assert.match(quizTool, /data-quiz-next="1"/, "The lesson quiz Næste button must be measurable");
+  assert.match(quizTool, /edu-quiz-actions/, "Quiz actions must have a dedicated layout hook");
+  assert.match(css, /\.edu-lesson-live \.edu-quiz-actions[\s\S]*position:\s*sticky/, "The lesson quiz Næste actions must stay in the overlay viewport");
+  assert.match(quizTool, /overlay\.scrollTop = 0/, "Starting or advancing the lesson quiz must show the question from the top of the overlay");
+  assert.match(css, /\.edu-lesson-live \.edu-quiz-stage\[data-quiz-finished="1"\] h1[\s\S]*overflow:\s*visible/, "The finished 390 quiz title must not clip");
+  assert.doesNotMatch(quizTool, /scrollIntoView\(\{ block: "start" \}\)/, "Finishing the lesson quiz must not scroll the title under the lesson bar");
+});

@@ -44,7 +44,7 @@ test("lesson overlay still renders when the teacher has not created a board yet"
 });
 
 test("lesson quiz prefers the teacher’s own quiz and ending a lesson stores the teaching run", () => {
-  assert.match(quizTool, /mine\.find\(\(q\) => q\.questions\.length\)/, "Lesson quiz should start the teacher’s own quiz when one exists");
+  assert.match(quizTool, /ownReady\[0\] \?\? ready\[0\]/, "Lesson quiz should start the teacher’s own quiz when one exists");
   assert.match(lessonFlow, /status: "ended"/, "Ending a lesson must persist the teaching run as ended");
 });
 
