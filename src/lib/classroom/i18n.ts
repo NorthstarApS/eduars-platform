@@ -371,6 +371,8 @@ const da: Messages = {
     progress: "Fremgang",
     finish: "Mål",
     startLine: "Start",
+    writings: "Indsendte tekster",
+    emptyWritings: "Ingen tekster endnu.",
   },
   video: {
     choose: "Vælg video",
@@ -1287,6 +1289,8 @@ const en: Messages = translate(da, enTools, {
     progress: "Progress",
     finish: "Finish",
     startLine: "Start",
+    writings: "Submitted texts",
+    emptyWritings: "No texts yet.",
   },
   pages: {
     yourText: "Your text",
@@ -2116,6 +2120,8 @@ brain: {
     progress: "Fortschritt",
     finish: "Ziel",
     startLine: "Startlinie",
+    writings: "Eingereichte Texte",
+    emptyWritings: "Noch keine Texte.",
   },
   video: {
     choose: "Video wählen",
@@ -2850,6 +2856,8 @@ brain: {
     progress: "Framsteg",
     finish: "Mållinje",
     startLine: "Startlinje",
+    writings: "Inskickade texter",
+    emptyWritings: "Inga texter ännu.",
   },
   video: {
     choose: "Välj video",
@@ -3584,6 +3592,8 @@ brain: {
     progress: "Framgang",
     finish: "Mållinje",
     startLine: "Startlinje",
+    writings: "Innsendte tekster",
+    emptyWritings: "Ingen tekster ennå.",
   },
   video: {
     choose: "Velg video",

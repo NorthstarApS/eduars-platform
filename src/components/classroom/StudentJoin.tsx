@@ -321,7 +321,7 @@ export function StudentJoin({ code }: { code: string }) {
             {picked != null ? <p>{t.live.submitted}</p> : null}
           </div>
         ) : activity === "typing" ? (
-          <div className="edu-panel">
+          <div className="edu-panel" data-student-typing="1">
             <p className="edu-typed" aria-hidden="true">
               {Array.from(passageText).map((ch, i) => (
                 <span key={i} data-m={marks[i]}>

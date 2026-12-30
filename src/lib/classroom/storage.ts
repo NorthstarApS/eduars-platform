@@ -28,6 +28,23 @@ export type ClassExit = {
   answers: ClassExitAnswer[];
 };
 
+export type ClassSprintWriting = {
+  id: string;
+  studentId: string;
+  author: string;
+  text: string;
+  pct: number;
+  wpm: number;
+  acc: number;
+  at: number;
+};
+export type ClassSprint = {
+  passageId: string;
+  title: string;
+  text: string;
+  writings: ClassSprintWriting[];
+};
+
 export type ClassroomState = {
   version: 1;
   classes: ClassRecord[];
@@ -52,6 +69,7 @@ export type ClassroomState = {
   classPoll: ClassPoll | null;
   classCloud: ClassCloud | null;
   classExit: ClassExit | null;
+  classSprint: ClassSprint | null;
   groups: Record<string, string[][]>;
   groupRules: Record<string, GroupRule[]>;
   groupSettings: Record<string, GroupClassSettings>;
@@ -291,6 +309,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     classPoll: null,
     classCloud: null,
     classExit: null,
+    classSprint: null,
     groups: {},
     groupRules: {},
     groupSettings: {},
@@ -757,6 +776,48 @@ export function normalizeClassExit(value: unknown): ClassExit | null {
   return { prompt, answers };
 }
 
+function clamp01(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  if (n < 0) return 0;
+  if (n > 1) return 1;
+  return n;
+}
+
+export function normalizeClassSprint(value: unknown): ClassSprint | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Partial<ClassSprint> & { writings?: unknown };
+  const passageId = typeof raw.passageId === "string" ? raw.passageId.trim() : "";
+  const title = typeof raw.title === "string" ? raw.title.trim() : "";
+  const text = typeof raw.text === "string" ? raw.text.trim() : "";
+  const writings: ClassSprintWriting[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(raw.writings)) {
+    for (const item of raw.writings) {
+      if (!item || typeof item !== "object") continue;
+      const row = item as Partial<ClassSprintWriting>;
+      const writingText = typeof row.text === "string" ? row.text.trim() : "";
+      const studentId = typeof row.studentId === "string" ? row.studentId.trim() : "";
+      const id = typeof row.id === "string" && row.id.trim() ? row.id.trim() : studentId;
+      if (!writingText || !id || seen.has(id) || seen.has(studentId)) continue;
+      seen.add(id);
+      if (studentId) seen.add(studentId);
+      writings.push({
+        id,
+        studentId,
+        author: typeof row.author === "string" ? row.author.trim() : "",
+        text: writingText,
+        pct: clamp01(row.pct),
+        wpm: Number.isFinite(Number(row.wpm)) && Number(row.wpm) >= 0 ? Number(row.wpm) : 0,
+        acc: clamp01(row.acc),
+        at: Number.isFinite(Number(row.at)) ? Number(row.at) : 0,
+      });
+    }
+  }
+  if (!passageId && !title && !text && writings.length === 0) return null;
+  return { passageId, title, text, writings };
+}
+
 export function normalizeClassroomState(parsed: Partial<ClassroomState> | ClassroomState, lang?: UiLang): ClassroomState {
   const uiLang = (parsed.uiLang ?? lang ?? "da") as UiLang;
   const base = emptyState(uiLang);
@@ -791,6 +852,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     classPoll: normalizeClassPoll(parsed.classPoll),
     classCloud: normalizeClassCloud(parsed.classCloud),
     classExit: normalizeClassExit(parsed.classExit),
+    classSprint: normalizeClassSprint(parsed.classSprint),
     quizReports: parsed.quizReports ?? [],
     typingResults: Array.isArray(parsed.typingResults) ? parsed.typingResults : [],
     wheelDrawn: parsed.wheelDrawn ?? {},

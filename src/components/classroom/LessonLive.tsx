@@ -56,7 +56,7 @@ export function LessonLiveProvider({
     // These tools publish their own lesson payload, including quiz questions,
     // poll options, cloud prompt and exit prompt. A generic overwrite would
     // drop the fields students need in order to answer.
-    if (activity === "quiz" || activity === "exit" || activity === "poll" || activity === "cloud" || activity === "wall") return;
+    if (activity === "quiz" || activity === "exit" || activity === "poll" || activity === "cloud" || activity === "wall" || activity === "typing") return;
     void patchLiveRoom({
       data: {
         code: handle.code,

@@ -4395,3 +4395,127 @@
     padding: 8px 10px;
   }
 }
+
+/* Wave 2 Skriveræs: keep setup, writings and Luk værktøj in the lesson first viewport. */
+.edu-sprint-lesson {
+  width: 100%;
+  margin: 0;
+  padding: 8px 0 12px;
+}
+.edu-lesson-live [data-sprint-tool="1"] {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 12px;
+  width: 100%;
+  align-items: start;
+}
+.edu-lesson-live [data-sprint-tool="1"] .edu-sprint-writings {
+  min-height: 0;
+  padding: 8px 12px 10px;
+}
+.edu-lesson-live [data-sprint-tool="1"] .edu-sprint-writings h2 {
+  margin: 4px 0 8px;
+}
+.edu-lesson-live [data-sprint-tool="1"] .edu-note p {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.edu-lesson-live [data-sprint-tool="1"] .edu-panel > p.edu-muted {
+  display: none;
+}
+@media (max-width: 700px) {
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-lesson-live-room {
+    max-height: 48px;
+    margin: 2px 8px 0;
+    padding: 2px 8px;
+    gap: 8px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-lesson-live-meta {
+    font-size: 0.88rem;
+    line-height: 1.15;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-lesson-live-code,
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-join-code {
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-qr-frame {
+    width: 40px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-lesson-bar {
+    gap: 4px;
+    padding: 4px 8px;
+    /* Lesson live already starts below the header, so sticky top must be 0.
+       The header offset otherwise pushes this bar down over Skriveræs / Luk værktøj. */
+    top: 0;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-lesson-bar .edu-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-lesson-time {
+    font-size: 1.35rem !important;
+    line-height: 1.1;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-board-wrap,
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-board-wrap:has(.edu-board-overlay) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-board-stage {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-board-overlay {
+    inset: 4px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-board-overlay-bar {
+    padding: 4px 8px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-board-overlay-bar .edu-btn {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] .edu-board-overlay-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding: 2px 0 4px;
+    grid-template-columns: 1fr;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] aside,
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] .edu-panel,
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] .edu-sprint-writings {
+    width: 100%;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] .edu-panel {
+    padding: 8px 10px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] .edu-field {
+    gap: 3px;
+    margin: 0;
+    font-size: 0.88rem;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] [data-sprint-start="1"] {
+    min-height: 44px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] .edu-sprint-writings {
+    min-height: 88px;
+    padding: 8px 8px 10px;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] .edu-sprint-writings h2 {
+    font-size: 1.05rem;
+    margin: 4px 0;
+  }
+  .edu-lesson-live[data-lesson-activity="typing"] [data-sprint-tool="1"] .edu-note {
+    padding: 8px 10px;
+  }
+}

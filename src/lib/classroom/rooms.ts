@@ -348,6 +348,12 @@ export function simulateClassAnswers(code: string) {
   targets.forEach((student, index) => {
     if (activity === "quiz") {
       events.push({ type: "answer", studentId: student.id, body: { option: index % 4, qIndex: Number(room.payload.qIndex ?? 0) } });
+    } else if (activity === "typing") {
+      events.push({
+        type: "progress",
+        studentId: student.id,
+        body: { pct: 1, wpm: 20, acc: 1, done: true, text: `${student.name} har skrevet teksten.` },
+      });
     } else if (activity === "exit") {
       events.push({ type: "exit", studentId: student.id, body: { text: `${student.name} har forstået opgaven.`, author: student.name } });
     } else if (activity === "poll") {
