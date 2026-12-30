@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ColorWheel, useReducedMotion, WHEEL_PALETTE } from "../classroom/Wheel";
+import { ColorWheel, useReducedMotion, wheelUsesNameBoard, WHEEL_PALETTE } from "../classroom/Wheel";
 import { useClassroom } from "../classroom/state";
 
 export function NameWheelTool() {
@@ -60,6 +60,7 @@ export function NameWheelTool() {
         spinLabel={t.wheel.spin}
         selectedIndex={currentIndex}
         selectedLabel={current}
+        rimPresentation={wheelUsesNameBoard(face.length) ? "board" : "names"}
         prepareSpin={() => {
           const next = remaining.length ? remaining : [];
           spinFace.current = next;
@@ -83,22 +84,6 @@ export function NameWheelTool() {
           }
         }}
       />
-      {face.length > 8 ? (
-        <ol className="edu-wheel-names" aria-label={t.tools.navnehjul.name}>
-          {face.map((s, i) => (
-            <li
-              key={s.id}
-              data-wheel-name-id={s.id}
-              data-wheel-name={s.name}
-              data-selected={currentId === s.id ? "true" : "false"}
-              style={{ ["--slice-tint" as string]: WHEEL_PALETTE[i % WHEEL_PALETTE.length] }}
-            >
-              <span className="edu-wheel-num">{i + 1}</span>
-              <span>{s.name}</span>
-            </li>
-          ))}
-        </ol>
-      ) : null}
       </div>
       <section
         className="edu-stage edu-wheel-result"
@@ -156,6 +141,26 @@ export function NameWheelTool() {
           {t.wheel.reset}
         </button>
       </section>
+      {face.length > 8 || wheelUsesNameBoard(face.length) ? (
+        <section className="edu-wheel-names-panel" data-wheel-name-board="1" aria-labelledby="edu-wheel-names-title">
+          <h2 id="edu-wheel-names-title">{t.wheel.namesBoard}</h2>
+          <p className="edu-muted">{t.wheel.namesBoardHint}</p>
+          <ol className="edu-wheel-names" aria-label={t.wheel.namesBoard}>
+            {face.map((s, i) => (
+              <li
+                key={s.id}
+                data-wheel-name-id={s.id}
+                data-wheel-name={s.name}
+                data-selected={currentId === s.id ? "true" : "false"}
+                style={{ ["--slice-tint" as string]: WHEEL_PALETTE[i % WHEEL_PALETTE.length] }}
+              >
+                <span className="edu-wheel-num">{i + 1}</span>
+                <span>{s.name}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
     </div>
   );
 }

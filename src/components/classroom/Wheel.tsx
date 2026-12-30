@@ -23,6 +23,13 @@ export function nextWheelRotation(currentRot: number, index: number, count: numb
   return currentRot + 360 * 6 + delta;
 }
 
+/** Above this count, rim text cannot stay classroom-readable on the wheel itself. */
+export const WHEEL_NAME_BOARD_MIN = 13;
+
+export function wheelUsesNameBoard(count: number) {
+  return count >= WHEEL_NAME_BOARD_MIN;
+}
+
 export function ColorWheel({
   labels,
   onPick,
@@ -31,6 +38,7 @@ export function ColorWheel({
   prepareSpin,
   selectedIndex = null,
   selectedLabel = null,
+  rimPresentation = "names",
 }: {
   labels: string[];
   onPick: (index: number) => void;
@@ -39,6 +47,7 @@ export function ColorWheel({
   prepareSpin?: () => string[];
   selectedIndex?: number | null;
   selectedLabel?: string | null;
+  rimPresentation?: "names" | "board";
 }) {
   const [rot, setRot] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -46,6 +55,7 @@ export function ColorWheel({
   const active = shown.length ? shown : labels;
   const n = Math.max(active.length, 1);
   const slice = 360 / n;
+  const boardRim = rimPresentation === "board";
   const bg = useMemo(
     () =>
       active.length
@@ -83,6 +93,7 @@ export function ColorWheel({
       <button
         type="button"
         className="edu-wheel"
+        data-wheel-rim={boardRim ? "board" : "names"}
         style={{ background: bg, transform: `rotate(${rot}deg)`, transition: reduced ? "none" : "transform 2.7s cubic-bezier(.12,.7,.1,1)" }}
         onClick={spin}
         aria-label={spinLabel}
@@ -93,26 +104,27 @@ export function ColorWheel({
           const rad = ((mid - 90) * Math.PI) / 180;
           const many = n > 8;
           const numbered = n > 32;
-          const reach = numbered ? 36 : n > 8 ? 33 : 34;
+          const reach = boardRim ? 38 : numbered ? 36 : n > 8 ? 33 : 34;
           const screenMid = normalizeDeg(mid + rot);
-          const flip = many && !numbered && screenMid > 90 && screenMid < 270;
+          const flip = many && !numbered && !boardRim && screenMid > 90 && screenMid < 270;
           const radial = (flip ? mid + 90 : mid - 90) - rot;
           return (
             <span
               key={`${label}-${i}`}
               className="edu-wheel-label"
-              data-count={n > 16 ? "crowd" : n > 8 ? "mid" : "few"}
-              data-orient={numbered ? "upright" : many ? "radial" : "upright"}
+              data-count={boardRim ? "board" : n > 16 ? "crowd" : n > 8 ? "mid" : "few"}
+              data-orient={boardRim || numbered ? "upright" : many ? "radial" : "upright"}
               data-wheel-slice={i}
               data-selected={selectedIndex === i ? "true" : "false"}
               title={label}
+              aria-hidden={boardRim ? "true" : undefined}
               style={{
                 left: `calc(50% + ${Math.cos(rad) * reach}%)`,
                 top: `calc(50% + ${Math.sin(rad) * reach}%)`,
-                transform: `translate(-50%, -50%) rotate(${numbered || !many ? -rot : radial}deg)`,
+                transform: `translate(-50%, -50%) rotate(${boardRim || numbered || !many ? -rot : radial}deg)`,
               }}
             >
-              {numbered ? i + 1 : label}
+              {boardRim ? "" : numbered ? i + 1 : label}
             </span>
           );
         })}

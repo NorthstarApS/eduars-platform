@@ -10,6 +10,19 @@ export function emptySeating(): SeatingState {
 export const SEATING_NAME_CSS_PX = 15.62;
 /** Classroom names must stay at least this large after any floor scale-to-fit. */
 export const SEATING_MIN_VISUAL_NAME_PX = 12;
+/** Viewports at or below this width reflow the desk plan so every desk is reachable by vertical movement. */
+export const SEATING_MOBILE_MAX_PX = 900;
+
+export function seatingUsesMobileReflow(viewportWidth: number) {
+  return viewportWidth > 0 && viewportWidth <= SEATING_MOBILE_MAX_PX;
+}
+
+/** Column count that keeps desk names readable on a narrow classroom phone. */
+export function seatingMobileColumns(availW: number) {
+  if (availW < 340) return 2;
+  if (availW < 560) return 3;
+  return 4;
+}
 
 export function seatingFloorSize(desks: Array<{ x: number; y: number }>): { width: number; height: number } {
   return {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { uid } from "../../lib/classroom/id";
-import { assignWithRules, evaluateSeating, gridSizeForCount, normalizeSeating, seatingFloorFit, seatingFloorSize } from "../../lib/classroom/seating";
+import { assignWithRules, evaluateSeating, gridSizeForCount, normalizeSeating, seatingFloorFit, seatingFloorSize, seatingMobileColumns, seatingUsesMobileReflow } from "../../lib/classroom/seating";
 import type { Desk } from "../../lib/classroom/storage";
 import { useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
@@ -26,6 +26,18 @@ export function SeatingTool() {
   const floorRef = useRef<HTMLElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
+  const [mobileReflow, setMobileReflow] = useState(false);
+  const [mobileCols, setMobileCols] = useState(3);
+  useEffect(() => {
+    const update = () => {
+      const width = window.innerWidth;
+      setMobileReflow(seatingUsesMobileReflow(width));
+      setMobileCols(seatingMobileColumns(width));
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!cls || !selectedDesk) return;
@@ -61,6 +73,10 @@ export function SeatingTool() {
     const el = floorRef.current;
     if (!el) return;
     const update = () => {
+      if (seatingUsesMobileReflow(window.innerWidth)) {
+        setFit(1);
+        return;
+      }
       const availW = Math.max(240, el.clientWidth - 12);
       const availH = Math.max(280, el.clientHeight - 12);
       const sample = el.querySelector(".edu-desk-top");
@@ -71,7 +87,7 @@ export function SeatingTool() {
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [floorWidth, floorHeight, cls?.id, ready]);
+  }, [floorWidth, floorHeight, cls?.id, ready, mobileReflow]);
   const neededSeats = Math.max(present.length, cls?.students.length ?? 0);
   useEffect(() => {
     if (!ready || !cls) return;
@@ -179,7 +195,14 @@ export function SeatingTool() {
   return (
     <div ref={pageRef} className="edu-seating-shell" data-seating-board-first="1">
     <ToolSplit className="edu-main edu-seating-page">
-      <section ref={floorRef} className="edu-stage edu-seating-floor" data-seating-floor="1" data-seating-fit={fit.toFixed(3)} style={{ position: "relative", minHeight: 420 }}>
+      <section
+        ref={floorRef}
+        className="edu-stage edu-seating-floor"
+        data-seating-floor="1"
+        data-seating-fit={fit.toFixed(3)}
+        data-seating-mobile-reflow={mobileReflow ? "1" : "0"}
+        style={{ position: "relative", minHeight: 420, ["--seating-mobile-cols" as string]: String(mobileCols) }}
+      >
         <div className="edu-seating-toolbar">
           <h1>
             {cls.name} · {t.tools.pladsplan.name}
@@ -206,10 +229,11 @@ export function SeatingTool() {
             </button>
           </div>
         </div>
-        <div className="edu-seating-scale-slot" style={{ width: floorWidth * fit, height: floorHeight * fit }}>
+        {mobileReflow ? <p className="edu-seating-mobile-hint">{t.seating.mobileHint}</p> : null}
+        <div className="edu-seating-scale-slot" style={mobileReflow ? { width: "100%", height: "auto" } : { width: floorWidth * fit, height: floorHeight * fit }}>
         <div
           className="edu-seating-scale"
-          style={{ width: floorWidth, height: floorHeight, transform: `scale(${fit})`, transformOrigin: "top left" }}
+          style={mobileReflow ? { width: "100%", height: "auto", transform: "none" } : { width: floorWidth, height: floorHeight, transform: `scale(${fit})`, transformOrigin: "top left" }}
         >
         <h1 className="edu-print-title">
           {cls.name} · {t.tools.pladsplan.name}
@@ -229,7 +253,7 @@ export function SeatingTool() {
             </button>
           </div>
         ) : null}
-        {seating.desks.map((desk) => {
+        {(mobileReflow ? [...seating.desks].sort((a, b) => a.y - b.y || a.x - b.x) : seating.desks).map((desk) => {
           const studentName = present.find((s) => s.id === desk.studentId)?.name ?? cls.students.find((s) => s.id === desk.studentId)?.name ?? "";
           return (
           <button
@@ -242,11 +266,15 @@ export function SeatingTool() {
             data-student-id={desk.studentId ?? ""}
             data-student-name={studentName}
             title={studentName || undefined}
-            style={{
-              left: desk.x,
-              top: desk.y,
-              zIndex: selectedDesk === desk.id ? 40 : desk.studentId ? 20 : 1,
-            }}
+            style={
+              mobileReflow
+                ? { position: "relative", left: "auto", top: "auto", zIndex: selectedDesk === desk.id ? 40 : desk.studentId ? 20 : 1 }
+                : {
+                    left: desk.x,
+                    top: desk.y,
+                    zIndex: selectedDesk === desk.id ? 40 : desk.studentId ? 20 : 1,
+                  }
+            }
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
@@ -278,6 +306,7 @@ export function SeatingTool() {
             onPointerDown={(e) => {
               setSelectedDesk(desk.id);
               if (locked.has(desk.id)) return;
+              if (mobileReflow) return;
               if ((e.target as HTMLElement).closest(".edu-desk-top") && desk.studentId) return;
               dragged.current = false;
               const originX = e.clientX;
