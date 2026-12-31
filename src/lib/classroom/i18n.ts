@@ -1851,7 +1851,7 @@ const de: Messages = translate(da, deTools, {
   print: "Drucken",
   start: "Starten",
   pause: "Pausieren",
-  reset: "Zurück",
+  reset: "Zurücksetzen",
   resume: "Weiter",
   fullscreen: "Vollbild",
   theme: "Thema",
@@ -2658,8 +2658,8 @@ const sv: Messages = translate(da, svTools, {
   themes: { playful: "Playful · lågstadiet", studio: "Studio · mellanstadiet", focus: "Focus · högstadiet" },
   timer: {
     countdown: "Nedräkning",
-    stations: "Stationerna",
-    schedule: "Dagsplanen",
+    stations: "Stationer",
+    schedule: "Dagsplan",
     stopwatch: "Stoppur",
     random: "Slumpmässig",
     interval: "Intervall",
@@ -3069,7 +3069,7 @@ brain: {
     dice: "Tärningar",
     talkList: "Tallista",
     numio: "Numio-tavla",
-    schedule: "Dagsplanen",
+    schedule: "Dagsplan",
     page: "Sida",
     openNumio: "Öppna Numio",
     toolsOnBoard: "Verktyg på tavlan",
@@ -3356,7 +3356,7 @@ const nb: Messages = translate(da, nbTools, {
   join: "Bli med",
   waiting: "Venter på læreren.",
   room: "Mitt rom",
-  noClassYet: "Ingen klasse ennå her",
+  noClassYet: "Ingen klasse",
   loading: "Laster…",
   login: "Logg inn",
   saveSaving: "Lagrer…",
@@ -3400,7 +3400,7 @@ const nb: Messages = translate(da, nbTools, {
   timer: {
     countdown: "Nedtelling",
     stations: "Stasjoner",
-    schedule: "Dagsplanen",
+    schedule: "Dagsplan",
     stopwatch: "Stoppeklokker",
     random: "Tilfeldig",
     interval: "Intervall",
@@ -3810,7 +3810,7 @@ brain: {
     dice: "Spillterninger",
     talkList: "Talelisten",
     numio: "Numio-tavle",
-    schedule: "Dagsplanen",
+    schedule: "Dagsplan",
     page: "Tavleside",
     openNumio: "Åpne Numio",
     toolsOnBoard: "Verktøy på tavlen",
@@ -4108,12 +4108,21 @@ function surfaceOf(path: string): (typeof COVERAGE_SURFACES)[number] | "other" {
   return "other";
 }
 
+const SHARED_CORRECT = new Set([
+  "sv:timer.stations",
+  "sv:timer.schedule",
+  "sv:board.schedule",
+  "nb:noClassYet",
+  "nb:timer.schedule",
+  "nb:board.schedule",
+]);
+
 export function i18nCoverage(lang: UiLang) {
   const danish = new Map(leafStrings(messages("da")));
   const pack = new Map(leafStrings(messages(lang)));
   const rows = [...danish.entries()].map(([path, daText]) => {
     const text = pack.get(path) ?? "";
-    const translated = lang === "da" || text !== daText;
+    const translated = lang === "da" || text !== daText || SHARED_CORRECT.has(`${lang}:${path}`);
     return { path, surface: surfaceOf(path), translated };
   });
   const bySurface = Object.fromEntries(

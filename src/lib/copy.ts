@@ -5,6 +5,21 @@ export type Copy = {
   skip: string;
   nav: Record<string, string>;
   footerTag: string;
+  heroAlt: string;
+  faqTitle: string;
+  alts: {
+    geometryExample: string;
+    graphsIntersect: string;
+    desktop: string;
+    tablet: string;
+    phone: string;
+    triangle: string;
+    pythagoras: string;
+    circle: string;
+    parabola: string;
+    solid: string;
+    worksheet: string;
+  };
   home: {
     title: string;
     description: string;
@@ -68,6 +83,21 @@ const da: Copy = {
     teaching: "Undervisning",
   },
   footerTag: "Eduars samler digitale undervisningsværktøjer. Numio er matematiktavlen.",
+  heroAlt: "Numio matematiktavle med geometriværktøjer",
+  faqTitle: "Ofte stillede spørgsmål",
+  alts: {
+    geometryExample: "Numio-eksempel med en trekant",
+    graphsIntersect: "Numio-grafer der skærer hinanden i (1, 3)",
+    desktop: "Numio på en computerskærm",
+    tablet: "Numio på en tablet",
+    phone: "Numio på en telefon",
+    triangle: "Trekant med målte vinkler på Numio-tavlen",
+    pythagoras: "Retvinklet 3-4-5-trekant på Numio-tavlen",
+    circle: "Cirkel med radius og diameter på Numio-tavlen",
+    parabola: "Parabel f(x) = x i anden minus 4",
+    solid: "Kasse med rumfang og overflade i Numio",
+    worksheet: "Opgaveark lagt ind på Numio-tavlen",
+  },
   home: {
     title: "Eduars – Bedre værktøjer. Bedre undervisning.",
     description: "Eduars er Vinikos univers for digitale undervisningsværktøjer. Numio er den første tavle: geometri, grafer og rumfigurer i browseren.",
@@ -245,6 +275,21 @@ const en: Copy = {
     teaching: "Teaching",
   },
   footerTag: "Eduars gathers digital teaching tools. Numio is the maths board.",
+  heroAlt: "Numio maths board with geometry tools",
+  faqTitle: "FAQ",
+  alts: {
+    geometryExample: "Numio geometry example with a triangle",
+    graphsIntersect: "Numio graphs intersecting at (1, 3)",
+    desktop: "Numio on a desktop viewport",
+    tablet: "Numio on a tablet viewport",
+    phone: "Numio on a phone viewport",
+    triangle: "Triangle with measured angles on the Numio board",
+    pythagoras: "3-4-5 right triangle on the Numio board",
+    circle: "Circle with radius and diameter on the Numio board",
+    parabola: "Parabola f(x) = x squared minus 4",
+    solid: "Box solid with volume and surface in Numio",
+    worksheet: "Worksheet imported onto the Numio board",
+  },
   home: {
     title: "Eduars – Better tools. Better teaching.",
     description: "Eduars is Viniko’s home for digital teaching tools. Numio is the first board: geometry, graphs and solids in the browser.",
@@ -422,6 +467,21 @@ const de: Copy = {
     teaching: "Unterricht",
   },
   footerTag: "Eduars bündelt digitale Unterrichtswerkzeuge. Numio ist die Mathematiktafel.",
+  heroAlt: "Numio-Mathematiktafel mit Geometriewerkzeugen",
+  faqTitle: "Häufige Fragen",
+  alts: {
+    geometryExample: "Numio-Beispiel mit einem Dreieck",
+    graphsIntersect: "Numio-Graphen, die sich in (1, 3) schneiden",
+    desktop: "Numio auf einem Computerbildschirm",
+    tablet: "Numio auf einem Tablet",
+    phone: "Numio auf einem Telefon",
+    triangle: "Dreieck mit gemessenen Winkeln auf der Numio-Tafel",
+    pythagoras: "Rechtwinkliges 3-4-5-Dreieck auf der Numio-Tafel",
+    circle: "Kreis mit Radius und Durchmesser auf der Numio-Tafel",
+    parabola: "Parabel f(x) = x zum Quadrat minus 4",
+    solid: "Quader mit Volumen und Oberfläche in Numio",
+    worksheet: "Arbeitsblatt auf der Numio-Tafel",
+  },
   home: {
     title: "Eduars – Bessere Werkzeuge. Besserer Unterricht.",
     description: "Eduars ist Vinikos Ort für digitale Unterrichtswerkzeuge. Numio ist die erste Tafel: Geometrie, Graphen und Körper im Browser.",
@@ -540,7 +600,7 @@ const de: Copy = {
     description: "Eduars ist Vinikos Plattform für digitale Unterrichtswerkzeuge. Numio ist die erste Tafel.",
     h1: "Über Eduars",
     body: [
-      "Eduars ist der Ort, an dem Viniko digitale Werkzeuge für den Unterricht sammelt. Der Slogan lautet Better tools. Better teaching.",
+      "Eduars ist der Ort, an dem Viniko digitale Werkzeuge für den Unterricht sammelt. Der Slogan lautet Bessere Werkzeuge. Besserer Unterricht.",
       "Numio ist die Mathematiktafel. Der Name steht für Mathematik, die man sehen, zeichnen und untersuchen kann.",
       "Herausgeber ist Viniko, Rundtoften 22, 5750 Ringe, Dänemark, CVR 44072122.",
     ],
@@ -581,9 +641,390 @@ const de: Copy = {
 };
 
 // sv-se and nb-no resolve as URL locales for studio, but they are not marketing landings.
-// Marketing copy falls back to English until editorial Swedish/Norwegian marketing text exists.
-const sv: Copy = { ...en, htmlLang: "sv-SE" };
-const nb: Copy = { ...en, htmlLang: "nb-NO" };
+// Visible marketing chrome is written in Swedish and Norwegian. These packs are not editorially finished.
+const sv: Copy = {
+  htmlLang: "sv-SE",
+  skip: "Hoppa till innehåll",
+  nav: {
+    home: "Startsida",
+    software: "Programvara",
+    numio: "Numio",
+    features: "Funktioner",
+    guides: "Vägledning",
+    about: "Om",
+    contact: "Kontakt",
+    privacy: "Integritet",
+    open: "Öppna Numio",
+    classroom: "Klass",
+    graphs: "Grafer",
+    threeD: "Rymdfigurer",
+    teaching: "Undervisning",
+  },
+  footerTag: "Eduars samlar digitala undervisningsverktyg. Numio är matematikbrädan.",
+  heroAlt: "Numio matematikbräda med geometriverktyg",
+  faqTitle: "Vanliga frågor",
+  alts: {
+    geometryExample: "Numio-exempel med en triangel",
+    graphsIntersect: "Numio-grafer som skär varandra i (1, 3)",
+    desktop: "Numio på en datorskärm",
+    tablet: "Numio på en surfplatta",
+    phone: "Numio på en telefon",
+    triangle: "Triangel med uppmätta vinklar på Numio-tavlan",
+    pythagoras: "Rätvinklig 3-4-5-triangel på Numio-tavlan",
+    circle: "Cirkel med radie och diameter på Numio-tavlan",
+    parabola: "Parabel f(x) = x i kvadrat minus 4",
+    solid: "Låda med volym och area i Numio",
+    worksheet: "Arbetsblad infogat på Numio-tavlan",
+  },
+  home: {
+    title: "Eduars – Bättre verktyg. Bättre undervisning.",
+    description: "Eduars är Vinikos plats för digitala undervisningsverktyg. Numio är den första tavlan: geometri, grafer och rymdfigurer i webbläsaren.",
+    kicker: "Undervisningsprogram",
+    h1: "Bättre verktyg. Bättre undervisning.",
+    lead: "Eduars samlar de digitala verktyg som läraren faktiskt kan öppna under lektionen. Det första verktyget är Numio, en matematikbräda för att rita, mäta och visa samband.",
+    ctaPrimary: "Se Numio",
+    ctaSecondary: "Öppna tavlan",
+    productTitle: "Numio är redo för undervisning",
+    productBody: "Numio körs i webbläsaren. Du kan rita med linjal, passare och geometrisk triangel, lägga in grafer, vrida rymdfigurer och spara tavlan på enheten.",
+    reserved: "Klassverktygen ligger i lärarstudion och är inte egna söksidor. Numio är fortfarande matematikbrädan.",
+  },
+  software: {
+    title: "Undervisningsprogram från Eduars",
+    description: "Se vilken Eduars-programvara som finns nu, och hur Numio används i matematik.",
+    h1: "Programvara för lektionen",
+    lead: "Eduars är byggt som en plattform. I dag är Numio det verktyg som kan öppnas och användas.",
+    body: [
+      "Plattformen håller språk, navigation och produktsidor samlade, så att ett senare verktyg kan få en egen presentation utan en ny webbplats.",
+      "Numio är matematikbrädan. Den ersätter inte lärarens förklaring. Den ger klassen ett gemensamt blad där figurer, mått och grafer kan ses.",
+    ],
+  },
+  numio: {
+    title: "Numio – digital matematikbräda för undervisning",
+    description: "Gör matematiken synlig med Numio. Rita med passare och linjal, rita funktioner och undersök rymdfigurer i webbläsaren.",
+    kicker: "Din digitala matematikverkstad",
+    h1: "Matematik du kan se, rita och förstå.",
+    lead: "Numio samlar geometriverktyg, funktionsgrafer, rymdfigurer, beräkning och frihandsritning på ett digitalt blad.",
+    moreTitle: "Mer än en tom tavla",
+    moreBody: [
+      "När en triangel, en graf eller en låda kan ses blir det lättare att tala om den. Numio är gjord för gemensam förklaring, förberedelse och elevens egen undersökning.",
+      "Tavlan stannar i webbläsaren på enheten. Du kan spara en tavelfil, exportera en bild eller ett A4-blad och öppna arbetet igen.",
+    ],
+    open: "Öppna Numio",
+    explore: "Se funktionerna",
+    featuresTitle: "En arbetsyta. Verktygen som faktiskt finns.",
+    teachTitle: "Mindre teknik. Mer matematik.",
+    teachBody: "Förbered tavlan vid ett skrivbord, visa den på klassrumsskärmen eller låt eleverna prova den på en surfplatta. Numio följer hur lektionen redan går till.",
+    devicesTitle: "Dator, skärm och surfplatta",
+    ctaTitle: "Redo att göra matematiken synlig?",
+    ctaBody: "Öppna Numio och bygg nästa förklaring på ett blad som klassen kan se.",
+    faqs: [
+      { q: "Kostar det något att öppna Numio?", a: "Numio öppnas i webbläsaren utan konto. Inget pris visas, eftersom den nuvarande tavlan inte är ett köpflöde." },
+      { q: "Var sparas tavlan?", a: "Tavlan sparas lokalt i webbläsaren på enheten. En tavelfil kan laddas ner och öppnas igen." },
+      { q: "Fungerar Numio på danska, engelska och tyska?", a: "Ja. Tavlan har danska, engelska och tyska i språkmenyn." },
+    ],
+  },
+  features: {
+    title: "Numio-funktioner – verifierad verktygslista",
+    description: "Se de Numio-funktioner som kontrollerats i den befintliga tavlan: geometri, grafer, rymdfigurer, räknare och export.",
+    h1: "Funktioner i Numio",
+    lead: "Listan visar bara det som hittats i den körande tavlan. Differentialkalkyl, tidtagare och ett särskilt textverktyg är utelämnade eftersom de inte är verifierade.",
+  },
+  geometry: {
+    title: "Digital geometri med linjal, passare och vinklar | Numio",
+    description: "Använd Numios linjal, passare och geometriska triangel för att rita linjer, cirklar och vinklar på den digitala matematikbrädan.",
+    h1: "Geometri som du redan kan",
+    lead: "Lägg linjalen, passaren och den geometriska triangeln på bladet när konstruktionen ska vara precis.",
+    body: [
+      "Pennan kan rita fritt. Om du håller stilla en stund kan Numio känna igen ett segment, en triangel, en fyrhörning eller en cirkel.",
+      "Vinkelverktyget mäter mellan tre punkter. Måtten visar längder och radie så att klassen kan se talet bredvid figuren.",
+    ],
+    example: "Ett undervisningsexempel är triangeln med vinklarna 50°, 60° och 70°. Summan är 180°. Ett annat är den rätvinkliga 3-4-5-triangeln, där 3² + 4² = 5².",
+  },
+  graphs: {
+    title: "Rita funktioner och hitta skärningar | Numio",
+    description: "Skriv en funktion i Numio och se grafen med nollställen, vertex och skärningar.",
+    h1: "Från funktion till graf",
+    lead: "Öppna Graf, skriv uttrycket och låt klassen följa kurvan.",
+    body: [
+      "Numio kan visa flera grafer på samma blad. Tavlan kan markera skärningar, nollställen, vertex för en andragradsfunktion, skärningen med y-axeln och en tabell.",
+      "Decimal komma och potenser kan skrivas som de används i klassen, till exempel 0,5x² − 2.",
+    ],
+    example: "f(x) = 2x + 1 och g(x) = −x + 4 möts i (1, 3). f(x) = x² − 4 möter x-axeln i −2 och 2 och har vertex i (0, −4).",
+  },
+  threeD: {
+    title: "Rymdfigurer, volym och nät | Numio",
+    description: "Vrid en kub, låda, pyramid, kon och cylinder i Numio. Läs volym och area, och vik ut figuren.",
+    h1: "Matematik i tre dimensioner",
+    lead: "Öppna Figur, välj figuren och låt eleverna se både den rumsliga formen och nätet.",
+    body: [
+      "Numio har kub, låda, pyramid, kon och cylinder. Figuren kan vridas, måtten ändras och volym och area visas.",
+      "Vik ut visar nätet. En kon och en cylinder kan rullas ut så att den böjda ytan blir ett plant stycke.",
+    ],
+    example: "En låda med kanterna 6 cm, 3 cm och 4 cm har volymen 72 cm³ och arean 108 cm².",
+  },
+  teaching: {
+    title: "Numio i lektionen – exempel till tavlan",
+    description: "Se konkreta matematikexempel som kan byggas på Numio-tavlan: vinklar, Pythagoras, grafer, cirklar och volym.",
+    h1: "Exempel till lektionen",
+    lead: "Varje exempel är valt för att det kan visas med de verktyg Numio har nu.",
+    examples: [
+      { title: "Vinkelsumma i en triangel", body: "Rita en triangel och mät 50°, 60° och 70°. Klassen kan se att vinklarna blir 180°." },
+      { title: "Pythagoras med 3-4-5", body: "Konstruera en rätvinklig triangel med kateterna 3 och 4. Hypotenusan är 5, eftersom 9 + 16 = 25." },
+      { title: "Två linjer och en skärningspunkt", body: "Rita f(x) = 2x + 1 och g(x) = −x + 4. Graferna möts i (1, 3)." },
+      { title: "En parabel och dess nollställen", body: "f(x) = x² − 4 har nollställen i x = −2 och x = 2 och vertex i (0, −4)." },
+      { title: "Cirkelns diameter", body: "Rita en cirkel med radien r. Diametern är 2r, och måttet kan stå bredvid cirkeln." },
+      { title: "Låda, volym och nät", body: "Öppna en låda, läs volym och area och vik ut nätet." },
+      { title: "Ett arbetsblad på tavlan", body: "Infoga en bild av ett arbetsblad och rita eller mät ovanpå det." },
+    ],
+  },
+  guides: {
+    title: "Kom igång med Numio",
+    description: "Kort vägledning: rita, lägg ut geometriverktyg, öppna graf eller figur och spara tavlan.",
+    h1: "Så kommer du igång",
+    lead: "Fyra steg räcker till den första lektionen.",
+    steps: [
+      "Öppna tavlan och rita med pennan. Om du håller stilla kan Numio känna igen en figur.",
+      "Lägg ut den geometriska triangeln, linjalen och passaren när måtten ska vara precisa.",
+      "Öppna Graf för koordinatsystemet eller Figur för rymdfigurerna.",
+      "Spara tavelfilen, eller exportera en bild eller ett A4-blad.",
+    ],
+  },
+  about: {
+    title: "Om Eduars och Viniko",
+    description: "Eduars är Vinikos plattform för digitala undervisningsverktyg. Numio är den första tavlan.",
+    h1: "Om Eduars",
+    body: [
+      "Eduars är platsen där Viniko samlar digitala verktyg för undervisning. Sloganen är Bättre verktyg. Bättre undervisning.",
+      "Numio är matematikbrädan. Namnet pekar på matematik som kan ses, ritas och undersökas.",
+      "Utgivare är Viniko, Rundtoften 22, 5750 Ringe, Danmark, CVR 44072122.",
+    ],
+  },
+  contact: {
+    title: "Kontakta Eduars",
+    description: "Kontakta Viniko om Eduars och Numio. Adressen och organisationsnumret är de offentliga uppgifterna.",
+    h1: "Kontakt",
+    body: [
+      "Eduars ges ut av Viniko, Rundtoften 22, 5750 Ringe, Danmark, CVR 44072122.",
+      "Ingen egen Eduars-brevlåda publiceras i den här utgåvan. Använd de offentliga kontaktvägarna på viniko.dk.",
+    ],
+  },
+  privacy: {
+    title: "Integritet på Eduars och Numio",
+    description: "Eduars marknadsföringssidor sätter inga analyskakor. Numio sparar tavlan lokalt i webbläsaren.",
+    h1: "Integritet",
+    body: [
+      "Marknadsföringssidorna på eduars.com använder ingen analys i den här utgåvan. Ingen sök- eller användningsstatistik samlas in här.",
+      "Numio sparar tavlan i webbläsarens lokala lagring på den enhet som används. Användaren kan ladda ner en tavelfil.",
+      "Inget Numio-konto skapas. Bilder som läggs på tavlan stannar på enheten om användaren inte exporterar dem.",
+      "Personuppgiftsansvarig är Viniko, Rundtoften 22, 5750 Ringe, Danmark, CVR 44072122.",
+    ],
+  },
+  notFound: {
+    title: "Sidan finns inte | Eduars",
+    h1: "Sidan finns inte",
+    body: "Den här adressen hör inte till någon Eduars-sida. Gå till startsidan eller öppna Numio.",
+  },
+  featureCards: [
+    { id: "geo", title: "Geometri", body: "Linjal, passare, geometrisk triangel och vinkelmätning ligger på samma blad som ritningen." },
+    { id: "draw", title: "Rita", body: "Penna, märkpenna, färger, sudd, linje, punkt och cirkel. Figurer kan kännas igen när strecket hålls stilla." },
+    { id: "graph", title: "Grafer", body: "Skriv en funktion och se grafen. Skärningar, nollställen, vertex och en tabell kan slås på." },
+    { id: "3d", title: "Rymdfigurer", body: "Kub, låda, pyramid, kon och cylinder med volym, area och utvikning." },
+    { id: "calc", title: "Räknare", body: "Två miniräknare kan öppnas på tavlan, så att en mellanuträkning inte kräver ett annat program." },
+    { id: "media", title: "Bilder och export", body: "Infoga ett foto eller arbetsblad. Spara tavelfilen, eller exportera en bild och en PDF." },
+  ],
+};
+
+const nb: Copy = {
+  htmlLang: "nb-NO",
+  skip: "Hopp til innhold",
+  nav: {
+    home: "Forside",
+    software: "Programvare",
+    numio: "Numio",
+    features: "Funksjoner",
+    guides: "Veiledning",
+    about: "Om",
+    contact: "Kontakt",
+    privacy: "Personvern",
+    open: "Åpne Numio",
+    classroom: "Klasse",
+    graphs: "Grafer",
+    threeD: "Romfigurer",
+    teaching: "Undervisning",
+  },
+  footerTag: "Eduars samler digitale undervisningsverktøy. Numio er matematikkbrettet.",
+  heroAlt: "Numio matematikkbrett med geometriverktøy",
+  faqTitle: "Vanlige spørsmål",
+  alts: {
+    geometryExample: "Numio-eksempel med en trekant",
+    graphsIntersect: "Numio-grafer som skjærer hverandre i (1, 3)",
+    desktop: "Numio på en dataskjerm",
+    tablet: "Numio på et nettbrett",
+    phone: "Numio på en telefon",
+    triangle: "Trekant med målte vinkler på Numio-tavlen",
+    pythagoras: "Rettvinklet 3-4-5-trekant på Numio-tavlen",
+    circle: "Sirkel med radius og diameter på Numio-tavlen",
+    parabola: "Parabel f(x) = x i andre minus 4",
+    solid: "Boks med volum og overflate i Numio",
+    worksheet: "Oppgaveark lagt inn på Numio-tavlen",
+  },
+  home: {
+    title: "Eduars – Bedre verktøy. Bedre undervisning.",
+    description: "Eduars er Vinikos sted for digitale undervisningsverktøy. Numio er den første tavlen: geometri, grafer og romfigurer i nettleseren.",
+    kicker: "Undervisningsprogramvare",
+    h1: "Bedre verktøy. Bedre undervisning.",
+    lead: "Eduars samler de digitale verktøyene læreren faktisk kan åpne i timen. Det første verktøyet er Numio, et matematikkbrett for å tegne, måle og vise sammenhenger.",
+    ctaPrimary: "Se Numio",
+    ctaSecondary: "Åpne tavlen",
+    productTitle: "Numio er klar til undervisning",
+    productBody: "Numio kjører i nettleseren. Du kan tegne med linjal, passer og geometrisk trekant, legge inn grafer, dreie romfigurer og lagre tavlen på enheten.",
+    reserved: "Klasseverktøyene ligger i lærerverkstedet og er ikke egne søkesider. Numio er fortsatt matematikkbrettet.",
+  },
+  software: {
+    title: "Undervisningsprogramvare fra Eduars",
+    description: "Se hvilken Eduars-programvare som finnes nå, og hvordan Numio brukes i matematikk.",
+    h1: "Programvare for timen",
+    lead: "Eduars er bygget som en plattform. I dag er Numio verktøyet som kan åpnes og brukes.",
+    body: [
+      "Plattformen holder språk, navigasjon og produktsider samlet, slik at et senere verktøy kan få sin egen presentasjon uten et nytt nettsted.",
+      "Numio er matematikkbrettet. Det erstatter ikke lærerens forklaring. Det gir klassen et felles ark der figurer, mål og grafer kan ses.",
+    ],
+  },
+  numio: {
+    title: "Numio – digitalt matematikkbrett for undervisning",
+    description: "Gjør matematikken synlig med Numio. Tegn med passer og linjal, tegn funksjoner og utforsk romfigurer i nettleseren.",
+    kicker: "Ditt digitale matematikkverksted",
+    h1: "Matematikk du kan se, tegne og forstå.",
+    lead: "Numio samler geometriverktøy, funksjonsgrafer, romfigurer, beregning og frihåndstegning på ett digitalt ark.",
+    moreTitle: "Mer enn en tom tavle",
+    moreBody: [
+      "Når en trekant, en graf eller en boks kan ses, blir det lettere å snakke om den. Numio er laget for felles forklaring, forberedelse og elevens egen undersøkelse.",
+      "Tavlen blir i nettleseren på enheten. Du kan lagre en tavlefil, eksportere et bilde eller et A4-ark og åpne arbeidet igjen.",
+    ],
+    open: "Åpne Numio",
+    explore: "Se funksjonene",
+    featuresTitle: "Ett arbeidsområde. Verktøyene som faktisk finnes.",
+    teachTitle: "Mindre teknikk. Mer matematikk.",
+    teachBody: "Forbered tavlen ved et skrivebord, vis den på klasseromsskjermen eller la elevene prøve den på et nettbrett. Numio følger måten timen allerede foregår på.",
+    devicesTitle: "Datamaskin, skjerm og nettbrett",
+    ctaTitle: "Klar til å gjøre matematikken synlig?",
+    ctaBody: "Åpne Numio og bygg den neste forklaringen på et ark klassen kan se.",
+    faqs: [
+      { q: "Koster det noe å åpne Numio?", a: "Numio åpnes i nettleseren uten konto. Ingen pris vises, fordi den nåværende tavlen ikke er et kjøpsløp." },
+      { q: "Hvor lagres tavlen?", a: "Tavlen lagres lokalt i nettleseren på enheten. En tavlefil kan lastes ned og åpnes igjen." },
+      { q: "Virker Numio på dansk, engelsk og tysk?", a: "Ja. Tavlen har dansk, engelsk og tysk i språkmenyen." },
+    ],
+  },
+  features: {
+    title: "Numio-funksjoner – verifisert verktøyliste",
+    description: "Se Numio-funksjonene som er kontrollert i den eksisterende tavlen: geometri, grafer, romfigurer, kalkulatorer og eksport.",
+    h1: "Funksjoner i Numio",
+    lead: "Listen viser bare det som er funnet i den kjørende tavlen. Differensialregning, tidtakere og et eget tekstverktøy er utelatt fordi de ikke er verifisert.",
+  },
+  geometry: {
+    title: "Digital geometri med linjal, passer og vinkler | Numio",
+    description: "Bruk Numios linjal, passer og geometriske trekant til å tegne linjer, sirkler og vinkler på det digitale matematikkbrettet.",
+    h1: "Geometri du allerede kan",
+    lead: "Legg linjalen, passeren og den geometriske trekanten på arket når konstruksjonen skal være presis.",
+    body: [
+      "Pennen kan tegne fritt. Hvis du holder stille et øyeblikk, kan Numio gjenkjenne et linjestykke, en trekant, en firkant eller en sirkel.",
+      "Vinkelverktøyet måler mellom tre punkter. Målene viser lengder og radius slik at klassen kan se tallet ved figuren.",
+    ],
+    example: "Et undervisningseksempel er trekanten med vinklene 50°, 60° og 70°. Summen er 180°. Et annet er den rettvinklede 3-4-5-trekanten, der 3² + 4² = 5².",
+  },
+  graphs: {
+    title: "Tegn funksjoner og finn skjæringer | Numio",
+    description: "Skriv en funksjon i Numio og se grafen med nullpunkter, toppunkt og skjæringer.",
+    h1: "Fra funksjon til graf",
+    lead: "Åpne Graf, skriv uttrykket og la klassen følge kurven.",
+    body: [
+      "Numio kan vise flere grafer på samme ark. Tavlen kan merke skjæringer, nullpunkter, toppunktet til en andregradsfunksjon, skjæringen med y-aksen og en tabell.",
+      "Desimalkomma og potenser kan skrives slik de brukes i klassen, for eksempel 0,5x² − 2.",
+    ],
+    example: "f(x) = 2x + 1 og g(x) = −x + 4 møtes i (1, 3). f(x) = x² − 4 møter x-aksen i −2 og 2 og har toppunkt i (0, −4).",
+  },
+  threeD: {
+    title: "Romfigurer, volum og nett | Numio",
+    description: "Drei en kube, boks, pyramide, kjegle og sylinder i Numio. Les volum og overflate, og brett ut figuren.",
+    h1: "Matematikk i tre dimensjoner",
+    lead: "Åpne Figur, velg figuren og la elevene se både den romlige formen og nettet.",
+    body: [
+      "Numio har kube, boks, pyramide, kjegle og sylinder. Figuren kan dreies, målene endres og volum og overflate vises.",
+      "Brett ut viser nettet. En kjegle og en sylinder kan rulles ut slik at den krumme flaten blir et flatt stykke.",
+    ],
+    example: "En boks med kantene 6 cm, 3 cm og 4 cm har volum 72 cm³ og overflate 108 cm².",
+  },
+  teaching: {
+    title: "Numio i timen – eksempler til tavlen",
+    description: "Se konkrete matematikkeksempler som kan bygges på Numio-tavlen: vinkler, Pythagoras, grafer, sirkler og volum.",
+    h1: "Eksempler til timen",
+    lead: "Hvert eksempel er valgt fordi det kan vises med verktøyene Numio har nå.",
+    examples: [
+      { title: "Vinkelsum i en trekant", body: "Tegn en trekant og mål 50°, 60° og 70°. Klassen kan se at vinklene blir 180°." },
+      { title: "Pythagoras med 3-4-5", body: "Konstruer en rettvinklet trekant med katetene 3 og 4. Hypotenusen er 5, fordi 9 + 16 = 25." },
+      { title: "To linjer og et skjæringspunkt", body: "Tegn f(x) = 2x + 1 og g(x) = −x + 4. Grafene møtes i (1, 3)." },
+      { title: "En parabel og dens nullpunkter", body: "f(x) = x² − 4 har nullpunkter i x = −2 og x = 2 og toppunkt i (0, −4)." },
+      { title: "Sirkelens diameter", body: "Tegn en sirkel med radius r. Diameteren er 2r, og målet kan stå ved sirkelen." },
+      { title: "Boks, volum og nett", body: "Åpne en boks, les volum og overflate og brett ut nettet." },
+      { title: "Et oppgaveark på tavlen", body: "Sett inn et bilde av et oppgaveark, og tegn eller mål oppå det." },
+    ],
+  },
+  guides: {
+    title: "Kom i gang med Numio",
+    description: "Kort veiledning: tegn, legg ut geometriverktøy, åpne graf eller figur og lagre tavlen.",
+    h1: "Slik kommer du i gang",
+    lead: "Fire steg er nok til den første timen.",
+    steps: [
+      "Åpne tavlen og tegn med pennen. Hvis du holder stille, kan Numio gjenkjenne en figur.",
+      "Legg ut den geometriske trekanten, linjalen og passeren når målene skal være presise.",
+      "Åpne Graf for koordinatsystemet eller Figur for romfigurene.",
+      "Lagre tavlefilen, eller eksporter et bilde eller et A4-ark.",
+    ],
+  },
+  about: {
+    title: "Om Eduars og Viniko",
+    description: "Eduars er Vinikos plattform for digitale undervisningsverktøy. Numio er den første tavlen.",
+    h1: "Om Eduars",
+    body: [
+      "Eduars er stedet der Viniko samler digitale verktøy for undervisning. Slagordet er Bedre verktøy. Bedre undervisning.",
+      "Numio er matematikkbrettet. Navnet peker på matematikk som kan ses, tegnes og undersøkes.",
+      "Utgiver er Viniko, Rundtoften 22, 5750 Ringe, Danmark, CVR 44072122.",
+    ],
+  },
+  contact: {
+    title: "Kontakt Eduars",
+    description: "Kontakt Viniko om Eduars og Numio. Adressen og organisasjonsnummeret er de offentlige opplysningene.",
+    h1: "Kontakt",
+    body: [
+      "Eduars utgis av Viniko, Rundtoften 22, 5750 Ringe, Danmark, CVR 44072122.",
+      "Ingen egen Eduars-postkasse publiseres i denne utgaven. Bruk de offentlige kontaktveiene på viniko.dk.",
+    ],
+  },
+  privacy: {
+    title: "Personvern på Eduars og Numio",
+    description: "Eduars markedsføringssider setter ingen analysekapsler. Numio lagrer tavlen lokalt i nettleseren.",
+    h1: "Personvern",
+    body: [
+      "Markedsføringssidene på eduars.com bruker ikke analyse i denne utgaven. Ingen søke- eller bruksstatistikk samles inn her.",
+      "Numio lagrer tavlen i nettleserens lokale lagring på enheten som brukes. Brukeren kan laste ned en tavlefil.",
+      "Ingen Numio-konto opprettes. Bilder som legges på tavlen blir på enheten med mindre brukeren eksporterer dem.",
+      "Behandlingsansvarlig er Viniko, Rundtoften 22, 5750 Ringe, Danmark, CVR 44072122.",
+    ],
+  },
+  notFound: {
+    title: "Siden finnes ikke | Eduars",
+    h1: "Siden finnes ikke",
+    body: "Denne adressen hører ikke til noen Eduars-side. Gå til forsiden eller åpne Numio.",
+  },
+  featureCards: [
+    { id: "geo", title: "Geometri", body: "Linjal, passer, geometrisk trekant og vinkelmåling ligger på samme ark som tegningen." },
+    { id: "draw", title: "Tegning", body: "Penn, markeringspenn, farger, viskelær, linje, punkt og sirkel. Figurer kan gjenkjennes når streken holdes stille." },
+    { id: "graph", title: "Grafer", body: "Skriv en funksjon og se grafen. Skjæringer, nullpunkter, toppunkt og en tabell kan slås på." },
+    { id: "3d", title: "Romfigurer", body: "Kube, boks, pyramide, kjegle og sylinder med volum, overflate og utbretting." },
+    { id: "calc", title: "Kalkulatorer", body: "To kalkulatorer kan åpnes på tavlen, slik at en mellomregning ikke trenger et annet program." },
+    { id: "media", title: "Bilder og eksport", body: "Sett inn et foto eller oppgaveark. Lagre tavlefilen, eller eksporter et bilde og en PDF." },
+  ],
+};
 
 export const COPY: Record<Locale, Copy> = { "da-dk": da, "en-gb": en, "de-de": de, "sv-se": sv, "nb-no": nb };
 

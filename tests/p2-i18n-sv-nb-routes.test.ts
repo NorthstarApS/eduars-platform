@@ -49,11 +49,16 @@ test("html lang and hreflang cover studio locales without inventing marketing hr
   assert.equal(hrefs.includes("nb-NO"), false);
 });
 
-test("sv-se and nb-no marketing routes resolve with honest English fallback copy and noindex", () => {
+test("sv-se and nb-no marketing routes resolve with localized chrome, stay incomplete and noindex", () => {
   assert.equal(copyFor("sv-se").htmlLang, "sv-SE");
   assert.equal(copyFor("nb-no").htmlLang, "nb-NO");
-  assert.equal(copyFor("sv-se").home.h1, copyFor("en-gb").home.h1);
-  assert.equal(copyFor("nb-no").home.h1, copyFor("en-gb").home.h1);
+  assert.equal(copyFor("sv-se").home.h1, "Bättre verktyg. Bättre undervisning.");
+  assert.equal(copyFor("nb-no").home.h1, "Bedre verktøy. Bedre undervisning.");
+  assert.notEqual(copyFor("sv-se").home.h1, copyFor("en-gb").home.h1);
+  assert.notEqual(copyFor("nb-no").home.h1, copyFor("en-gb").home.h1);
+  assert.equal(copyFor("da-dk").home.h1, "Bedre værktøjer. Bedre undervisning.");
+  assert.equal(copyFor("de-de").about.body[0].includes("Bessere Werkzeuge. Besserer Unterricht."), true);
+  assert.equal(copyFor("de-de").about.body[0].includes("Better tools. Better teaching."), false);
   assert.equal(marketingRobots("sv-se"), "noindex, nofollow");
   assert.equal(marketingRobots("nb-no"), "noindex, nofollow");
   assert.equal(marketingRobots("de-de"), "noindex, nofollow");

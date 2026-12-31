@@ -1,8 +1,11 @@
 # Director language status 2026-12-31
 
-Branch: `integrate/eduars-20261231-director`
+Work branch: `fix/director-language-ui-20261231`  
+Base: `642cf21`
 
 `translationComplete` was not set to true for any new language.
+
+The documented visible-gap review is in `docs/reports/EDUARS_DIRECTOR_LANGUAGE_REVIEW_2026-12-31.md`.
 
 ## Current flags
 
@@ -10,20 +13,23 @@ Branch: `integrate/eduars-20261231-director`
 
 ## Indexing
 
-| Locale | Marketing robots on the isolated build | Classroom review |
+| Locale | Marketing robots | Classroom review |
 |---|---|---|
 | da-dk | index, follow | Source language |
 | en-gb | index, follow | Marked complete in code, still needs editorial review before any release claim |
 | de-de | noindex, nofollow | Classroom pack is not marked complete. Marketing stays reachable and is kept out of the sitemap until classroom German is reviewed |
-| sv-se | noindex, nofollow | Classroom pack is not marked complete. Marketing page still falls back to English title and description |
-| nb-no | noindex, nofollow | Classroom pack is not marked complete |
+| sv-se | noindex, nofollow | Classroom pack is not marked complete. Marketing chrome is now Swedish, still unfinished and noindex |
+| nb-no | noindex, nofollow | Classroom pack is not marked complete. Marketing chrome is now Norwegian, still unfinished and noindex |
 
 Swedish, Norwegian and German marketing pages stay noindex. No language is declared finished.
 
-## Visible gaps found without a full editorial pass
+## Clear UI errors corrected on this work branch
 
-- The Danish marketing header still uses the English tagline “Better tools. Better teaching.”
-- The German homepage hero image alt text is English: “Numio maths board with geometry tools”.
-- No documented native review exists for de, sv or nb.
+- Marketing header tagline follows the locale heading.
+- Screenshot alt texts and the Numio FAQ heading follow locale copy.
+- German about uses the German slogan.
+- Tool landing pages are localized.
+- Swedish and Norwegian marketing pages no longer fall back to English chrome.
+- Clear classroom label errors on German reset, Swedish timer tabs and Norwegian empty-class/day-plan labels were corrected.
 
 No language is declared finished in this report.

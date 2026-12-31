@@ -27,7 +27,7 @@ export function HomePage({ locale }: { locale: Locale }) {
             </div>
           </div>
           <div className="hero-card">
-            <img src="/screenshots/numio-hero.png" alt="Numio maths board with geometry tools" width={1440} height={900} />
+            <img src="/screenshots/numio-hero.png" alt={copy.heroAlt} width={1440} height={900} />
           </div>
         </section>
         <section className="section">
@@ -78,7 +78,7 @@ export function NumioPage({ locale }: { locale: Locale }) {
             </div>
           </div>
           <div className="hero-card">
-            <img src="/screenshots/numio-hero.png" alt="Numio board in the browser" width={1440} height={900} />
+            <img src="/screenshots/numio-hero.png" alt={copy.heroAlt} width={1440} height={900} />
           </div>
         </section>
         <section className="section">
@@ -92,21 +92,21 @@ export function NumioPage({ locale }: { locale: Locale }) {
           <FeatureExplorer copy={copy} />
         </section>
         <section className="section grid two">
-          <Shot src="/screenshots/numio-geometry.png" alt="Numio geometry example with a triangle" caption={copy.geometry.example} />
-          <Shot src="/screenshots/numio-graphs.png" alt="Numio graphs intersecting at (1, 3)" caption={copy.graphs.example} />
+          <Shot src="/screenshots/numio-geometry.png" alt={copy.alts.geometryExample} caption={copy.geometry.example} />
+          <Shot src="/screenshots/numio-graphs.png" alt={copy.alts.graphsIntersect} caption={copy.graphs.example} />
         </section>
         <section className="section">
           <h2>{copy.numio.teachTitle}</h2>
           <p>{copy.numio.teachBody}</p>
           <h2>{copy.numio.devicesTitle}</h2>
           <div className="grid three">
-            <Shot src="/screenshots/numio-desktop.png" alt="Numio on a desktop viewport" caption="1440" />
-            <Shot src="/screenshots/numio-tablet.png" alt="Numio on a tablet viewport" caption="768" />
-            <Shot src="/screenshots/numio-phone.png" alt="Numio on a phone viewport" caption="375" />
+            <Shot src="/screenshots/numio-desktop.png" alt={copy.alts.desktop} caption="1440" />
+            <Shot src="/screenshots/numio-tablet.png" alt={copy.alts.tablet} caption="768" />
+            <Shot src="/screenshots/numio-phone.png" alt={copy.alts.phone} caption="375" />
           </div>
         </section>
         <section className="section faq">
-          <h2>FAQ</h2>
+          <h2>{copy.faqTitle}</h2>
           {copy.numio.faqs.map((item) => (
             <details key={item.q}>
               <summary>{item.q}</summary>
@@ -157,9 +157,9 @@ export function GeometryPage({ locale }: { locale: Locale }) {
           <p key={p}>{p}</p>
         ))}
         <p>{copy.geometry.example}</p>
-        <Shot src="/screenshots/numio-geometry.png" alt="Triangle with measured angles on the Numio board" caption={copy.geometry.example} />
-        <Shot src="/screenshots/numio-pythagoras.png" alt="3-4-5 right triangle on the Numio board" caption="3-4-5" />
-        <Shot src="/screenshots/numio-circle.png" alt="Circle with radius and diameter on the Numio board" caption="d = 2r" />
+        <Shot src="/screenshots/numio-geometry.png" alt={copy.alts.triangle} caption={copy.geometry.example} />
+        <Shot src="/screenshots/numio-pythagoras.png" alt={copy.alts.pythagoras} caption="3-4-5" />
+        <Shot src="/screenshots/numio-circle.png" alt={copy.alts.circle} caption="d = 2r" />
       </div>
     </Shell>
   );
@@ -176,8 +176,8 @@ export function GraphsPage({ locale }: { locale: Locale }) {
           <p key={p}>{p}</p>
         ))}
         <p>{copy.graphs.example}</p>
-        <Shot src="/screenshots/numio-graphs.png" alt="Two linear graphs intersecting at (1, 3)" caption={copy.graphs.example} />
-        <Shot src="/screenshots/numio-parabola.png" alt="Parabola f(x) = x squared minus 4" caption="f(x) = x² − 4" />
+        <Shot src="/screenshots/numio-graphs.png" alt={copy.alts.graphsIntersect} caption={copy.graphs.example} />
+        <Shot src="/screenshots/numio-parabola.png" alt={copy.alts.parabola} caption="f(x) = x² − 4" />
       </div>
     </Shell>
   );
@@ -194,7 +194,7 @@ export function ThreeDPage({ locale }: { locale: Locale }) {
           <p key={p}>{p}</p>
         ))}
         <p>{copy.threeD.example}</p>
-        <Shot src="/screenshots/numio-3d.png" alt="Box solid with volume and surface in Numio" caption={copy.threeD.example} />
+        <Shot src="/screenshots/numio-3d.png" alt={copy.alts.solid} caption={copy.threeD.example} />
       </div>
     </Shell>
   );
@@ -215,7 +215,7 @@ export function TeachingPage({ locale }: { locale: Locale }) {
             </article>
           ))}
         </div>
-        <Shot src="/screenshots/numio-worksheet.png" alt="Worksheet imported onto the Numio board" caption={copy.teaching.examples[6]?.title ?? ""} />
+        <Shot src="/screenshots/numio-worksheet.png" alt={copy.alts.worksheet} caption={copy.teaching.examples[6]?.title ?? ""} />
       </div>
     </Shell>
   );

@@ -1,16 +1,17 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { Shell } from "../../../components/Shell";
-import { landingBySlug } from "../../../lib/classroom/landings";
+import { landingBySlug, toolLandingIndex } from "../../../lib/classroom/landings";
 import { breadcrumbJsonLd, seoHead } from "../../../lib/seo";
 import { SITE, isLocale, localePath, type Locale } from "../../../lib/site";
 
 export const Route = createFileRoute("/$locale/vaerktoejer/$slug")({
   beforeLoad: ({ params }) => {
-    if (!isLocale(params.locale) || !landingBySlug(params.slug)) throw notFound();
+    if (!isLocale(params.locale) || !landingBySlug(params.slug, params.locale as Locale)) throw notFound();
   },
   head: ({ params }) => {
     const locale = (isLocale(params.locale) ? params.locale : "da-dk") as Locale;
-    const landing = landingBySlug(params.slug);
+    const landing = landingBySlug(params.slug, locale);
+    const index = toolLandingIndex(locale);
     if (!landing) return {};
     return seoHead({
       locale,
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/$locale/vaerktoejer/$slug")({
       jsonLd: [
         breadcrumbJsonLd([
           { name: "Eduars", url: `${SITE}/${locale}/` },
-          { name: "Værktøjer", url: `${SITE}/${locale}/vaerktoejer/` },
+          { name: index.breadcrumb, url: `${SITE}/${locale}/vaerktoejer/` },
           { name: landing.h1, url: `${SITE}/${locale}/vaerktoejer/${landing.slug}/` },
         ]),
       ],
@@ -29,13 +30,14 @@ export const Route = createFileRoute("/$locale/vaerktoejer/$slug")({
   component: function Page() {
     const { locale, slug } = Route.useParams();
     const loc = (isLocale(locale) ? locale : "da-dk") as Locale;
-    const landing = landingBySlug(slug)!;
+    const landing = landingBySlug(slug, loc)!;
+    const index = toolLandingIndex(loc);
     return (
       <Shell locale={loc} current="/vaerktoejer/">
         <div className="wrap">
           <section className="hero">
             <div>
-              <p className="kicker">Klasseværktøj</p>
+              <p className="kicker">{index.kicker}</p>
               <h1>{landing.h1}</h1>
               <p className="lead">{landing.lead}</p>
               <div className="actions">
@@ -43,7 +45,7 @@ export const Route = createFileRoute("/$locale/vaerktoejer/$slug")({
                   {landing.cta}
                 </Link>
                 <Link className="btn quiet" to={localePath(loc, "/klasse/")}>
-                  Alle klasseværktøjer
+                  {index.allTools}
                 </Link>
               </div>
             </div>
@@ -52,7 +54,7 @@ export const Route = createFileRoute("/$locale/vaerktoejer/$slug")({
             {landing.body.map((p) => (
               <p key={p}>{p}</p>
             ))}
-            <p className="note">Siden oplyser ingen søgevolumen. Canonical peger på denne lokale offentlige adresse. Private klasserum er noindex.</p>
+            <p className="note">{index.pageNote}</p>
           </section>
         </div>
       </Shell>

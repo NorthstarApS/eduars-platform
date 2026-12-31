@@ -30,7 +30,7 @@ export function Shell({
             <img src="/brand/eduars-logo.png" alt="" width={40} height={40} />
             <span>
               eduars.
-              <small>Better tools. Better teaching.</small>
+              <small>{copy.home.h1}</small>
             </span>
           </Link>
           <nav className="nav-links" aria-label="Eduars">
