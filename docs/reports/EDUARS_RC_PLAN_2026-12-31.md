@@ -1,21 +1,20 @@
 # Eduars RC-plan 2026-12-31
 
-Dette er en plan. Der er ikke oprettet en RC-branch. Der er ikke merget til `develop`, `main` eller `release`. Release er ikke godkendt.
+Release er ikke godkendt. Der er ikke merget til `develop`, `main` eller `release`. Produktion, frossen staging, checkout og DNS er ikke rørt.
 
-## Hvad der må releases senere
+## QA-godkendt commit og RC-branch
 
-En releasekandidat må først pege på den commit, der skal releases, når den commit har uafhængig QA uden blokerende fund.
+Uafhængig QA af `642cf21ec685686b4e0ae75bf247747623ce799b` er PASS uden blokerende fund. Rapport: `docs/reports/EDUARS_INDEPENDENT_QA_642cf21.md`.
 
-`7b52fdd63cc4965331aac271e7eff18d1f164469` har uafhængig QA med otte PASS og ingen blokerende fund. Den commit er ikke længere slutcommit. Tidstager-kladden er rettet i `c311ffd`. `c311ffd` skal have ny uafhængig QA. Tidligere QA arves ikke.
+RC-branchen `release/2026-12-31-director-rc` peger på den QA-godkendte commit `642cf21ec685686b4e0ae75bf247747623ce799b`.
 
-Sproggennemgang og originalt ikonsæt er stadig åbne. Intet sprog er erklæret færdigt. Lucide er midlertidig. Afsnit 9 er ikke opfyldt.
+Senere docs-commits på `integrate/eduars-20261231-director` ændrer ikke RC-branchens commit. En ny produktcommit kræver ny uafhængig QA. Tidligere QA arves ikke.
 
-## Før en RC-branch
+QA noterede en residual, der ikke blev vurderet som blokerende: efter genindlæsning af en kørende tidstager fortsatte uret fra den gemte tid, mens min/sek-felterne viste `5` og `0`.
 
-1. Ejeren giver GO til at fortsætte mod RC.
-2. Uafhængig QA kører på den præcise slutcommit.
-3. Sproggennemgang og ikonsæt er enten færdige eller udtrykkeligt accepteret som åbne af ejeren.
-4. Først derefter må en `release/*`-branch oprettes fra den QA-godkendte commit.
+## Hvad der stadig er åbent
+
+Sproggennemgang og originalt ikonsæt er stadig åbne. Intet sprog er erklæret færdigt. Lucide er midlertidig. Afsnit 9 er derfor ikke fuldt opfyldt.
 
 ## Backup før release
 
@@ -34,9 +33,10 @@ Når ejeren senere giver GO til en faktisk release, og først da:
 4. Bekræft login, klasse, live-rum og gemt lærerarbejde på den gendannede build.
 5. Skriv hvilken commit der kører efter rollback.
 
-## Stadig kræver QA eller ejerens GO
+## Stadig kræver ejerens GO
 
-- Ny uafhængig QA på `c311ffd`
-- Native sproggennemgang
-- Originalt ikonsæt og eventuelle Envato-køb
-- Ejerens GO før RC-branch, merge til `develop`, `main` eller `release`, og før produktion
+- Merge af RC-branchen til `develop`
+- Merge til `main` eller `release`
+- Produktion
+- Om sproggennemgang og originalt ikonsæt skal være færdige før release, eller accepteres som åbne
+- Envato-køb, hvis det originale ikonsæt skal bruge licenserede filer
