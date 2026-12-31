@@ -1,3 +1,54 @@
+--- a/scripts/acceptance-a-k.mjs
++++ b/scripts/acceptance-a-k.mjs
+@@ -487,6 +487,7 @@
+ 
+   await page2.goto(`${base}/da-dk/klasse/klassevaeg/`, { waitUntil: "networkidle" });
+   await studio();
++  await page2.getByRole("button", { name: "Åbn elevrum" }).click();
+   await page2.locator(".edu-join-code").waitFor({ timeout: 10000 });
+   const wallCode = (await page2.locator(".edu-join-code").innerText()).trim();
+   await record("klassevaeg", "Åbn vægrum", wallCode.length >= 4, { wallCode });
+@@ -519,12 +520,14 @@
+ 
+   await page2.goto(`${base}/da-dk/klasse/ordsky/`, { waitUntil: "networkidle" });
+   await studio();
++  await page2.getByRole("button", { name: "Åbn elevrum" }).click();
+   await page2.locator(".edu-join-code").waitFor({ timeout: 10000 });
+   const cloudCode = (await page2.locator(".edu-join-code").innerText()).trim();
+   await record("ordsky", "Åbn ordsky-rum", cloudCode.length >= 4, { cloudCode });
+ 
+   await page2.goto(`${base}/da-dk/klasse/exitticket/`, { waitUntil: "networkidle" });
+   await studio();
++  await page2.getByRole("button", { name: "Åbn elevrum" }).click();
+   await page2.locator(".edu-join-code").waitFor({ timeout: 10000 });
+   const exitCode = (await page2.locator(".edu-join-code").innerText()).trim();
+   await record("exitticket", "Åbn exit ticket", exitCode.length >= 4, { exitCode });
+--- a/scripts/control-independent.mjs
++++ b/scripts/control-independent.mjs
+@@ -181,6 +181,7 @@
+ 
+   // Wall
+   await teacher.goto(`${base}/da-dk/klasse/klassevaeg/`, { waitUntil: "networkidle" });
++  await teacher.getByRole("button", { name: "Åbn elevrum" }).click();
+   await teacher.waitForTimeout(1500);
+   const wallCode = await roomCode(teacher);
+   if (wallCode) {
+@@ -226,6 +227,7 @@
+ 
+   // Word cloud
+   await teacher.goto(`${base}/da-dk/klasse/ordsky/`, { waitUntil: "networkidle" });
++  await teacher.getByRole("button", { name: "Åbn elevrum" }).click();
+   await teacher.waitForTimeout(1500);
+   const cloudCode = await roomCode(teacher);
+   if (cloudCode) {
+@@ -247,6 +249,7 @@
+ 
+   // Exit ticket
+   await teacher.goto(`${base}/da-dk/klasse/exitticket/`, { waitUntil: "networkidle" });
++  await teacher.getByRole("button", { name: "Åbn elevrum" }).click();
+   await teacher.waitForTimeout(1500);
+   const exitCode = await roomCode(teacher);
+   if (exitCode) {
 --- a/src/components/classroom/ClassroomShell.tsx
 +++ b/src/components/classroom/ClassroomShell.tsx
 @@ -102,20 +102,6 @@
@@ -50,6 +101,16 @@
          </div>
        </header>
        {!translationComplete(state.uiLang) && t.translationGap ? (
+--- a/src/components/classroom/RoomLobby.tsx
++++ b/src/components/classroom/RoomLobby.tsx
+@@ -20,6 +20,7 @@
+   payload: Record<string, JsonValue>;
+   onRoom?: (room: PublicRoom | null, handle: LiveHandle | null) => void;
+   children?: ReactNode;
++  /** Only when the teacher has just started the activity. A teacher may have few open rooms, so a visit must not use one. */
+   autoStart?: boolean;
+   compact?: boolean;
+ }) {
 --- a/src/components/classroom/state.tsx
 +++ b/src/components/classroom/state.tsx
 @@ -404,14 +404,15 @@
@@ -71,6 +132,60 @@
          setSaveStatus("saved");
        } catch {
          /* board keeps the last saved classroom state if remote poll fails */
+--- a/src/components/tools/StudioExtras.tsx
++++ b/src/components/tools/StudioExtras.tsx
+@@ -257,6 +257,8 @@
+   const [options, setOptions] = useState(saved?.options?.length ? saved.options : ["", "", ""]);
+   const [live, setLive] = useState<PublicRoom | null>(null);
+   const [open, setOpen] = useState(Boolean(saved?.open));
++  /** A poll left open earlier is shown again, but only pressing the button opens a new room. */
++  const [startedNow, setStartedNow] = useState(false);
+   const [standalone, setStandalone] = useState<{ code: string; teacherToken: string } | null>(null);
+ 
+   useEffect(() => {
+@@ -375,6 +377,7 @@
+     if (!nextQuestion || nextOptions.length < 2) return;
+     setQuestion(nextQuestion);
+     setOptions(nextOptions);
++    setStartedNow(true);
+     setOpen(true);
+     setState((current) => ({
+       ...current,
+@@ -400,7 +403,7 @@
+           <RoomLobby
+             kind="poll"
+             compact
+-            autoStart
++            autoStart={startedNow}
+             payload={{ activity: "poll", question: shownQuestion, options: shownOptions }}
+             onRoom={(room, handle) => {
+               setLive(room);
+@@ -654,7 +657,6 @@
+           <RoomLobby
+             kind="cloud"
+             compact
+-            autoStart
+             payload={{ activity: "cloud", prompt: shownPrompt }}
+             onRoom={(room, handle) => {
+               setLive(room);
+@@ -840,7 +842,6 @@
+           <RoomLobby
+             kind="exit"
+             compact
+-            autoStart
+             payload={{ activity: "exit", prompt: shownPrompt }}
+             onRoom={(room, handle) => {
+               setLive(room);
+--- a/src/components/tools/TypingRaceTool.tsx
++++ b/src/components/tools/TypingRaceTool.tsx
+@@ -281,7 +281,6 @@
+         <RoomLobby
+           kind="typing"
+           compact
+-          autoStart
+           payload={{ text: passage.text, title: passage.title }}
+           onRoom={(room, handle) => {
+             setLive(room);
 --- a/src/components/tools/WallTool.tsx
 +++ b/src/components/tools/WallTool.tsx
 @@ -85,22 +85,28 @@
@@ -108,6 +223,14 @@
  
    function approve(id: string) {
      setState((s) => {
+@@ -154,7 +160,6 @@
+           <RoomLobby
+             kind="wall"
+             compact
+-            autoStart
+             payload={{ activity: "wall", approvedNotes: approvedPayload(approved), hiddenIds: rejected.map((note) => note.id) }}
+             onRoom={(room, handle) => {
+               ingest(room);
 --- a/src/lib/platform-api.ts
 +++ b/src/lib/platform-api.ts
 @@ -52,6 +52,7 @@
@@ -118,6 +241,92 @@
      workspaceId: loaded.workspaceId,
      revision: loaded.revision,
      hasSnapshot: loaded.hasSnapshot,
+--- a/src/styles/design-system.css
++++ b/src/styles/design-system.css
+@@ -307,7 +307,7 @@
+ }
+ 
+ /* Compact desktop range (1024px - 1380px): guarantee zero overlap even with 65-char email */
+-@media (max-width: 1580px) {
++@media (max-width: 1720px) {
+   .edu-top .edu-date {
+     display: none;
+   }
+@@ -1482,7 +1482,7 @@
+ }
+ 
+ /* Phase 2 visual polish: hide mobile menu toggle on desktop, full-width card illustration stages, crisp icons */
+-@media (min-width: 961px) {
++@media (min-width: 1280px) {
+   .edu-top .edu-menu-toggle {
+     display: none !important;
+   }
+@@ -1548,3 +1548,65 @@
+ .edu-wall .edu-note:has(> .edu-iconbtn) { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 4px; }
+ .edu-wall .edu-note > .edu-iconbtn { align-self: flex-end; margin-right: -10px; background: transparent; border-color: transparent; box-shadow: none; }
+ @media print { .edu-wall .edu-note > .edu-iconbtn { display: none; } }
++
++/* Small laptops and wide tablets: theme, language, account and remote sit behind the menu button, so nothing overlaps.
++   The save status stays in sight. */
++@media (min-width: 961px) and (max-width: 1279px) {
++  .edu-top,
++  .edu-top-right {
++    flex-wrap: wrap;
++    height: auto;
++  }
++  .edu-app:not([data-mode="classroom"]) .edu-top .edu-menu-toggle {
++    display: inline-flex;
++  }
++  .edu-top-panel[data-open="false"] {
++    display: contents;
++  }
++  .edu-top-panel[data-open="false"] > :not(.edu-save-pill) {
++    display: none;
++  }
++  /* Open: the buttons stay in the first row, and the menu gets one of its own. */
++  .edu-top-right:has(> .edu-top-panel[data-open="true"]) {
++    display: contents;
++  }
++  .edu-top-right:has(> .edu-top-panel[data-open="true"]) > .edu-class-pill {
++    margin-left: auto;
++  }
++  .edu-top-panel[data-open="true"] {
++    display: flex;
++    flex: 1 0 100%;
++    flex-wrap: wrap;
++    justify-content: flex-end;
++    gap: 8px;
++    padding-top: 8px;
++    border-top: 1px solid var(--edu-line);
++  }
++}
++
++/* Wider screens keep everything in the bar. Long words, as in German, get a second row instead of covering a button. */
++@media (min-width: 1280px) {
++  .edu-top {
++    flex-wrap: wrap;
++    height: auto;
++  }
++  .edu-top-right {
++    flex: 1 1 auto;
++  }
++  .edu-top-panel {
++    flex: 0 1 auto;
++    flex-grow: 1;
++    min-width: max-content;
++    justify-content: flex-end;
++  }
++  /* The address gives way first, and takes the room that is left. */
++  .edu-top-panel .edu-account-pill {
++    flex: 1 1 auto;
++    width: 44px;
++  }
++  .edu-top .edu-crumb-tool > span:last-child {
++    max-width: 120px;
++    overflow: hidden;
++    text-overflow: ellipsis;
++  }
++}
 --- a/tests/p2-classroom-privacy.test.ts
 +++ b/tests/p2-classroom-privacy.test.ts
 @@ -13,9 +13,9 @@
@@ -133,6 +342,32 @@
  });
  
  test("P2 layout: long answers wrap on the student's phone", () => {
+--- a/tests/p2-live-room-start.test.ts
++++ b/tests/p2-live-room-start.test.ts
+@@ -0,0 +1,23 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { readFileSync } from "node:fs";
++
++const lobby = (file: string, kind: string) => {
++  const source = readFileSync(`src/components/${file}`, "utf8");
++  const start = source.indexOf(`kind="${kind}"`);
++  assert.ok(start > 0, `${kind}: the lobby is there`);
++  return source.slice(start, source.indexOf("/>", start));
++};
++
++test("P2 live rooms: visiting a tool never opens a room", () => {
++  assert.doesNotMatch(lobby("tools/WallTool.tsx", "wall"), /autoStart/);
++  assert.doesNotMatch(lobby("tools/TypingRaceTool.tsx", "typing"), /autoStart/);
++  assert.doesNotMatch(lobby("tools/StudioExtras.tsx", "cloud"), /autoStart/);
++  assert.doesNotMatch(lobby("tools/StudioExtras.tsx", "exit"), /autoStart/);
++  assert.match(lobby("tools/StudioExtras.tsx", "poll"), /autoStart=\{startedNow\}/);
++});
++
++test("P2 live rooms: a quiz or lesson the teacher has started still opens its room at once", () => {
++  assert.match(lobby("tools/QuizTool.tsx", "quiz"), /autoStart/);
++  assert.match(lobby("classroom/LessonLive.tsx", "lesson"), /autoStart/);
++});
 --- a/tests/p2-work-never-lost.test.ts
 +++ b/tests/p2-work-never-lost.test.ts
 @@ -120,3 +120,11 @@

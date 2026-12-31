@@ -3,6 +3,7 @@
 **Kontrolleret:** `integrate/eduars-20261231-director` på `c320fe0` (enkelte prøver også på `8c8c89d`)
 **Udført af:** Claude, sporet for systemmail og sikkerhed. Udviklertest, ikke uafhængig QA og ikke en godkendelse til release.
 **Metode:** Lokalt produktionsbuild af en midlertidig kopi, rigtig browser og syntetiske lærere og elever. Integrationsbranchen er ikke ændret.
+**Opdateret samme dag:** Patchen er udvidet med menulinjen og ejerens beslutning om live-rum. Den passer nu til `7b52fdd`. Med alle rettelser: typecheck uden fejl, `npm test` 2 + 331 bestået, og browserprøverne er kørt igen. Belastningen er ikke målt igen.
 
 ## Resultat
 
@@ -29,21 +30,38 @@ En stille væg uden elever sendte 44 opdateringer på 20 sekunder. Listerne var 
 
 To rettelser af samme problem blev begge beholdt ved sammenfletningen. Patchen beholder GrokBuilds knap.
 
-**Ikke løst:** Menulinjen er for trang fra 1023 px. På dansk dækker knapper delvist hinanden til og med 1140 px og på tysk til og med 1220 px. I én prøve ved 1024 px kunne Klassetilstand slet ikke trykkes, heller ikke efter patchen. Det kræver et valg om, hvad der skal ind i menuen.
+**Menulinjen er også rettet.** Knapper dækkede hinanden fra 1023 px til og med 1140 px på dansk og 1220 px på tysk.
+
+- **961–1279 px:** Tema, sprog, konto og fjernbetjening ligger bag den menuknap, som mindre skærme allerede har. Gemt-status er altid synlig.
+- **Fra 1280 px:** Alt er i linjen som før. E-mailen forkortes først. Er der stadig ikke plads, bruges en række mere. Det sker især på tysk.
+
+Prøvet på fem sprog ved 15 bredder fra 390 til 1920 px, på forsiden og et værktøj, med åben og lukket menu, lang e-mail og langt klassenavn. Ingen knapper dækker hinanden.
 
 ### 4. Exitbillet, ordsky og klassevæg
 
 Gik serverens svar tabt, og eleven sendte igen, kunne læreren få teksten to gange. Den første gælder nu.
 
+### 5. Live-rum åbner først, når læreren starter dem
+
+Ejerens beslutning 31. december 2026. En lærer må have fire åbne rum, og de blev før brugt alene ved at besøge siderne.
+
+- Klassevæg, exitbillet, ordsky og skriveræs viser nu knappen "Åbn elevrum".
+- Quiz, lektion og afstemning åbner fortsat rummet, når læreren starter dem.
+- En afstemning, der stod åben fra tidligere, åbner ikke længere selv et nyt rum.
+- Et rum, der er i gang, kommer stadig tilbage efter genindlæsning.
+- Grænsen er stadig fire. Det femte rum afvises med en besked, og der er plads igen, når et rum lukkes.
+
+`acceptance-a-k.mjs` og `control-independent.mjs` trykker nu selv på knappen. De er kun syntakstjekket. Andre QA-scripts, der venter på en kode ved besøg, skal ændres på samme måde.
+
 ## Det, der holder
 
 - **Elevers data:** I quiz, væg, lektion, skriveræs, afstemning og ordsky får en elev hverken andres navne, andres svar eller de rigtige quizsvar. Forkert nøgle giver heller ikke adgang.
-- **Klassetilstand:** Ingen e-mail ved 390, 1366 og 3840 px på `c320fe0` og ved 768, 820 og 1920 px på `8c8c89d`. 1024 px kunne ikke prøves færdig på grund af fejl 3.
+- **Klassetilstand:** Ingen e-mail og altid en vej ud ved 390, 768, 1024, 1366 og 3840 px med rettelserne, og ved 820 og 1920 px på `8c8c89d`.
 - **Tabt arbejde:** Alle ni forløb med tabt net, serverfejl, udløbet session, anden enhed og delt computer er korrekte.
 - **Indløsning:** 16 kontroller består. Den 17. ventede en konfliktdialog. Den kommer ikke længere, fordi en åben fane selv henter det nye. Materialet er bevaret.
 - **Værktøjer:** Grupper, navnehjul, stationer, nedtælling, væg, exitbillet, ordsky og afstemning virker, og resultaterne er der efter nyt login. En anden lærer ser intet. Ingen vandret scroll i ti værktøjer ved 390, 820, 1366 og 1920 px.
 
-## Belastning med rettelserne
+## Belastning med rettelse 1–4
 
 35 elever pr. klasse, som alle svarer samtidig. Én kørsel af hver.
 
@@ -59,7 +77,6 @@ Svartiden på 1469 ms ved 25 klasser er højere end i tidligere kørsler (186 ms
 
 ## Bør afgøres
 
-- **Fire live-rum pr. lærer:** Klassevæg, exitbillet og ordsky åbner et rum, så snart siden besøges. Efter fire værktøjer inden for en halv time blev skriveræset afvist. Skal grænsen hæves, eller skal et rum først åbne, når læreren starter det?
 - **Indløsningskode ved Google- eller Microsoft-login:** Koden gemmes i fanen, mens læreren er væk. Afbrydes login, kan den ligge der i op til 30 minutter. Det er set i koden, ikke prøvet.
 - **Afviste vægsedler** gemmes igen med tekst og navn. Claude-sporet gemte dem uden.
 
