@@ -18,6 +18,11 @@ import type { DayPlan, StationPlan, StationTiming } from "../../lib/classroom/st
 import { setMode, useClassroom } from "../classroom/state";
 import { ToolSplit } from "../classroom/ToolSplit";
 
+function draftFromRemain(ms: number) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  return { min: Math.floor(total / 60), sec: total % 60 };
+}
+
 function defaultStationNames(timer: Record<string, string>) {
   return [timer.stationReading, timer.stationWriting, timer.stationMath, timer.stationPlay];
 }
@@ -194,10 +199,12 @@ function Clock({ ms, label, running, totalMs }: { ms: number; label: string; run
 function Countdown({ speakLang }: { speakLang: string }) {
   const { t, state, setState } = useClassroom();
   const saved = state.teaching?.timer?.kind === "countdown" ? state.teaching.timer : undefined;
-  const [min, setMin] = useState(5);
-  const [sec, setSec] = useState(0);
+  const savedDraftMs = saved && !saved.running ? saved.remainMs : 5 * 60 * 1000;
+  const savedDraft = draftFromRemain(savedDraftMs);
+  const [min, setMin] = useState(savedDraft.min);
+  const [sec, setSec] = useState(savedDraft.sec);
   const [endsAt, setEndsAt] = useState<number | null>(saved?.running && saved.endsAt ? saved.endsAt : null);
-  const [remainHeld, setRemainHeld] = useState(saved && !saved.running ? saved.remainMs : 5 * 60 * 1000);
+  const [remainHeld, setRemainHeld] = useState(savedDraftMs);
   const restored = Boolean(saved?.endsAt || (saved && saved.remainMs !== 5 * 60 * 1000));
   const [voice, setVoice] = useState(true);
   const running = endsAt != null;
@@ -256,7 +263,11 @@ function Countdown({ speakLang }: { speakLang: string }) {
             onChange={(e) => {
               const next = Number(e.target.value);
               setMin(next);
-              if (!running) setRemainHeld(Math.max(0, (next * 60 + sec) * 1000));
+              if (!running) {
+                const nextRemain = Math.max(0, (next * 60 + sec) * 1000);
+                setRemainHeld(nextRemain);
+                persistCountdown({ endsAt: null, remainMs: nextRemain, running: false });
+              }
             }}
           />
         </label>
@@ -270,7 +281,11 @@ function Countdown({ speakLang }: { speakLang: string }) {
             onChange={(e) => {
               const next = Number(e.target.value);
               setSec(next);
-              if (!running) setRemainHeld(Math.max(0, (min * 60 + next) * 1000));
+              if (!running) {
+                const nextRemain = Math.max(0, (min * 60 + next) * 1000);
+                setRemainHeld(nextRemain);
+                persistCountdown({ endsAt: null, remainMs: nextRemain, running: false });
+              }
             }}
           />
         </label>
