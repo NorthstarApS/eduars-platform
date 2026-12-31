@@ -219,6 +219,7 @@ export function mergeWorkspaceStates(local: ClassroomState, server: ClassroomSta
     dayPlans: mergeRecord(server.dayPlans, local.dayPlans),
     favorites: Array.from(new Set([...(server.favorites ?? []), ...(local.favorites ?? [])])),
     checklist: mergeById(server.checklist ?? [], local.checklist ?? []),
+    trafficLevel: local.trafficLevel ?? server.trafficLevel ?? "quiet",
     brainFavs: Array.from(new Set([...(server.brainFavs ?? []), ...(local.brainFavs ?? [])])),
     videoSetup: (local.videoSetup?.link || local.videoSetup?.title || local.videoSetup?.pauses?.length || local.videoSetup?.fileName) ? local.videoSetup : server.videoSetup,
     subjectMaterials: mergeSubjectMaterials(server.subjectMaterials, local.subjectMaterials),

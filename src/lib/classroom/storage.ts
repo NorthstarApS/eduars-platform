@@ -82,6 +82,7 @@ export type ClassroomState = {
   normalPages: NormalPagesBook;
   brainFavs: string[];
   checklist: ChecklistItem[];
+  trafficLevel: "quiet" | "whisper" | "talk";
   videoSetup: VideoSetup;
   subjectMaterials: Record<string, SubjectMaterial[]>;
   boardWidgetFavs?: BoardWidgetType[];
@@ -351,6 +352,7 @@ export function emptyState(lang: UiLang = "da"): ClassroomState {
     normalPages: emptyNormalPages(),
     brainFavs: [],
     checklist: [],
+    trafficLevel: "quiet",
     videoSetup: { link: "", title: "", before: "", after: "", pauses: [], source: "youtube", fileName: "" },
     subjectMaterials: emptySubjectMaterials(),
     boardWidgetFavs: [],
@@ -982,6 +984,7 @@ export function normalizeClassroomState(parsed: Partial<ClassroomState> | Classr
     numio: parsed.numio ?? {},
     normalPagesText: typeof parsed.normalPagesText === "string" ? parsed.normalPagesText : "",
     checklist: Array.isArray(parsed.checklist) ? parsed.checklist : [],
+    trafficLevel: parsed.trafficLevel === "whisper" || parsed.trafficLevel === "talk" ? parsed.trafficLevel : "quiet",
     brainFavs: Array.isArray(parsed.brainFavs) ? parsed.brainFavs : [],
     videoSetup: {
       ...base.videoSetup,

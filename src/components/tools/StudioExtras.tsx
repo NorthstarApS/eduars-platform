@@ -33,8 +33,8 @@ export function NoiseTool() {
 }
 
 export function TrafficTool() {
-  const { t } = useClassroom();
-  const [level, setLevel] = useState<"quiet" | "whisper" | "talk">("quiet");
+  const { t, state, setState } = useClassroom();
+  const level = state.trafficLevel === "whisper" || state.trafficLevel === "talk" ? state.trafficLevel : "quiet";
   const label = level === "quiet" ? t.board.quiet : level === "whisper" ? t.board.whisper : t.board.talk;
   return (
     <div className="edu-main">
@@ -50,7 +50,7 @@ export function TrafficTool() {
               className="edu-traffic-lamp"
               data-level={lv}
               aria-pressed={level === lv}
-              onClick={() => setLevel(lv)}
+              onClick={() => setState((s) => ({ ...s, trafficLevel: lv }))}
             />
           ))}
         </div>
