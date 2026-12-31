@@ -3,7 +3,8 @@
 Branch: `integrate/eduars-20261231-director`  
 This is a developer check, not independent QA.
 
-Head before this check: `6a63d72`.
+Head before this check: `6a63d72`.  
+Traffic-light persistence landed in `049b4af`. The browser checks below ran against that code.
 
 ## Traffic light
 
